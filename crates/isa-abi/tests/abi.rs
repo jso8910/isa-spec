@@ -447,6 +447,26 @@ fn spilled_aggregates_become_pointers() {
         assign(8, empty),
         (vec![Passing::Direct(vec![]), stack(0)], 4)
     );
+
+    // A callee cannot know that a variadic pair would have fit.
+    let pointer = Passing::Indirect(register(0));
+    assert_eq!(assign(0, pair.variadic()).0[0], pointer);
+    let nothing = Passing::Direct(vec![]);
+    assert_eq!(assign(0, empty.variadic()).0[0], nothing);
+
+    // The rule for all aggregates leaves the registers to later arguments.
+    abi.call.aggregates_by_reference = true;
+    let assigned = abi.assign(
+        None,
+        &[
+            [word; 6].as_slice(),
+            &[Value::aggregate(Layout::natural(16)), word],
+        ]
+        .concat(),
+    );
+    let last = [register(6), register(7)];
+    let expected = [Passing::Indirect(last[0]), Passing::Direct(vec![last[1]])];
+    assert_eq!(assigned.arguments[6..], expected);
 }
 
 #[test]

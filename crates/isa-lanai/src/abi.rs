@@ -20,7 +20,8 @@
 //! - The address for a returned structure. Clang passes it on the stack before
 //!   the other arguments. Here it is the first argument, so in `%r6`.
 //! - Variadic functions. Clang passes even their named arguments on the stack.
-//!   Here only the variadic ones go there.
+//!   Here only the variadic ones go there, and structures among them always as
+//!   a pointer. In Clang that depends on the arguments before them.
 //! - Arguments narrower than a word. Clang's callers do not extend those in
 //!   registers, but its callees do. Here the caller extends them.
 
