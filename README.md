@@ -14,14 +14,14 @@ Pin an exact commit in `Cargo.toml`. Cargo finds each crate inside the repositor
 
 ```toml
 [dependencies]
-isa-spec = { git = "https://github.com/OWNER/isa-spec", rev = "COMMIT" }
-isa-riscv = { git = "https://github.com/OWNER/isa-spec", rev = "COMMIT" }
+isa-spec = { git = "https://github.com/jso8910/isa-spec", rev = "COMMIT" }
+isa-riscv = { git = "https://github.com/jso8910/isa-spec", rev = "COMMIT" }
 ```
 
 To try local edits, add this to the consumer's workspace `Cargo.toml` and remove it before committing.
 
 ```toml
-[patch."https://github.com/OWNER/isa-spec"]
+[patch."https://github.com/jso8910/isa-spec"]
 isa-spec = { path = "../isa-spec/crates/isa-spec" }
 isa-riscv = { path = "../isa-spec/crates/isa-riscv" }
 ```
