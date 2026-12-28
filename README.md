@@ -50,4 +50,4 @@ cargo test
 - The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
 - RISC-V alignment rules are not modelled. See `isa-riscv/src/definitions.rs` for the full conventions.
 
-See [the evaluator](docs/evaluator.md) and [attribution](docs/attribution.md). No license has been chosen yet.
+See [the evaluator](docs/evaluator.md) and [attribution](docs/attribution.md).
