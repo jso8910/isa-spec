@@ -29,7 +29,9 @@ pub struct CallingConvention {
     pub aggregates_by_reference: bool,
     /// Pass an aggregate argument by pointer if it does not fit in the registers
     /// that are left. The pointer goes on the stack, and so do all later
-    /// arguments. Has no effect with `aggregates_by_reference`.
+    /// arguments. A variadic aggregate always becomes a pointer, because the
+    /// callee cannot know which registers were left. Has no effect with
+    /// `aggregates_by_reference`.
     pub spilled_aggregates_by_reference: bool,
     /// Whether an argument may start in the last registers and continue on the
     /// stack. Otherwise it goes on the stack, and so do all later ones.
@@ -191,16 +193,21 @@ impl Abi {
             .map(|value| {
                 let call = &self.call;
                 let size = value.layout.size;
-                let free = call.arguments.len() - cursor.register.min(call.arguments.len());
-                let spilled = value.kind == Kind::Aggregate
-                    && call.spilled_aggregates_by_reference
-                    && size.div_ceil(word.size) as usize > free;
-                if spilled {
-                    cursor.register = call.arguments.len();
-                }
+                let is_large = call.by_reference_above.is_some_and(|limit| size > limit);
                 let by_reference = match value.kind {
                     Kind::Aggregate if call.aggregates_by_reference => size > 0,
-                    _ => spilled || call.by_reference_above.is_some_and(|limit| size > limit),
+                    Kind::Aggregate if call.spilled_aggregates_by_reference && value.variadic => {
+                        size > 0
+                    }
+                    Kind::Aggregate if call.spilled_aggregates_by_reference => {
+                        let free = call.arguments.len().saturating_sub(cursor.register);
+                        let spilled = size.div_ceil(word.size) as usize > free;
+                        if spilled {
+                            cursor.register = call.arguments.len();
+                        }
+                        spilled || is_large
+                    }
+                    _ => is_large,
                 };
                 if by_reference {
                     Passing::Indirect(cursor.place(word, value.variadic)[0])
