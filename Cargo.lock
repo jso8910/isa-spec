@@ -175,6 +175,7 @@ version = "0.1.0"
 dependencies = [
  "isa-abi",
  "isa-spec",
+ "isa-testing",
  "rand",
 ]
 
@@ -194,6 +195,7 @@ dependencies = [
  "anyhow",
  "isa-abi",
  "isa-spec",
+ "isa-testing",
  "rand",
  "serde",
  "serde_json",
@@ -208,6 +210,14 @@ dependencies = [
  "rhai",
  "thiserror",
  "z3",
+]
+
+[[package]]
+name = "isa-testing"
+version = "0.1.0"
+dependencies = [
+ "isa-spec",
+ "rand",
 ]
 
 [[package]]

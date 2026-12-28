@@ -4,9 +4,12 @@ assembly syntax tables.
 
 Usage: scripts/syntax-fixtures.py [output directory]
 
-Writes one `WORD | INPUT | PRINTED | PRINTED WITHOUT ALIASES` record for each
-instruction, with random operands. The operand templates here are written from
-the manuals, not taken from the tables, so that they check them. Needs llvm-mc.
+Writes `syntax.txt` for each ISA, in a directory with the crate's name if an
+output directory is given. Each line is a record of one instruction with random
+operands, `WORD | INPUT | PRINTED | PRINTED WITHOUT ALIASES`. The last part is
+missing if llvm-mc cannot leave out the aliases, and INPUT is `-` if it refuses
+to assemble the instruction. The operand templates here are written from the
+manuals, not taken from the tables, so that they check them. Needs llvm-mc.
 """
 import pathlib, random, re, sys
 
@@ -28,9 +31,104 @@ RV_REGISTERS = ["zero", "ra"] * 4 + ("zero ra sp gp tp t0 t1 t2 s0 s1 a0 a1 a2 a
                                      "s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 t3 t4 t5 t6").split()
 RV_SETS = ["".join(c for c, bit in zip("iorw", (8, 4, 2, 1)) if n & bit) or "0" for n in range(16)]
 
+ARM_REGISTERS = [f"r{n}" for n in range(13)] + ["sp", "lr"]
+ARM_CONDITIONS = "eq ne hs lo mi pl vs vc hi ls ge lt gt le".split()
+
+
+def rotated(signed):
+    """An 8-bit value rotated right by an even number of bits."""
+    def draw(rng):
+        value, rotation = rng.randrange(256), rng.randrange(0, 32, 2)
+        value = (value >> rotation | value << 32 - rotation) & 0xFFFFFFFF
+        return str(value - (1 << 32) if signed and value >> 31 else value)
+    return draw
+
+
+def explicit_rotation(rng):
+    """The low two bits are clear, so rotating by two bits less also works."""
+    return f"#{rng.randrange(0, 256, 4)}, #{rng.randrange(2, 32, 2)}"
+
+
+def arm_shift(rng):
+    kind = rng.choice(["lsl", "lsr", "asr", "ror"])
+    return f"{kind} #{rng.choice([1, 31 if kind in ('lsl', 'ror') else 32, rng.randrange(2, 31)])}"
+
+
+def arm_offset(limit):
+    offset = number(-limit, limit)
+    return lambda rng: "-0" if rng.random() < 0.1 else offset(rng)
+
+
+def arm_list(rng):
+    """At least two registers in ascending order."""
+    return ", ".join(sorted(rng.sample(ARM_REGISTERS, rng.randrange(2, 9)), key=ARM_REGISTERS.index))
+
+
+def arm(names, *flags):
+    """Each mnemonic with each suffix, both always and with a condition."""
+    return " ".join(f"{name}{s}{c}" for name in names.split() for s in flags or [""] for c in ("", "{c}"))
+
+
+def arm_templates():
+    """Pairs of mnemonics and operands. A third part, True, marks forms with the
+    destination PC that llvm-mc refuses for some mnemonics."""
+    alu = "and eor sub rsb add adc sbc rsc orr bic"
+    for second in ["{p}", "#{i}", "{x}", "{p}, {s}", "{p}, rrx", "{r}, {k} {r}"]:
+        by_register = "{k}" in second
+        # llvm-mc turns an `add` of the PC and an explicit rotation into `adr`,
+        # and refuses the PC with a shift by a register.
+        first = "{r}, " if by_register or second == "{x}" else "{p}, "
+        yield arm(alu, "", "s"), "{r}, " + first + second
+        yield arm("tst teq cmp cmn"), first + second
+        yield arm("mvn", "", "s"), "{r}, " + second
+        yield arm(alu, "", "s"), "pc, " + first + second, by_register
+        yield arm("mvn", "", "s"), "pc, " + second, by_register
+    # UAL writes `mov` with a shift as the shift.
+    for names, others in [
+            ("mov", ["{p}", "{x}"]), ("rrx", ["{p}"]), ("lsl ror", ["{p}, #{1}"]), ("lsr asr", ["{p}, #{2}"])]:
+        for other in others:
+            for rd in ["{r}", "pc"]:
+                yield arm(names, "", "s"), f"{rd}, {other}"
+    yield arm("mov", "", "s"), "{r}, #{i}"
+    yield arm("mov", "", "s"), "pc, #{u}"
+    yield arm("lsl lsr asr ror", "", "s"), "{r}, {r}, {r}"
+    yield arm("lsl lsr asr ror", "", "s"), "pc, {r}, {r}", True
+
+    modes = ["[{r}, %s]", "[{r}, %s]!", "[{r}], %s", "[pc, %s]"]
+    for stores, loads, offsets in [
+            ("str strb", "ldr ldrb", ["#{o}", "{g}{r}{z}", "{g}{r}, rrx"]),
+            ("strh", "ldrh ldrsb ldrsh", ["#{h}", "{g}{r}"])]:
+        # Zero has its own spelling. llvm-mc crashes on `ldrsb r0, [pc]`.
+        for offset in [*offsets, "#0"]:
+            for mode in modes:
+                yield arm(f"{stores} {loads}"), "{r}, " + mode % offset
+                yield arm(loads), "pc, " + mode % offset, "ldrb" in loads
+            if "ldrb" in loads:
+                yield arm("strt strbt ldrt ldrbt"), "{r}, [{r}], " + offset
+                yield arm("ldrt ldrbt"), "pc, [{r}], " + offset
+
+    for base in ["{r}", "{r}!"]:
+        yield arm("ldm stm", "", "ib", "da", "db"), base + ", {{l}}"
+        yield arm("ldm", "", "ib", "da", "db"), base + ", {{l}, pc}"
+        yield arm("ldm stm"), base + ", {{r}}"
+    yield arm("push pop"), "{{l}}"
+    yield arm("push pop"), "{{r}}"
+    yield arm("pop"), "{{l}, pc}"
+    yield arm("pop"), "{pc}"
+    yield arm("ldm stmdb"), "sp!, {{r}}"
+
+    yield arm("mul", "", "s"), "{r}, {r}, {r}"
+    yield arm("mla umull umlal smull smlal", "", "s"), "{r}, {r}, {r}, {r}"
+    yield arm("swp swpb"), "{r}, {r}, [{r}]"
+    yield " ".join(f"b{c}" for c in ["", *ARM_CONDITIONS]) + " bl bl{c}", "#{b}"
+    yield arm("bx"), "{p}"
+    yield "nop", ""
+
+
 TARGETS = {
     "isa-riscv": {
         "flags": ["-triple=riscv32", "-mattr=+m"],
+        "print_flags": [[], ["-M", "no-aliases"]],
         "big_endian": False,
         "operands": {
             "r": choice(RV_REGISTERS), "i": number(-2048, 2047), "s": number(0, 31), "u": number(0, 0xFFFFF),
@@ -52,8 +150,26 @@ TARGETS = {
             "jr jalr ": "{i}({r})",
             "fence": "{f}, {f}",
             "fence nop ret pause fence.tso ecall ebreak": "",
-        },
+        }.items(),
         "samples": 12,
+    },
+    "isa-arm": {
+        "flags": ["-triple=armv4t-none-eabi"],
+        # Without this, LLVM's disassembler has no multiplies.
+        "print_flags": [["-mattr=+v6"]],
+        "big_endian": False,
+        "operands": {
+            "r": choice(ARM_REGISTERS), "p": choice([*ARM_REGISTERS, "pc"]), "l": arm_list,
+            "c": choice(ARM_CONDITIONS), "i": rotated(True), "u": rotated(False), "x": explicit_rotation,
+            "s": arm_shift, "z": lambda rng: rng.choice(["", ", " + arm_shift(rng)]),
+            "k": choice(["lsl", "lsr", "asr", "ror"]), "1": number(1, 31), "2": number(1, 32),
+            "o": arm_offset(4095), "h": arm_offset(255), "g": choice(["", "-"]),
+            "b": number(-(1 << 25), (1 << 25) - 1, 4),
+        },
+        # llvm-mc refuses many instructions that use one register twice.
+        "distinct": "r",
+        "templates": list(arm_templates()),
+        "samples": 2,
     },
 }
 
@@ -64,26 +180,48 @@ def instructions(text):
     return [l for l in lines if l and not l.startswith(".")]
 
 
+def fill(template, target, rng):
+    """Replaces each `{x}` by a random operand."""
+    used = set()
+
+    def operand(match):
+        text = None
+        while text is None or text in used:
+            text = target["operands"][match[1]](rng)
+        if match[1] in target.get("distinct", ""):
+            used.add(text)
+        return text
+    return re.sub("{(.)}", operand, template).strip()
+
+
 def records(target):
     rng = random.Random(7)
-    inputs = dict.fromkeys(
-        f"{name} {re.sub('{(.)}', lambda m: target['operands'][m[1]](rng), operands)}".strip()
-        for names, operands in target["templates"].items() for name in names.split() for _ in range(target["samples"]))
-    assembly = "\n".join(inputs)
+    # Each text, and whether llvm-mc refuses its destination, the PC.
+    inputs = dict(
+        (fill(f"{name} {operands}", target, rng), any(refused))
+        for names, operands, *refused in target["templates"] for name in names.split()
+        for _ in range(target["samples"]))
+    # Assembles those with a free register instead, and puts the PC in below.
+    assembly = "\n".join(
+        text.replace("pc", next(r for r in ARM_REGISTERS if r not in text), 1) if refused else text
+        for text, refused in inputs.items())
     encodings = [bytes(int(b, 16) for b in found.split(",")) for found in re.findall(
         r"encoding: \[([^\]]*)\]", run("llvm-mc", *target["flags"], "-show-encoding", input=assembly))]
+    order = "big" if target["big_endian"] else "little"
+    encodings = [(int.from_bytes(e, order) | 0xF000).to_bytes(4, order) if refused else e
+                 for e, refused in zip(encodings, inputs.values(), strict=True)]
     code = "\n".join(" ".join(f"{b:#04x}" for b in e) for e in encodings)
     printed = [instructions(run("llvm-mc", *target["flags"], "-disassemble", *options, input=code))
-               for options in ([], ["-M", "no-aliases"])]
-    for text, encoding, *shown in zip(inputs, encodings, *printed, strict=True):
-        word = int.from_bytes(encoding, "big" if target["big_endian"] else "little")
-        yield " | ".join([f"{word:0{2 * len(encoding)}x}", text, *shown])
+               for options in target["print_flags"]]
+    for (text, refused), encoding, *shown in zip(inputs.items(), encodings, *printed, strict=True):
+        word = int.from_bytes(encoding, order)
+        yield " | ".join([f"{word:0{2 * len(encoding)}x}", "-" if refused else text, *shown])
 
 
 def main():
     for crate, target in TARGETS.items():
-        out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "crates" / crate / "tests/data"
-        out.mkdir(exist_ok=True)
+        out = pathlib.Path(sys.argv[1]) / crate if len(sys.argv) > 1 else ROOT / "crates" / crate / "tests/data"
+        out.mkdir(parents=True, exist_ok=True)
         write(out / "syntax.txt", "llvm-mc", target["flags"], __file__, list(records(target)))
 
 

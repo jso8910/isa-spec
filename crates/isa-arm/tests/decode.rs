@@ -2,15 +2,17 @@
 //! interpreter.
 use std::collections::HashSet;
 
-use isa_arm::definitions::{REG_LR, REG_PC, decode_word, isa};
+use isa_arm::{
+    definitions::{REG_LR, REG_PC, decode_word, isa},
+    machine,
+};
 use isa_spec::{
     bit::Bit,
     effect_analysis::{analyze, analyze_effects},
     evaluator::Runner,
     isa_specification::{ISA, InstructionForm},
-    machine::{Endianness, Machine, word_to_bits},
+    machine::word_to_bits,
     semantic_matching::{BitWord, MachineState},
-    syntax::Syntax,
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
@@ -109,18 +111,7 @@ fn match_and_name_lookup_give_the_same_accesses() {
 /// plus 8. ARM7TDMI-S Data Sheet, ARM DDI 0084D, section 4.4.
 #[test]
 fn machine_is_valid_and_pc_reads_are_offset() {
-    let machine = Machine {
-        name: "arm7tdmi".into(),
-        isa: isa(),
-        data_endianness: Endianness::Little,
-        instruction_endianness: Endianness::Little,
-        instruction_alignment: 4,
-        pc_read_offset: 8,
-        delay_slots: 0,
-        delay_slot_exceptions: vec![],
-        strict_alignment: false,
-        syntax: Syntax::default(),
-    };
+    let machine = machine();
     let mut runner = Runner::new(&machine).unwrap();
     let mut state = MachineState::default();
     for register in &machine.isa.registers {

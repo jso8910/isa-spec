@@ -1,12 +1,8 @@
-//! Compares the assembly syntax table with llvm-mc.
-//!
-//! `scripts/syntax-fixtures.py` recorded the reference data, one instruction
-//! per line, as `WORD | INPUT | PRINTED | PRINTED WITHOUT ALIASES`.
-use std::collections::HashSet;
-
+//! Compares the assembly syntax table with llvm-mc, whose output
+//! `scripts/syntax-fixtures.py` recorded.
 use isa_riscv::{definitions, machine, syntax};
 use isa_spec::syntax::{OperandNames, ResolvedSyntax};
-use rand::{RngExt, SeedableRng, rngs::StdRng};
+use isa_testing::{check_records, check_round_trip};
 
 const LLVM: &str = include_str!("data/syntax.txt");
 
@@ -42,68 +38,15 @@ fn the_machine_is_consistent() {
 
 #[test]
 fn encodings_and_text_match_llvm() {
-    with_syntax(|syntax, names| {
-        let mut untested: HashSet<_> = (0..syntax.forms.len()).collect();
-        let mut unused: HashSet<_> = syntax.aliases.iter().map(|a| &a.alias.text).collect();
-        for line in LLVM.lines().filter(|line| !line.starts_with('#')) {
-            let [word, input, printed, plain] = line.split(" | ").collect::<Vec<_>>()[..] else {
-                panic!("malformed record: {line}");
-            };
-            let bits = u64::from_str_radix(word, 16).unwrap();
-            let instruction = syntax.decode(bits, 32).expect(line);
-            let form = &syntax.forms[instruction.form];
-            untested.remove(&instruction.form);
-            assert_eq!(syntax.encode(&instruction), Ok(bits), "{line}");
-
-            let text = |tokens| syntax.format_as(tokens, &instruction, names).unwrap();
-            assert_eq!(text(&form.text), plain, "{line}");
-            // LLVM names this encoding after the Zicfilp extension, even when
-            // the extension is off. The table covers RV32IM only.
-            let printed = printed.replace("lpad ", "auipc zero, ");
-            assert_eq!(syntax.format(&instruction, names).unwrap(), printed);
-
-            // LLVM assembled the input to this word, so it must be one of our
-            // spellings of the same word.
-            if input != plain {
-                let alias = syntax
-                    .aliases_of(&instruction)
-                    .find(|alias| text(&alias.text) == input)
-                    .unwrap_or_else(|| panic!("no alias prints {line}"));
-                unused.remove(&alias.alias.text);
-            }
-        }
-        assert!(untested.is_empty(), "forms not covered: {untested:?}");
-        assert!(unused.is_empty(), "aliases not covered: {unused:?}");
-    });
+    // LLVM names this encoding after the Zicfilp extension, even when the
+    // extension is off. The table covers RV32IM only.
+    let correct = |printed: &str| printed.replace("lpad ", "auipc zero, ");
+    with_syntax(|syntax, names| check_records(syntax, names, LLVM, correct));
 }
 
-/// Unlike the records, these words reach every form through its own patterns.
 #[test]
 fn random_encodings_round_trip() {
-    with_syntax(|syntax, names| {
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut texts = HashSet::new();
-        for form in &syntax.forms {
-            for _ in 0..200 {
-                let pattern = &form.encodings[rng.random_range(0..form.encodings.len())];
-                let bits = pattern.bits.iter().fold(0, |bits, bit| {
-                    let set = match bit.is_concrete() {
-                        true => *bit == isa_spec::bit::Bit::High,
-                        false => rng.random(),
-                    };
-                    bits << 1 | u64::from(set)
-                });
-                let instruction = syntax.decode(bits, 32).unwrap();
-                assert_eq!(syntax.forms[instruction.form].form.name, form.form.name);
-                assert_eq!(syntax.encode(&instruction), Ok(bits));
-                texts.insert((bits, syntax.format(&instruction, names).unwrap()));
-            }
-        }
-        // One text for each word, and one word for each text.
-        let words: HashSet<_> = texts.iter().map(|(bits, _)| bits).collect();
-        let spellings: HashSet<_> = texts.iter().map(|(_, text)| text).collect();
-        assert_eq!((words.len(), spellings.len()), (texts.len(), texts.len()));
-    });
+    with_syntax(check_round_trip);
 }
 
 #[test]

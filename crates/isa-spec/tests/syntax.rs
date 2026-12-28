@@ -81,15 +81,14 @@ fn read(syntax: &ResolvedSyntax, bits: u64, width: usize) -> Result<(Vec<i64>, S
 /// Tests an instruction with one operand. `widths` are those of its fields,
 /// most significant first. The instruction has them in the opposite order.
 ///
-/// `valid` lists fields' bits with their value and text, `invalid` lists
-/// values that cannot be encoded, and `undecodable` lists fields' bits.
+/// `valid` lists fields' bits with their value and text, and `invalid` lists
+/// values that cannot be encoded.
 fn check_kind(
     kind: OperandKind,
     widths: &[usize],
     low_zeros: u8,
     valid: &[(u64, i64, &str)],
     invalid: &[(i64, &str)],
-    undecodable: &[(u64, &str)],
 ) {
     let field = match kind {
         Register => register,
@@ -124,10 +123,6 @@ fn check_kind(
         let error = syntax.instruction("OP", &[value]).unwrap_err();
         assert_eq!(error, format!("OP: x {value} {problem}"));
     }
-    for &(raw, problem) in undecodable {
-        let error = syntax.decode(place(raw), width).unwrap_err();
-        assert_eq!(error, format!("OP: x {problem}"));
-    }
 
     // Every other word has its own text, except registers without a name.
     let mut texts = HashSet::new();
@@ -135,7 +130,7 @@ fn check_kind(
         match read(&syntax, bits, width) {
             Ok((_, text)) => assert!(texts.insert(text.clone()), "two words print `{text}`"),
             Err(e) if e == "x: register 7 has no name" => {}
-            Err(e) => assert!(!undecodable.is_empty(), "{bits:#x}: {e}"),
+            Err(e) => panic!("{bits:#x}: {e}"),
         }
     }
 }
@@ -145,24 +140,17 @@ const RANGE: &str = "is out of range";
 #[test]
 fn registers_and_lists() {
     let valid = [(0, 0, "%r0"), (6, 6, "%r6")];
-    check_kind(
-        Register,
-        &[1, 2],
-        0,
-        &valid,
-        &[(8, RANGE), (-1, RANGE)],
-        &[],
-    );
+    check_kind(Register, &[1, 2], 0, &valid, &[(8, RANGE), (-1, RANGE)]);
     let valid = [(0, 0, ""), (1, 1, "%r0"), (70, 70, "%r1, %r2, %r6")];
     let invalid = [(128, RANGE), (-1, RANGE)];
-    check_kind(RegisterList, &[7], 0, &valid, &invalid, &[]);
+    check_kind(RegisterList, &[7], 0, &valid, &invalid);
 }
 
 #[test]
 fn immediates() {
     let valid = [(0, 0, "#0"), (15, 15, "#15")];
     let invalid = [(16, RANGE), (-1, RANGE)];
-    check_kind(Immediate { signed: false }, &[4], 0, &valid, &invalid, &[]);
+    check_kind(Immediate { signed: false }, &[4], 0, &valid, &invalid);
 
     let valid = [(31, 124, "#124"), (32, -128, "#-128"), (63, -4, "#-4")];
     let invalid = [
@@ -172,7 +160,7 @@ fn immediates() {
         (6, "is not a multiple of 4"),
     ];
     let signed = Immediate { signed: true };
-    check_kind(signed, &[2, 1, 3], 2, &valid, &invalid, &[]);
+    check_kind(signed, &[2, 1, 3], 2, &valid, &invalid);
 }
 
 /// As in ARM state, where a branch counts from two instructions ahead.
@@ -186,7 +174,7 @@ fn branch_targets() {
         (10, "is not 8 plus a multiple of 4"),
     ];
     let kind = PcRelative { offset: 8 };
-    check_kind(kind, &[1, 3], 2, &valid, &invalid, &[]);
+    check_kind(kind, &[1, 3], 2, &valid, &invalid);
     // The offset need not be a multiple of the step.
     let kind = PcRelative { offset: 2 };
     check_kind(
@@ -195,7 +183,6 @@ fn branch_targets() {
         2,
         &[(1, 6, ".+6")],
         &[(4, "is not 2 plus a multiple of 4")],
-        &[],
     );
 }
 
@@ -208,25 +195,62 @@ fn sign_and_magnitude() {
         (0, NEGATIVE_ZERO, "#-0"),
     ];
     let invalid = [(32, RANGE), (-32, RANGE), (3, "is not a multiple of 2")];
-    check_kind(SignMagnitude, &[1, 4], 1, &valid, &invalid, &[]);
+    check_kind(SignMagnitude, &[1, 4], 1, &valid, &invalid);
 }
 
+/// Every encoding prints as the rotated number or, if a smaller rotation gives
+/// the same number, as two numbers.
 #[test]
 fn rotated_immediates() {
-    let valid = [
-        (0x0ff, 0xff, "#255"),
-        (0x4ff, 0xff00_0000, "#4278190080"),
-        (0x2ff, 0xf000_000f, "#4026531855"),
-        (0xf41, 0x104, "#260"),
-    ];
-    let invalid = [0x101, -1, 1 << 32].map(|v| (v, "is not a rotated immediate"));
-    // 4 rotated right by 30 bits is 16, which needs no rotation.
-    let undecodable = [(
-        0xf04,
-        "0xf04 is a non-canonical immediate: 16 is written as 0x10",
-    )];
-    let kind = Rotated { step: 2 };
-    check_kind(kind, &[4, 8], 0, &valid, &invalid, &undecodable);
+    let fields = [free("rotation", 4), free("value", 8)];
+    let isa = isa([instruction("op", Predicate::Always, fields)]);
+    let form = |name, kind| {
+        let operand = Operand::new("x", kind, ["rotation", "value"]);
+        AsmForm::new(name, ("op", "base"), "op $x", [operand])
+    };
+    let rotated = |signed| form("OP", Rotated { step: 2, signed });
+    let explicit = form("EXPLICIT", ExplicitRotation { step: 2 });
+    let number = |raw: u64| (raw as u32 & 0xff).rotate_right(raw as u32 >> 8 << 1);
+    for signed in [false, true] {
+        let syntax = table([rotated(signed), explicit.clone()]);
+        let syntax = syntax.resolve(&isa).unwrap();
+        for raw in 0..1 << 12 {
+            let value = number(raw);
+            let expected = if (0..raw >> 8).any(|n| (0..256).any(|v| number(n << 8 | v) == value)) {
+                let text = format!("op #{}, #{}", raw & 0xff, raw >> 8 << 1);
+                (vec![raw as i64], text)
+            } else {
+                let value = if signed {
+                    (value as i32).into()
+                } else {
+                    value.into()
+                };
+                (vec![value], format!("op #{value}"))
+            };
+            assert_eq!(read(&syntax, raw, 12), Ok(expected), "{raw:#x}");
+        }
+        let sign_bit = if signed { 1 << 31 } else { -1 << 31 };
+        for (name, value, problem) in [
+            ("OP", 0x101, "is not a rotated immediate"),
+            ("OP", 1 << 32, "is not a rotated immediate"),
+            ("OP", sign_bit, "is not a rotated immediate"),
+            ("EXPLICIT", 0x105, "has no larger rotation than it needs"),
+            ("EXPLICIT", -1, "has no larger rotation than it needs"),
+        ] {
+            let error = syntax.instruction(name, &[value]).unwrap_err();
+            assert_eq!(error, format!("{name}: x {value} {problem}"));
+        }
+        // 4 rotated by 2 bits is 1. 5 rotated by 2 bits needs its rotation.
+        assert_eq!(syntax.forms[1].operands[0].encode(0x104), Ok(0x104));
+    }
+    // Neither kind may hide what the other one covers.
+    for form in [rotated(true), explicit] {
+        let error = table([form]).validate(&isa).unwrap_err();
+        assert!(
+            error.starts_with("op/base: no assembly syntax for "),
+            "{error}"
+        );
+    }
 }
 
 #[test]
@@ -234,7 +258,7 @@ fn named_values() {
     let kind = names(&[(0, ""), (1, ", lsl #1"), (2, ", lsl #2"), (3, ", rrx")]);
     let valid = [(0, 0, ""), (3, 3, ", rrx")];
     let invalid = [(4, "has no name"), (-1, "has no name")];
-    check_kind(kind, &[1, 1], 0, &valid, &invalid, &[]);
+    check_kind(kind, &[1, 1], 0, &valid, &invalid);
 }
 
 /// Load and store of one ARM-like ISA form, with a condition and a sign. The
@@ -505,6 +529,42 @@ fn register_lists_can_be_ambiguous() {
     assert_eq!(validate("push $list", "push $a, $b"), Err(expected.into()));
 }
 
+/// As with ARM's `push`, whose list needs two registers.
+#[test]
+fn aliases_can_need_several_registers() {
+    let store = [c("0"), free("list", 7)];
+    let single = [c("10000"), register("a", 3)];
+    let isa = isa([
+        instruction("many", Predicate::Always, store),
+        instruction("one", Predicate::Always, single),
+    ]);
+    let list = Operand::new("list", RegisterList, ["list"]);
+    let mut syntax = table([
+        AsmForm::new("MANY", ("many", "base"), "store {$list}", [list]),
+        AsmForm::new(
+            "ONE",
+            ("one", "base"),
+            "store1 $a",
+            [Operand::register("a")],
+        ),
+    ]);
+    let push = Alias::new("push {$list}", "MANY", "list+").preferred();
+    syntax.aliases = vec![push, Alias::new("push {$a}", "ONE", "a").preferred()];
+    let resolved = syntax.resolve(&isa).unwrap();
+    for (bits, text) in [
+        (0b0_0000000, "store {}"),
+        (0b0_0000100, "store {%r2}"),
+        (0b0_0010100, "push {%r2, %r4}"),
+        (0b0_1010100, "push {%r2, %r4, %r6}"),
+        (0b10000_010, "push {%r2}"),
+    ] {
+        assert_eq!(read(&resolved, bits, 8).unwrap().1, text);
+    }
+    syntax.aliases[0] = Alias::new("push {$list}", "MANY", "list");
+    let expected = "`push {<register>}` is ambiguous between MANY and ONE";
+    assert_eq!(syntax.validate(&isa), Err(expected.into()));
+}
+
 /// Forms of one instruction must differ even if the ISA separates them badly.
 #[test]
 fn overlapping_isa_forms_are_rejected() {
@@ -746,7 +806,14 @@ fn bad_operands_are_rejected() {
         (
             "OR: operand `imm`: needs a rotation field, then a value",
             &|_, s| {
-                operand(s, 0, Rotated { step: 2 });
+                operand(
+                    s,
+                    0,
+                    Rotated {
+                        step: 2,
+                        signed: false,
+                    },
+                );
             },
         ),
         (
@@ -754,7 +821,8 @@ fn bad_operands_are_rejected() {
             &|_, s| {
                 // Rotations by 0, 11, 22 and 33, the last of which is by 1.
                 s.forms[2].operands.remove(0);
-                operand(s, 2, Rotated { step: 11 }).fields = vec!["cond".into(), "off".into()];
+                operand(s, 2, ExplicitRotation { step: 11 }).fields =
+                    vec!["cond".into(), "off".into()];
             },
         ),
         ("OR: two operands are named `d`", &|_, s| {
@@ -880,6 +948,9 @@ fn bad_aliases_are_rejected() {
                 alias(s, "mv $d", "OR", "d d d");
             },
         ),
+        ("alias `mv $d`: `d` is not a register list", &|_, s| {
+            alias(s, "mv $d", "OR", "d+ d 0")
+        }),
         (
             "alias `mv $d`: the text does not use operand `s`",
             &|_, s| {
