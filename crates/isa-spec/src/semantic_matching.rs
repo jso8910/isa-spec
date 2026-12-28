@@ -12,6 +12,7 @@ use crate::{
     decoded_program::Program,
     instruction_semantics::{Effect, Expr, OperandRef, RegisterRef},
     isa_specification::{ArchitecturalRegister, DecodedInstruction, ISA, StackDirection},
+    machine::Endianness,
 };
 
 /// Z3-backed equivalence checker for decoded instruction sequences.
@@ -20,12 +21,17 @@ use crate::{
 /// executes each instruction in order, keeping register files and memory as Z3
 /// arrays, then asks whether any original/left write destination can differ in
 /// the final state.
+///
+/// It compares straight-line code. The PC is an ordinary register that nothing
+/// advances, so fallthrough, PC read offsets and delay slots are not modelled.
+/// Alignment rules are not either: a misaligned access is an ordinary one.
 pub struct Z3EquivalenceManager<'a> {
     left: Program,
     right: Program,
     isa: &'a ISA,
     live_out_registers: Vec<ArchitecturalRegister>,
     timeout: Option<Duration>,
+    data_endianness: Endianness,
 }
 
 impl<'a> Z3EquivalenceManager<'a> {
@@ -51,7 +57,15 @@ impl<'a> Z3EquivalenceManager<'a> {
             isa,
             live_out_registers,
             timeout: Some(Duration::from_millis(5_000)),
+            data_endianness: Endianness::Little,
         }
+    }
+
+    /// Sets the byte order of loads and stores, which is little-endian if this
+    /// is not called.
+    pub fn with_data_endianness(mut self, endianness: Endianness) -> Self {
+        self.data_endianness = endianness;
+        self
     }
 
     #[cfg(test)]
@@ -80,7 +94,7 @@ impl<'a> Z3EquivalenceManager<'a> {
         }
 
         with_z3_config(&cfg, || {
-            let initial = Z3State::new();
+            let initial = Z3State::new(self.data_endianness);
             let (left_final, mut observations) =
                 self.execute_program_observing(&initial, &self.left, Z3ObservationSide::Left);
             let (right_final, right_observations) =
@@ -379,6 +393,7 @@ impl<'a> Z3EquivalenceManager<'a> {
 struct Z3State {
     registers: HashMap<(u16, u16), Z3Array>,
     memory: HashMap<u16, Z3Array>,
+    endianness: Endianness,
 }
 
 enum Z3Observation {
@@ -393,10 +408,11 @@ enum Z3ObservationSide {
 }
 
 impl Z3State {
-    fn new() -> Self {
+    fn new(endianness: Endianness) -> Self {
         Self {
             registers: HashMap::new(),
             memory: HashMap::new(),
+            endianness,
         }
     }
 
@@ -623,8 +639,11 @@ impl Z3State {
                 .expect("Memory select should produce an 8-bit bit-vector");
         }
 
-        let bytes = (0..(width / 8)).rev().map(|byte_index| {
-            let byte_address = bv_add_const(address, byte_index as u128);
+        // Concatenation takes the most significant byte first.
+        let count = usize::from(width / 8);
+        let bytes = (0..count).rev().map(|position| {
+            let offset = self.endianness.byte_position(position, count);
+            let byte_address = bv_add_const(address, offset as u128);
             self.memory_array(address.get_size() as u16)
                 .select(&byte_address)
                 .as_bv()
@@ -647,10 +666,11 @@ impl Z3State {
             value.clone()
         };
         let mut written = memory.clone();
-        for byte_index in 0..(width / 8) {
-            let low = u32::from(byte_index * 8);
+        let count = usize::from(width / 8);
+        for offset in 0..count {
+            let low = 8 * self.endianness.byte_position(offset, count) as u32;
             let byte = value.extract(low + 7, low);
-            let byte_address = bv_add_const(address, byte_index as u128);
+            let byte_address = bv_add_const(address, offset as u128);
             written = written.store(&byte_address, &byte);
         }
         written
@@ -810,7 +830,7 @@ pub struct MachineState {
     /// Memory values keyed by `(byte_address, width_in_bits)`.
     ///
     /// Counterexamples and the evaluator store bytes, so the width is always 8.
-    /// Wider accesses are assembled little-endian.
+    /// The byte order of wider accesses is not part of the state.
     pub memory: HashMap<(u128, u16), BitWord>,
 }
 
@@ -960,9 +980,19 @@ mod tests {
         isa: &ISA,
         state: &MachineState,
     ) -> MachineState {
+        execute_with_endianness(program, isa, state, Endianness::Little)
+    }
+
+    fn execute_with_endianness(
+        program: &Program,
+        isa: &ISA,
+        state: &MachineState,
+        endianness: Endianness,
+    ) -> MachineState {
         let mut state = state.clone();
         for instruction in program.iter_instructions() {
             PreparedInstruction::new(instruction, isa)
+                .map(|instruction| instruction.with_data_endianness(endianness))
                 .and_then(|instruction| instruction.execute(&mut state))
                 .unwrap_or_else(|error| panic!("{}: {error}", instruction.name));
         }
@@ -1020,7 +1050,7 @@ mod tests {
     #[test]
     fn evaluator_matches_z3_on_every_operator() {
         let mut rng = StdRng::seed_from_u64(0x6e7a_2026);
-        let state = Z3State::new();
+        let state = Z3State::new(Endianness::Little);
         let concrete = MachineState::default();
         let mut compared = 0;
         for width in [1, 2, 7, 8, 32, 64, 127, 128] {
@@ -1067,7 +1097,7 @@ mod tests {
     #[test]
     fn z3_proves_division_rules_for_all_inputs() {
         with_z3_config(&Z3Config::new(), || {
-            let state = Z3State::new();
+            let state = Z3State::new(Endianness::Little);
             let (a, b) = (read_register(reg(0), 8), read_register(reg(1), 8));
             let [x, y] = [&a, &b].map(|value| Z3State::lower_expr(value, &state));
             let lower = |expr: Expr| Z3State::lower_expr(&expr, &state);
@@ -1083,7 +1113,8 @@ mod tests {
         });
     }
 
-    /// Covers state reads, guards and simultaneous commits in both models.
+    /// Covers state reads, guards, simultaneous commits and both byte orders in
+    /// both models.
     #[test]
     fn evaluator_matches_z3_on_instruction_effects() {
         let mut rng = StdRng::seed_from_u64(0x57a7e);
@@ -1116,7 +1147,8 @@ mod tests {
             )],
         );
         let program = decoded_sequence(&["MIX"; 4]);
-        for _ in 0..64 {
+        for case in 0..128 {
+            let endianness = [Endianness::Little, Endianness::Big][case % 2];
             let mut concrete = MachineState::default();
             let mut initial = Vec::new();
             for id in 0..4 {
@@ -1133,7 +1165,7 @@ mod tests {
                     8,
                 ));
             }
-            let mut symbolic = Z3State::new();
+            let mut symbolic = Z3State::new(endianness);
             for effect in &initial {
                 let before = symbolic.clone();
                 symbolic.apply_collapsed_effect(effect, &before);
@@ -1141,7 +1173,7 @@ mod tests {
             let manager = Z3EquivalenceManager::from_instructions(&program, &program, &isa);
             let (symbolic, _) =
                 manager.execute_program_observing(&symbolic, &program, Z3ObservationSide::Left);
-            let concrete = execute_program_concrete(&program, &isa, &concrete);
+            let concrete = execute_with_endianness(&program, &isa, &concrete, endianness);
             for (&id, &value) in &concrete.registers {
                 assert_eq!(value, z3_value(&r(id as u8), &symbolic));
             }
@@ -1354,10 +1386,22 @@ mod tests {
         ));
     }
 
+    /// A word store equals four byte stores in its own byte order only.
     #[test]
     fn z3_equivalence_manager_handles_wide_memory_write_aliasing() {
         let address = constant(0x20, 8);
         let value = constant(0x4433_2211, 32);
+        // Stores the byte that starts at bit `low_bits[i]` at offset `i`.
+        let byte_stores = |name, low_bits: [u16; 4]| {
+            let store = |(offset, low)| {
+                Effect::write_memory(
+                    add(address.clone(), constant(offset, 8)),
+                    extract(value.clone(), low + 7, low),
+                    8,
+                )
+            };
+            isa_instruction(name, (0..).zip(low_bits).map(store).collect())
+        };
         let isa = equivalence_test_isa(
             8,
             vec![
@@ -1365,66 +1409,33 @@ mod tests {
                     "STORE32",
                     vec![Effect::write_memory(address.clone(), value.clone(), 32)],
                 ),
-                isa_instruction(
-                    "STORE32_BYTES",
-                    vec![
-                        Effect::write_memory(address.clone(), extract(value.clone(), 7, 0), 8),
-                        Effect::write_memory(
-                            add(address.clone(), constant(1, 8)),
-                            extract(value.clone(), 15, 8),
-                            8,
-                        ),
-                        Effect::write_memory(
-                            add(address.clone(), constant(2, 8)),
-                            extract(value.clone(), 23, 16),
-                            8,
-                        ),
-                        Effect::write_memory(
-                            add(address.clone(), constant(3, 8)),
-                            extract(value.clone(), 31, 24),
-                            8,
-                        ),
-                    ],
-                ),
-                isa_instruction(
-                    "STORE32_BAD_BYTE_1",
-                    vec![
-                        Effect::write_memory(address.clone(), extract(value.clone(), 7, 0), 8),
-                        Effect::write_memory(
-                            add(address.clone(), constant(1, 8)),
-                            constant(0, 8),
-                            8,
-                        ),
-                        Effect::write_memory(
-                            add(address.clone(), constant(2, 8)),
-                            extract(value.clone(), 23, 16),
-                            8,
-                        ),
-                        Effect::write_memory(
-                            add(address.clone(), constant(3, 8)),
-                            extract(value, 31, 24),
-                            8,
-                        ),
-                    ],
-                ),
+                byte_stores("LITTLE", [0, 8, 16, 24]),
+                byte_stores("BIG", [24, 16, 8, 0]),
+                byte_stores("BAD_BYTE_1", [0, 0, 16, 24]),
             ],
         );
         let left = decoded_sequence(&["STORE32"]);
-        let equal_right = decoded_sequence(&["STORE32_BYTES"]);
-        let unequal_right = decoded_sequence(&["STORE32_BAD_BYTE_1"]);
-        let mut manager = Z3EquivalenceManager::from_instructions(&left, &equal_right, &isa);
+        // The byte that each order puts at offset 1, and that a wrong one does.
+        for (endianness, equal, unequal, [right_byte, wrong_byte]) in [
+            (Endianness::Little, "LITTLE", "BAD_BYTE_1", [0x22, 0x11]),
+            (Endianness::Little, "LITTLE", "BIG", [0x22, 0x33]),
+            (Endianness::Big, "BIG", "LITTLE", [0x33, 0x22]),
+        ] {
+            let equal = decoded_sequence(&[equal]);
+            let unequal = decoded_sequence(&[unequal]);
+            let mut manager = Z3EquivalenceManager::from_instructions(&left, &equal, &isa)
+                .with_data_endianness(endianness);
+            assert_eq!(manager.compare_instructions(), Equivalence::Equal);
 
-        assert_eq!(manager.compare_instructions(), Equivalence::Equal);
-
-        manager.replace_right_instruction(&unequal_right);
-        let Equivalence::Unequal(counterexample) = manager.compare_instructions() else {
-            panic!("expected Z3 to find a memory counterexample");
-        };
-        let left_output = execute_program_concrete(&left, &isa, &counterexample);
-        let right_output = execute_program_concrete(&unequal_right, &isa, &counterexample);
-
-        assert_eq!(left_output.memory[&(0x21, 8)].value, 0x22);
-        assert_eq!(right_output.memory[&(0x21, 8)].value, 0);
+            manager.replace_right_instruction(&unequal);
+            let Equivalence::Unequal(counterexample) = manager.compare_instructions() else {
+                panic!("expected Z3 to find a memory counterexample");
+            };
+            for (program, byte) in [(&left, right_byte), (&unequal, wrong_byte)] {
+                let output = execute_with_endianness(program, &isa, &counterexample, endianness);
+                assert_eq!(output.memory[&(0x21, 8)].value, byte);
+            }
+        }
     }
 
     #[test]

@@ -14,6 +14,7 @@ use isa_spec::isa_specification::{
     ArchitecturalRegister, DecodedInstruction, DerivedValue, ISA, Instruction, InstructionField,
     InstructionForm, Predicate, StackDirection, StackPointer, and, bit_eq, c, field_eq, field_in,
 };
+use isa_spec::machine::word_to_bits;
 pub const REG_N: Register = Register(16);
 pub const REG_Z: Register = Register(17);
 pub const REG_C: Register = Register(18);
@@ -2298,12 +2299,5 @@ pub fn isa() -> ISA {
 }
 
 pub fn decode_word(isa: &ISA, word: u32) -> Option<DecodedInstruction> {
-    let bits: [Bit; 32] = std::array::from_fn(|i| {
-        if word & (1 << (31 - i)) != 0 {
-            Bit::High
-        } else {
-            Bit::Low
-        }
-    });
-    isa.decode(&bits)
+    isa.decode(&word_to_bits(word.into(), 32))
 }

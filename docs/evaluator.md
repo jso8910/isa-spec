@@ -12,6 +12,17 @@ let instruction = PreparedInstruction::new(&decoded, &isa)?; // once per encodin
 let target = PcConvention::RV32.step(&instruction, &mut state)?; // many times
 ```
 
+A `Machine` adds what the effects do not say: byte orders, instruction
+alignment, the PC read offset, delay slots and data alignment. `Runner` runs a
+program that is stored in the state's memory.
+
+```rust
+let mut runner = isa_spec::evaluator::Runner::new(&machine)?; // validates it
+while state.registers[&pc].value != exit {
+    let step = runner.step(&mut state)?;
+}
+```
+
 ## API
 
 | Item | Purpose |
@@ -20,8 +31,12 @@ let target = PcConvention::RV32.step(&instruction, &mut state)?; // many times
 | `PreparedInstruction::writes`, `writes_into` | Compute a `WriteSet` from the pre-state without changing it. `writes_into` reuses buffers. |
 | `WriteSet::{registers, memory, pc, commit}` | Inspect the simultaneous writes or apply them |
 | `PreparedInstruction::execute` | Compute and commit. Return the value written to the PC, if any. |
-| `PcConvention::step` | `execute` with a PC read offset and a fallthrough rule |
-| `evaluate` | Evaluate one expression that has no fields or derived values |
+| `PreparedInstruction::for_machine` | `new` with the byte order, alignment rule and delay slots of a `Machine` |
+| `PreparedInstruction::delay_slots` | Delay slots of a decoded instruction |
+| `PreparedInstruction::with_data_endianness` | Choose the byte order alone |
+| `PcConvention::step` | `execute` with a PC read offset and a fallthrough rule, for one decoded instruction |
+| `Runner::{new, step, in_delay_slot}` | Fetch, decode and run a `Machine`'s program, with delay slots |
+| `evaluate`, `evaluate_with_endianness` | Evaluate one expression that has no fields or derived values |
 | `ReadState`, `State` | Adapter traits for a target's registers and bytes |
 
 `MachineState` implements `State` as a sparse map. It is the type of a Z3
@@ -44,14 +59,27 @@ can report `Unmapped`, `Uninitialized`, `ReadOnly` and `Misaligned` separately.
    definition relies on this to cover byte and word transfers.
 5. A register named by the encoding must be in `ISA::registers`, or be the SP
    or PC, with the same identifier width and value width.
-6. Memory is little-endian. Byte addresses wrap at the address width.
+6. Memory is little-endian unless the caller or the `Machine` chooses
+   big-endian. Byte addresses wrap at the address width.
 
 Every error is an `EvalError`: an unresolved or recursive name, a width
 mismatch, an unknown register, a refused access or a conflicting write.
 
-The evaluator does not know an ISA's alignment rules. Check them in
-`ReadState::check_access`. An always-zero register needs no state if the
+With `Machine::strict_alignment`, a load or store whose address is not a
+multiple of its size is a `Misaligned` error. `ReadState::check_access` can add
+other rules. An always-zero register needs no state if the
 definition selects zero for its reads and guards its writes.
+
+## Byte order
+
+`Endianness::byte_position` is the one definition of byte order. Loads, stores,
+the Z3 model and stored instructions all use it. Give the Z3 checker the order
+with `Z3EquivalenceManager::with_data_endianness`.
+
+`bits_from_bytes` and `bytes_from_bits` convert between stored bytes and
+instruction bits, which are listed from the most significant. `word_to_bits`
+gives the bits of an integer. A machine can use different orders for data and
+for instructions.
 
 ## Program counter
 
@@ -61,6 +89,57 @@ the next instruction in the PC register. During the instruction, PC reads
 return that address plus `read_offset`, which is 8 for ARM state because its
 definitions assume PC+8, and 0 for RISC-V. Without a PC write, `step` adds
 `instruction_bytes`. It does not check the alignment or mode bits of a target.
+
+`Runner::step` applies the same rules to a `Machine`:
+
+1. The address must be a multiple of `instruction_alignment`. A misaligned
+   target is therefore reported when it is reached, not by the jump.
+2. The instruction is decoded by trying every size that the ISA has. A match of
+   two sizes is an error, and so is none. The size sets the fallthrough address.
+3. Every PC read gives the instruction's own address plus `pc_read_offset`. This
+   includes an instruction in a delay slot.
+
+### Delay slots
+
+`delay_slots` is the number of instructions after a control transfer that run
+before it takes effect. `delay_slot_exceptions` gives another number for the
+instructions it names. Zero, one and two are supported. For example, OpenRISC
+1000 jumps have one slot but `l.rfe` has none, and a Lanai branch has one but a
+load into the PC has two.
+
+`PreparedInstruction::delay_slots` gives the number for a decoded instruction.
+It is zero if the encoding is not a control transfer, so an exception for a load
+affects only loads into the PC.
+
+- A control transfer is an instruction whose encoding names the PC as a
+  destination, or which writes the PC. A conditional branch is one even when it
+  is not taken or never can be, and the instructions after it are still in delay
+  slots. Define branches separately from other instructions, because a guard on
+  the opcode does not tell them apart here.
+- The condition and target are computed before the slots run. The transfer's
+  other writes, such as a link register, commit before the slots too, so a slot
+  sees them and may replace them.
+- A control transfer in any delay slot is an error, taken or not.
+- Until the last slot has run, the PC register holds the address of the next slot
+  and `Runner::in_delay_slot` is true.
+- An instruction that computes its destination register from state, finds the PC
+  and would have slots is an error, because its encoding does not show them.
+
+Nothing adjusts a return address. A call's effect computes it from the PC that
+it reads. To return after the slots, it must give its own address plus the sizes
+of the call and of its slots. With 4-byte instructions and one slot that is
+PC - `pc_read_offset` + 8. This matches `l.jal` in the OpenRISC 1000 manual,
+which links the address of the delay slot plus 4.
+
+## Validation
+
+`Machine::validate` checks the machine name, instruction sizes and alignment,
+delay slots and the names of their exceptions, register identifiers and widths,
+unique names and form conditions. It then compares every pair of forms and
+refuses two that can match the same bytes, including a shorter instruction that
+is a prefix of a longer one. The error names both forms and gives a pattern that
+they share. Whether one instruction is a prefix of another depends on
+`instruction_endianness`. It does not check the assembly syntax or the effects.
 
 ## Division
 
@@ -83,7 +162,16 @@ result for those operands.
 `cargo test -p isa-spec evaluator` checks errors, commits and PC handling,
 and compares with Z3. The comparison covers every operator at eight widths from
 1 to 128 bits on edge and random operands, plus four-instruction sequences with
-state reads, guards and wrapping addresses. `cargo test -p isa-spec division`
-checks the signed rules over all 4-bit inputs and proves them for all 8-bit
-inputs. Constant folding in `Expr::collapse` shares its arithmetic with the
+state reads, guards and wrapping addresses, in both byte orders. The Z3 checker
+compares straight-line code. It does not model fallthrough, delay slots or
+alignment errors.
+
+`cargo test -p isa-spec --test machine` runs toy ISAs with 2-byte and 4-byte
+instructions in both byte orders. It covers stepping, delay slots and faults,
+and compares overlap detection with an exhaustive search. Each RV32IM
+instruction and one ARM `BL` also run through `Runner`. No real ISA with a delay
+slot or big-endian memory has been tested.
+
+`cargo test -p isa-spec division` checks the signed rules over all 4-bit inputs
+and proves them for all 8-bit inputs. Constant folding in `Expr::collapse` shares its arithmetic with the
 evaluator, so Z3 is the independent check.
