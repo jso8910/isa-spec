@@ -1,7 +1,8 @@
 //! Where arguments and results live at a call.
 //!
-//! One algorithm covers the RISC-V integer convention and the Arm base
-//! standard. They differ only in the fields of [`CallingConvention`].
+//! One algorithm covers the RISC-V integer convention, the Arm base standard,
+//! and the OpenRISC 1000 ABI. They differ only in the fields of
+//! [`CallingConvention`].
 use isa_spec::isa_specification::ArchitecturalRegister;
 
 use crate::{Abi, data::Layout};
@@ -12,6 +13,7 @@ use crate::{Abi, data::Layout};
 pub enum EvenRegister {
     Always,
     VariadicOnly,
+    Never,
 }
 
 /// Integers narrower than a word are always widened by the side that supplies
@@ -23,11 +25,23 @@ pub struct CallingConvention {
     pub even_register: EvenRegister,
     /// Larger arguments are replaced by a pointer to a copy.
     pub by_reference_above: Option<u32>,
+    /// Pass every non-empty aggregate argument by pointer, regardless of size.
+    pub aggregates_by_reference: bool,
+    /// Whether an argument may start in the last registers and continue on the
+    /// stack. Otherwise it goes on the stack, and so do all later ones.
+    pub split_arguments: bool,
+    /// Whether variadic arguments go on the stack even while registers are free.
+    pub variadic_on_stack: bool,
     pub max_stack_argument_alignment: u32,
     /// Largest scalar and aggregate results, in bytes, returned in registers.
     /// The caller passes the address for a larger one as a first argument.
     pub max_direct_scalar: u32,
     pub max_direct_aggregate: u32,
+    /// Whether a function also returns that address, in the first result register.
+    pub returns_result_address: bool,
+    /// Bytes below the stack pointer that signal and exception handlers must
+    /// not touch, so a leaf function can use them without a frame.
+    pub red_zone: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,23 +119,34 @@ struct Cursor<'a> {
 }
 
 impl Cursor<'_> {
-    /// Rules C.3 to C.8 of the Arm standard, which RISC-V states in other
-    /// words. A value that does not fit takes every free register and
-    /// continues on the stack, so nothing reaches the stack while a register
-    /// is free. That would change with separate floating-point registers.
+    /// Places a value of `layout` into registers and/or the stack according to
+    /// the calling convention rules.
     fn place(&mut self, layout: Layout, variadic: bool) -> Vec<Location> {
         let call = &self.abi.call;
         let word = self.abi.word_size();
         let align = layout.align.clamp(word, call.max_stack_argument_alignment);
-        let even = call.even_register == EvenRegister::Always || variadic;
-        if even && align > word {
-            self.register = self.register.next_multiple_of(2);
-        }
         let count = layout.size.div_ceil(word) as usize;
-        let free = call.arguments.get(self.register..).unwrap_or_default();
-        let taken = &free[..count.min(free.len())];
-        self.register += taken.len();
-        let mut words: Vec<_> = taken.iter().map(|&r| Location::Register(r)).collect();
+        let mut words = Vec::with_capacity(count);
+        if !(variadic && call.variadic_on_stack) {
+            let even = match call.even_register {
+                EvenRegister::Always => true,
+                EvenRegister::VariadicOnly => variadic,
+                EvenRegister::Never => false,
+            };
+            if even && align > word {
+                self.register = self.register.next_multiple_of(2);
+            }
+            let free = call.arguments.get(self.register..).unwrap_or_default();
+            if call.split_arguments || count <= free.len() {
+                let taken = &free[..count.min(free.len())];
+                self.register += taken.len();
+                words.extend(taken.iter().map(|&r| Location::Register(r)));
+            } else {
+                // Arguments that cannot be split exhaust the remaining
+                // registers so later arguments stay ordered on the stack.
+                self.register = call.arguments.len();
+            }
+        }
         if words.len() < count {
             self.stack = self.stack.next_multiple_of(align);
             while words.len() < count {
@@ -160,8 +185,14 @@ impl Abi {
         let arguments = arguments
             .iter()
             .map(|value| {
-                let limit = self.call.by_reference_above;
-                if limit.is_some_and(|limit| value.layout.size > limit) {
+                let by_reference = match value.kind {
+                    Kind::Aggregate if self.call.aggregates_by_reference => value.layout.size > 0,
+                    _ => self
+                        .call
+                        .by_reference_above
+                        .is_some_and(|limit| value.layout.size > limit),
+                };
+                if by_reference {
                     Passing::Indirect(cursor.place(word, value.variadic)[0])
                 } else {
                     Passing::Direct(cursor.place(value.layout, value.variadic))

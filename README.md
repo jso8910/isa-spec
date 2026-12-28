@@ -8,6 +8,7 @@ Executable instruction-set specifications in Rust. One description of each instr
 | `isa-abi` | Application binary interfaces: register roles, C type sizes, argument passing and ELF relocations. Independent of any ISA. |
 | `isa-riscv` | RV32IM and its assembly syntax, plus core-defined CSRs, traps and MRET. The ILP32 ABI. |
 | `isa-arm` | ARM7TDMI ARM state, plus core-defined modes, SWI and undefined traps. The AAPCS32 base ABI. |
+| `isa-or1k` | OpenRISC 1000's 32-bit integer instructions (ORBIS32) and their assembly syntax. Big-endian, with a delay slot. Its ABI. |
 
 ## Use
 
@@ -39,11 +40,12 @@ cargo test
 ## What is checked
 
 - The evaluator agrees with Z3 on every expression operator, at several widths, and on memory in both byte orders.
-- Both ISAs pass `Machine::validate`, so no two encodings overlap. On toy ISAs, the overlap check agrees with an exhaustive search.
+- All three ISAs pass `Machine::validate`, so no two encodings overlap. On toy ISAs, the overlap check agrees with an exhaustive search.
 - LLVM's encodings of all 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands.
 - The machine-mode profile gets the same treatment: the six Zicsr instructions on every default CSR, ECALL, EBREAK, MRET and the illegal-instruction trap, from random states.
 - The ILP32 and AAPCS32 definitions agree with Clang and LLD 23.1.7. See [the ABI guide](docs/abi.md).
 - The RV32IM assembly syntax agrees with `llvm-mc` 23.1.7 on encodings and text. See [the syntax guide](docs/syntax.md).
+- OpenRISC's encodings and syntax agree with GNU binutils 2.45.1, for random operands of every instruction. Results, flags, memory and delay slots agree with QEMU 11.2 on 1,387 cases, except for two flags where QEMU contradicts the manual (below).
 - The ARM decode index agrees with a linear scan, and every form is reached.
 
 ## Limits
@@ -51,7 +53,9 @@ cargo test
 - The specifications are tested, not proved. They have not been compared instruction by instruction with the official Sail models.
 - ARM instruction results are compared with an interpreter only in TAILOR, not here.
 - Custom CSRs are covered only by configuration tests here. Memory access faults, interrupts and lower privilege modes are not in the RISC-V specification.
-- Delay slots, mixed instruction sizes and big-endian memory are tested on toy ISAs only.
+- Mixed instruction sizes and second delay slots are tested on toy ISAs only.
+- OpenRISC: QEMU sets the overflow flag of `l.sub` and the carry flag of `l.mulu` against the manual, so those two flags are checked by arithmetic instead. The result of dividing by zero is undefined in the manual, and QEMU crashes on `i32::MIN / -1`. `definitions.rs` says what is assumed. `unsupported_by_spec()` lists the instructions left out, and `l.adrp` has no assembly syntax.
+- The OpenRISC ABI has no independent check, because no compiler for it was available here. Its relocations are the six that the manual numbers.
 - The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
 - The RISC-V effects have no alignment rule. `isa_riscv::machine()` requires aligned loads and stores, because the manual leaves misaligned ones to the environment. See `isa-riscv/src/definitions.rs` for the full conventions.
 

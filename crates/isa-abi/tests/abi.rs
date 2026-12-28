@@ -467,6 +467,7 @@ fn inconsistent_abis_are_rejected() {
     reject("overaligned argument", &|a| {
         a.call.max_stack_argument_alignment = 32;
     });
+    reject("unaligned red zone", &|a| a.call.red_zone = 4);
     reject("overlapping relocation fields", &|a| {
         a.elf.relocations[1].patches[0].bits[0].field_low = 7;
     });

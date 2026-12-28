@@ -26,14 +26,6 @@ fn form(
     )
 }
 
-fn register(field: &str) -> Operand {
-    Operand::new(field, OperandKind::Register, [field])
-}
-
-fn immediate<'a>(name: &str, signed: bool, fields: impl IntoIterator<Item = &'a str>) -> Operand {
-    Operand::new(name, OperandKind::Immediate { signed }, fields)
-}
-
 /// Branch offsets are multiples of two bytes.
 fn target<'a>(fields: impl IntoIterator<Item = &'a str>) -> Operand {
     Operand::new("target", OperandKind::PcRelative { offset: 0 }, fields).low_zeros(1)
@@ -60,7 +52,7 @@ fn forms() -> Vec<AsmForm> {
         "add", "sub", "sll", "slt", "sltu", "xor", "srl", "sra", "or", "and", "mul", "mulh",
         "mulhsu", "mulhu", "div", "divu", "rem", "remu",
     ] {
-        let operands = ["rd", "rs1", "rs2"].map(register);
+        let operands = ["rd", "rs1", "rs2"].map(Operand::register);
         forms.push(form(name, "$rd, $rs1, $rs2", operands));
     }
     for (names, field, signed) in [
@@ -72,32 +64,35 @@ fn forms() -> Vec<AsmForm> {
         (&["slli", "srli", "srai"], "shamt", false),
     ] {
         for name in names {
-            let value = immediate("imm", signed, [field]);
-            let operands = [register("rd"), register("rs1"), value];
+            let value = Operand::immediate("imm", signed, [field]);
+            let operands = [Operand::register("rd"), Operand::register("rs1"), value];
             forms.push(form(name, "$rd, $rs1, $imm", operands));
         }
     }
     for name in ["lb", "lh", "lw", "lbu", "lhu", "jalr"] {
-        let offset = immediate("offset", true, ["imm"]);
-        let operands = [register("rd"), offset, register("rs1")];
+        let offset = Operand::immediate("offset", true, ["imm"]);
+        let operands = [Operand::register("rd"), offset, Operand::register("rs1")];
         forms.push(form(name, "$rd, $offset($rs1)", operands));
     }
     for name in ["sb", "sh", "sw"] {
-        let offset = immediate("offset", true, ["imm_11_5", "imm_4_0"]);
-        let operands = [register("rs2"), offset, register("rs1")];
+        let offset = Operand::immediate("offset", true, ["imm_11_5", "imm_4_0"]);
+        let operands = [Operand::register("rs2"), offset, Operand::register("rs1")];
         forms.push(form(name, "$rs2, $offset($rs1)", operands));
     }
     for name in ["beq", "bne", "blt", "bge", "bltu", "bgeu"] {
         let target = target(["imm_12", "imm_11", "imm_10_5", "imm_4_1"]);
-        let operands = [register("rs1"), register("rs2"), target];
+        let operands = [Operand::register("rs1"), Operand::register("rs2"), target];
         forms.push(form(name, "$rs1, $rs2, $target", operands));
     }
     for name in ["lui", "auipc"] {
-        let operands = [register("rd"), immediate("imm", false, ["imm_31_12"])];
+        let operands = [
+            Operand::register("rd"),
+            Operand::immediate("imm", false, ["imm_31_12"]),
+        ];
         forms.push(form(name, "$rd, $imm", operands));
     }
     let far = target(["imm_20", "imm_19_12", "imm_11", "imm_10_1"]);
-    forms.push(form("jal", "$rd, $target", [register("rd"), far]));
+    forms.push(form("jal", "$rd, $target", [Operand::register("rd"), far]));
     let sets = ["pred", "succ"].map(fence_set);
     forms.push(form("fence", "$pred, $succ", sets).side_effects());
     forms.push(form("fence_tso", "", []).side_effects());

@@ -170,6 +170,19 @@ impl Operand {
         }
     }
 
+    /// A register operand named after its field.
+    pub fn register(field: &str) -> Self {
+        Self::new(field, OperandKind::Register, [field])
+    }
+
+    pub fn immediate<'a>(
+        name: &str,
+        signed: bool,
+        fields: impl IntoIterator<Item = &'a str>,
+    ) -> Self {
+        Self::new(name, OperandKind::Immediate { signed }, fields)
+    }
+
     pub fn low_zeros(mut self, count: u8) -> Self {
         self.low_zeros = count;
         self

@@ -179,6 +179,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "isa-or1k"
+version = "0.1.0"
+dependencies = [
+ "isa-abi",
+ "isa-spec",
+ "rand",
+]
+
+[[package]]
 name = "isa-riscv"
 version = "0.1.0"
 dependencies = [
