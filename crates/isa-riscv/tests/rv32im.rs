@@ -7,7 +7,7 @@ use std::time::Duration;
 use isa_riscv::definitions::{REG_PC, decode_word, gpr, isa};
 use isa_spec::{
     decoded_program::Program,
-    evaluator::{PcConvention, PreparedInstruction},
+    evaluator::Runner,
     semantic_matching::{BitWord, Equivalence, MachineState, Z3EquivalenceManager},
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
@@ -186,9 +186,14 @@ fn llvm_encodings_decode_to_every_instruction() {
     }
 }
 
+/// Runs each instruction from memory, as a little-endian machine without delay
+/// slots. The specification does not model misaligned accesses, so they are
+/// allowed here.
 #[test]
 fn effects_match_the_manual() {
-    let isa = isa();
+    let machine = isa_riscv::machine();
+    // This also checks that no encodings overlap.
+    let mut runner = Runner::new(&machine).unwrap();
     let mut rng = StdRng::seed_from_u64(1);
     let edges = [
         0,
@@ -204,8 +209,6 @@ fn effects_match_the_manual() {
     let mut operands: Vec<(u32, u32)> = edges.iter().flat_map(|&a| edges.map(|b| (a, b))).collect();
     operands.extend((0..200).map(|_| (rng.random(), rng.random())));
     for (name, word) in WORDS {
-        let decoded = decode_word(&isa, word).expect(name);
-        let instruction = PreparedInstruction::new(&decoded, &isa).expect(name);
         for &(a, b) in &operands {
             let mut state = MachineState::default();
             for r in 1..32 {
@@ -219,15 +222,15 @@ fn effects_match_the_manual() {
             state
                 .registers
                 .insert(REG_PC.0.into(), BitWord::new(PC.into(), 32));
-            for offset in -4..12 {
-                let at = a.wrapping_add_signed(offset);
-                let byte = BitWord::new(rng.random::<u8>().into(), 8);
-                state.memory.insert((at.into(), 8), byte);
+            let data = (-4..12).map(|offset| (a.wrapping_add_signed(offset), rng.random()));
+            for (at, byte) in data.chain((PC..).zip(word.to_le_bytes())) {
+                state
+                    .memory
+                    .insert((at.into(), 8), BitWord::new(byte.into(), 8));
             }
             let want = expected(name, &state, a, b);
-            PcConvention::RV32
-                .step(&instruction, &mut state)
-                .expect(name);
+            let step = runner.step(&mut state).expect(name);
+            assert_eq!(step.instruction.name, name);
             assert_eq!(state, want, "{name} a={a:08x} b={b:08x}");
         }
     }

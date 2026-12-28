@@ -7,8 +7,8 @@ use isa_abi::{
     Abi,
     call::{CallingConvention, EvenRegister},
     data::{DataModel, Layout},
-    elf::{AddendStorage, Bits, Elf, Formula, Patch, Relocation},
-    registers::{Preservation, RegisterRole, Registers},
+    elf::{AddendStorage, Bits, ByteOrder, Elf, Formula, Patch, Range, Relocation},
+    registers::{Preservation, RegisterRole, Registers, ReturnAddress},
 };
 
 use crate::definitions::{REG_SP, gpr};
@@ -39,7 +39,7 @@ fn registers() -> Registers {
     Registers {
         roles: roles.collect(),
         stack_pointer: gpr(REG_SP.0),
-        return_address: gpr(1),
+        return_address: ReturnAddress::Register(gpr(1)),
         frame_pointer: gpr(8),
         zero: Some(gpr(0)),
     }
@@ -48,26 +48,17 @@ fn registers() -> Registers {
 // Immediate fields of the instruction formats, as (value bit, field bit, width).
 fn u_type(offset: u32) -> Patch {
     Patch {
-        offset,
         rounding: 0x800,
-        bits: vec![Bits::new(12, 12, 20)],
+        ..Patch::new(offset, 4, vec![Bits::new(12, 12, 20)])
     }
 }
 
 fn i_type(offset: u32) -> Patch {
-    Patch {
-        offset,
-        rounding: 0,
-        bits: vec![Bits::new(0, 20, 12)],
-    }
+    Patch::new(offset, 4, vec![Bits::new(0, 20, 12)])
 }
 
 fn at_place(bits: Vec<Bits>) -> Patch {
-    Patch {
-        offset: 0,
-        rounding: 0,
-        bits,
-    }
+    Patch::new(0, 4, bits)
 }
 
 fn s_type() -> Patch {
@@ -88,28 +79,56 @@ fn relocations() -> Vec<Relocation> {
         Bits::new(12, 12, 8),
         Bits::new(20, 31, 1),
     ]);
-    let word = at_place(vec![Bits::new(0, 0, 32)]);
-    let relocation = |name: &str, number, formula, range: Option<u8>, patches| Relocation {
+    let relocation = |name: &str, number, formula, range, patches| Relocation {
         name: format!("R_RISCV_{name}"),
         number,
         formula,
-        signed_bits: range,
+        byte_order: ByteOrder::Instruction,
+        range,
         // Only jumps and branches have a limited range, in steps of 2 bytes.
-        alignment: if range.is_some() { 2 } else { 1 },
+        alignment: if matches!(range, Range::Signed(_)) {
+            2
+        } else {
+            1
+        },
         patches,
     };
     vec![
-        relocation("32", 1, Absolute, None, vec![word]),
-        relocation("BRANCH", 16, PcRelative, Some(13), vec![b_type]),
-        relocation("JAL", 17, PcRelative, Some(21), vec![j_type]),
+        Relocation::data("R_RISCV_32", 1, Absolute, 4),
+        relocation("BRANCH", 16, PcRelative, Range::Signed(13), vec![b_type]),
+        relocation("JAL", 17, PcRelative, Range::Signed(21), vec![j_type]),
         // AUIPC then JALR.
-        relocation("CALL_PLT", 19, PcRelative, None, vec![u_type(0), i_type(4)]),
-        relocation("PCREL_HI20", 23, PcRelative, None, vec![u_type(0)]),
-        relocation("PCREL_LO12_I", 24, SameAsHighPart, None, vec![i_type(0)]),
-        relocation("PCREL_LO12_S", 25, SameAsHighPart, None, vec![s_type()]),
-        relocation("HI20", 26, Absolute, None, vec![u_type(0)]),
-        relocation("LO12_I", 27, Absolute, None, vec![i_type(0)]),
-        relocation("LO12_S", 28, Absolute, None, vec![s_type()]),
+        relocation(
+            "CALL_PLT",
+            19,
+            PcRelative,
+            Range::Wrapping,
+            vec![u_type(0), i_type(4)],
+        ),
+        relocation(
+            "PCREL_HI20",
+            23,
+            PcRelative,
+            Range::Wrapping,
+            vec![u_type(0)],
+        ),
+        relocation(
+            "PCREL_LO12_I",
+            24,
+            SameAsHighPart,
+            Range::Wrapping,
+            vec![i_type(0)],
+        ),
+        relocation(
+            "PCREL_LO12_S",
+            25,
+            SameAsHighPart,
+            Range::Wrapping,
+            vec![s_type()],
+        ),
+        relocation("HI20", 26, Absolute, Range::Wrapping, vec![u_type(0)]),
+        relocation("LO12_I", 27, Absolute, Range::Wrapping, vec![i_type(0)]),
+        relocation("LO12_S", 28, Absolute, Range::Wrapping, vec![s_type()]),
     ]
 }
 

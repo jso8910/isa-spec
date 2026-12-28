@@ -38,7 +38,8 @@ cargo test
 
 ## What is checked
 
-- The evaluator agrees with Z3 on every expression operator, at several widths.
+- The evaluator agrees with Z3 on every expression operator, at several widths, and on memory in both byte orders.
+- Both ISAs pass `Machine::validate`, so no two encodings overlap. On toy ISAs, the overlap check agrees with an exhaustive search.
 - LLVM's encodings of all 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands.
 - The machine-mode profile gets the same treatment: the six Zicsr instructions on every default CSR, ECALL, EBREAK, MRET and the illegal-instruction trap, from random states.
 - The ILP32 and AAPCS32 definitions agree with Clang and LLD 23.1.7. See [the ABI guide](docs/abi.md).
@@ -50,6 +51,7 @@ cargo test
 - The specifications are tested, not proved. They have not been compared instruction by instruction with the official Sail models.
 - ARM instruction results are compared with an interpreter only in TAILOR, not here.
 - Custom CSRs are covered only by configuration tests here. Memory access faults, interrupts and lower privilege modes are not in the RISC-V specification.
+- Delay slots, mixed instruction sizes and big-endian memory are tested on toy ISAs only.
 - The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
 - RISC-V alignment rules are not modelled. See `isa-riscv/src/definitions.rs` for the full conventions.
 

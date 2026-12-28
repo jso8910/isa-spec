@@ -24,15 +24,23 @@ pub struct RegisterRole {
     pub preservation: Preservation,
 }
 
+/// Where the return address is on entry to a callee.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReturnAddress {
+    /// In a caller-saved register, since a call overwrites it. A function
+    /// that makes calls must save it to return.
+    Register(ArchitecturalRegister),
+    /// In memory at `offset` bytes from the stack pointer on entry.
+    Stack { offset: i32 },
+}
+
 /// Roles of every register in the base ISA, including condition flags.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Registers {
     pub roles: Vec<RegisterRole>,
     pub stack_pointer: ArchitecturalRegister,
-    /// Holds the return address on function entry. It is caller-saved, since a
-    /// call overwrites it, so a function that makes calls must save it to
-    /// return.
-    pub return_address: ArchitecturalRegister,
+    /// Where the return address is on entry to a callee.
+    pub return_address: ReturnAddress,
     /// Used only by functions that need one.
     pub frame_pointer: ArchitecturalRegister,
     /// Always reads as zero and ignores writes, if the ISA has one.
@@ -83,7 +91,9 @@ impl Registers {
             _ => Err(format!("the {what} must be {preservation:?}")),
         };
         expect(self.stack_pointer, Preservation::Reserved, "stack pointer")?;
-        expect(self.return_address, Preservation::Caller, "return address")?;
+        if let ReturnAddress::Register(ra) = self.return_address {
+            expect(ra, Preservation::Caller, "return address")?;
+        }
         expect(self.frame_pointer, Preservation::Callee, "frame pointer")?;
         if let Some(zero) = self.zero {
             expect(zero, Preservation::Reserved, "zero register")?;

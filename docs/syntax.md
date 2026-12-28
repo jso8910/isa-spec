@@ -53,7 +53,7 @@ In `text`, `$name` stands for an operand. Write `${name}` inside a word, as in `
 - Instructions have at most 64 bits, and operand values at most 32.
 - A rotated immediate has one spelling, for the smallest rotation. Other encodings of the same number count as covered, but decoding them is an error. On ARM they can set the carry flag differently, so printing them as the same number would be wrong.
 - The check for ambiguous text does not know register names. It misses a name in the table that is spelled like a register or a number.
-- Overlaps between two instructions are not reported here. `decode` follows `ISA::decode`, which takes the first instruction that matches.
+- `Machine::validate` reports overlaps between two instructions, not this check. `decode` follows `ISA::decode`, which takes the first instruction that matches.
 - Text is printed, not parsed.
 - Each table is trusted input. It is tested against other tools, not proved.
 

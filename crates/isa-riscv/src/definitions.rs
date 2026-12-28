@@ -31,7 +31,6 @@
 use crate::core_profile::{
     CAUSE_BREAKPOINT, CAUSE_ECALL_M, CAUSE_ILLEGAL_INSTRUCTION, Core, MSTATUS_MIE, MSTATUS_MPIE,
 };
-use isa_spec::bit::Bit;
 use isa_spec::core_definition::{CoreDefinition, Trap, named_constant};
 use isa_spec::instruction_semantics::{
     Effect, Expr, Register, ValueName, add, and_expr, arithmetic_shift_right, concat, constant,
@@ -44,6 +43,7 @@ use isa_spec::isa_specification::{
     ArchitecturalRegister, DecodedInstruction, DerivedValue, ISA, Instruction, InstructionField,
     InstructionForm, StackDirection, StackPointer, c,
 };
+use isa_spec::machine::word_to_bits;
 
 /// GPR identifiers are the 5-bit register fields of the encoding.
 const GPR_IDENTIFIER_WIDTH: u16 = 5;
@@ -720,12 +720,5 @@ pub fn core_isa(core: &Core) -> ISA {
 
 /// Decodes a 32-bit word. Bit 31 is the first bit of each form.
 pub fn decode_word(isa: &ISA, word: u32) -> Option<DecodedInstruction> {
-    let bits: [Bit; 32] = std::array::from_fn(|i| {
-        if word & (1 << (31 - i)) != 0 {
-            Bit::High
-        } else {
-            Bit::Low
-        }
-    });
-    isa.decode(&bits)
+    isa.decode(&word_to_bits(word.into(), 32))
 }

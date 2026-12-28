@@ -1,22 +1,21 @@
-//! Decode-index and access-analysis checks that need no interpreter.
+//! Checks of decoding, access analysis and the machine facts that need no
+//! interpreter.
 use std::collections::HashSet;
 
-use isa_arm::definitions::{decode_word, isa};
+use isa_arm::definitions::{REG_LR, REG_PC, decode_word, isa};
 use isa_spec::{
     bit::Bit,
     effect_analysis::{analyze, analyze_effects},
+    evaluator::Runner,
     isa_specification::{ISA, InstructionForm},
+    machine::{Endianness, Machine, word_to_bits},
+    semantic_matching::{BitWord, MachineState},
+    syntax::Syntax,
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
-fn bits(word: u32) -> [Bit; 32] {
-    std::array::from_fn(|i| {
-        if word >> (31 - i) & 1 != 0 {
-            Bit::High
-        } else {
-            Bit::Low
-        }
-    })
+fn bits(word: u32) -> Vec<Bit> {
+    word_to_bits(word.into(), 32)
 }
 
 /// A random encoding which satisfies every field predicate of `form`. Values
@@ -104,4 +103,35 @@ fn match_and_name_lookup_give_the_same_accesses() {
             analyze(&isa, &decoded)
         );
     }
+}
+
+/// No two of the 188 forms overlap, and PC reads give the instruction's address
+/// plus 8. ARM7TDMI-S Data Sheet, ARM DDI 0084D, section 4.4.
+#[test]
+fn machine_is_valid_and_pc_reads_are_offset() {
+    let machine = Machine {
+        name: "arm7tdmi".into(),
+        isa: isa(),
+        data_endianness: Endianness::Little,
+        instruction_endianness: Endianness::Little,
+        instruction_alignment: 4,
+        pc_read_offset: 8,
+        delay_slots: 0,
+        delay_slot_exceptions: vec![],
+        strict_alignment: false,
+        syntax: Syntax::default(),
+    };
+    let mut runner = Runner::new(&machine).unwrap();
+    let mut state = MachineState::default();
+    for register in &machine.isa.registers {
+        let zero = BitWord::new(0, register.width.into());
+        state.registers.insert(register.identifier.into(), zero);
+    }
+    // `bl .+0x20` at address 0, assembled and linked by LLVM 23.1.7.
+    for (address, byte) in (0..).zip([0x06, 0x00, 0x00, 0xeb]) {
+        state.memory.insert((address, 8), BitWord::new(byte, 8));
+    }
+    assert_eq!(runner.step(&mut state).unwrap().target, Some(0x20));
+    assert_eq!(state.registers[&REG_PC.0.into()].value, 0x20);
+    assert_eq!(state.registers[&REG_LR.0.into()].value, 4);
 }

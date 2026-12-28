@@ -31,6 +31,7 @@ fn with_syntax(check: impl Fn(&ResolvedSyntax, &OperandNames)) {
 #[test]
 fn the_machine_is_consistent() {
     let machine = machine();
+    machine.validate().unwrap();
     machine.syntax.validate(&machine.isa).unwrap();
     // The table and the ISA must agree on ECALL and EBREAK too.
     let mut syntax = machine.syntax;

@@ -22,6 +22,7 @@ use crate::{
     isa_specification::{
         DecodeIndex, FieldUses, ISA, Instruction, InstructionField, InstructionForm, MergeMode,
     },
+    machine::word_to_bits,
 };
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -418,15 +419,17 @@ impl<'a> ResolvedSyntax<'a> {
     /// Decodes an instruction of `width` bits. [`ISA::decode`] chooses the
     /// ISA's form.
     pub fn decode(&self, bits: u64, width: usize) -> Result<AsmInstruction, String> {
-        let word = pattern_of(bits, width);
+        let word = word_to_bits(bits.into(), width);
         let found = self
             .decoder
-            .find(&word.bits)
+            .find(&word)
+            // Bits above the width would be lost.
+            .filter(|_| u128::from(bits) >> width == 0)
             .ok_or_else(|| format!("{bits:#x} is not an instruction"))?;
         let form = self
             .forms
             .iter()
-            .position(|f| std::ptr::eq(f.encoding, found.form) && f.allows(&word))
+            .position(|f| std::ptr::eq(f.encoding, found.form) && f.has_encoding(bits))
             .ok_or_else(|| {
                 let (instruction, form) = (&found.instruction.name, &found.form.name);
                 format!("{bits:#x} ({instruction}/{form}) has no assembly syntax")
@@ -729,7 +732,7 @@ impl<'a> ResolvedForm<'a> {
             bits &= !operand.insert(u64::MAX);
             bits |= operand.insert(operand.encode(value).map_err(at)?);
         }
-        if !self.allows(&pattern_of(bits, self.pattern.len())) {
+        if !self.has_encoding(bits) {
             return Err(at(format!("the ISA does not allow {bits:#x}")));
         }
         Ok(bits)
@@ -738,7 +741,7 @@ impl<'a> ResolvedForm<'a> {
     /// Operand values of an instruction of this form.
     pub fn decode(&self, bits: u64) -> Result<Vec<i64>, String> {
         let at = |e| format!("{}: {e}", self.form.name);
-        if !self.allows(&pattern_of(bits, self.pattern.len())) {
+        if !self.has_encoding(bits) {
             return Err(at(format!("{bits:#x} is not an encoding of this form")));
         }
         self.operands
@@ -747,8 +750,10 @@ impl<'a> ResolvedForm<'a> {
             .collect()
     }
 
-    fn allows(&self, word: &BitPattern) -> bool {
-        self.encodings.iter().any(|e| e.covers(word))
+    fn has_encoding(&self, bits: u64) -> bool {
+        let width = self.pattern.len();
+        let word = BitPattern::new(word_to_bits(bits.into(), width));
+        u128::from(bits) >> width == 0 && self.encodings.iter().any(|e| e.covers(&word))
     }
 
     /// An encoding that both forms have.
@@ -1041,12 +1046,9 @@ impl<'a> ResolvedOperand<'a> {
     /// Sets the operand's bits in a pattern for the whole instruction.
     fn fix(&self, pattern: &mut BitPattern, raw: u64) {
         let last = pattern.len() - 1;
-        for (i, bit) in self.bits.iter().enumerate() {
-            pattern.bits[last - bit] = if raw >> i & 1 == 1 {
-                Bit::High
-            } else {
-                Bit::Low
-            };
+        let word = word_to_bits(self.insert(raw).into(), pattern.len());
+        for bit in &self.bits {
+            pattern.bits[last - bit] = word[last - bit];
         }
     }
 }
@@ -1247,11 +1249,6 @@ fn sort(patterns: &mut [BitPattern]) {
 
 fn is_concrete(pattern: &BitPattern) -> bool {
     pattern.bits.iter().all(Bit::is_concrete)
-}
-
-/// `bits` as a pattern. It is longer than `width` if the value is.
-fn pattern_of(bits: u64, width: usize) -> BitPattern {
-    BitPattern::parse(&format!("{bits:0width$b}"))
 }
 
 fn show(pattern: &BitPattern) -> String {
