@@ -19,10 +19,10 @@ use isa_abi::{
     Abi,
     call::{Location, Passing, Value},
     data::Layout,
-    elf::{AddendStorage, RelocationError},
-    registers::Preservation,
+    elf::{AddendStorage, Bits, ByteOrder, Formula, Patch, Range, Relocation, RelocationError},
+    registers::{Preservation, ReturnAddress},
 };
-use isa_spec::isa_specification::ISA;
+use isa_spec::{isa_specification::ISA, machine::Endianness};
 
 const ILP32: &str = include_str!("data/ilp32.txt");
 const AAPCS32: &str = include_str!("data/aapcs32.txt");
@@ -222,7 +222,7 @@ fn relocations_match_lld() {
             let mut place = bytes(before);
             assert_eq!(place.len(), relocation.size(), "{name}");
             relocation
-                .apply(value.parse().unwrap(), &mut place)
+                .apply(value.parse().unwrap(), Endianness::Little, &mut place)
                 .unwrap();
             assert_eq!(place, bytes(after), "{name} {value}");
             untested.retain(|n| *n != name);
@@ -248,15 +248,186 @@ fn unreachable_targets_are_rejected() {
         let relocation = elf.relocation(name).unwrap();
         let mut place = [0xa5; 4];
         for value in [reach, -reach - step] {
-            let result = relocation.apply(value, &mut place);
+            let result = relocation.apply(value, Endianness::Little, &mut place);
             assert_eq!(result, Err(RelocationError::OutOfRange), "{name} {value}");
         }
-        let result = relocation.apply(step / 2, &mut place);
+        let result = relocation.apply(step / 2, Endianness::Little, &mut place);
         assert_eq!(result, Err(RelocationError::Misaligned), "{name}");
         assert_eq!(place, [0xa5; 4], "a failed relocation changes nothing");
         for value in [reach - step, -reach] {
-            assert_eq!(relocation.apply(value, &mut place), Ok(()), "{name}");
+            let result = relocation.apply(value, Endianness::Little, &mut place);
+            assert_eq!(result, Ok(()), "{name}");
         }
+    }
+}
+
+#[test]
+fn big_endian_patches_and_sizes() {
+    let r8 = Relocation::data("DATA8", 1, Formula::Absolute, 1);
+    let r16 = Relocation::data("DATA16", 2, Formula::Absolute, 2);
+    let r32 = Relocation::data("DATA32", 3, Formula::Absolute, 4);
+    assert_eq!(r8.range, Range::SignedOrUnsigned(8));
+    assert_eq!(r16.range, Range::SignedOrUnsigned(16));
+    assert_eq!(r32.range, Range::Wrapping);
+    for r in [&r8, &r16, &r32] {
+        assert_eq!(r.byte_order, ByteOrder::Data);
+    }
+
+    let instruction = |name: &str, number, range, alignment, patches| Relocation {
+        name: name.into(),
+        number,
+        formula: Formula::PcRelative,
+        byte_order: ByteOrder::Instruction,
+        range,
+        alignment,
+        patches,
+    };
+    let insn16 = instruction(
+        "INSN16",
+        4,
+        Range::Signed(10),
+        2,
+        vec![Patch::new(0, 2, vec![Bits::new(1, 2, 9)])],
+    );
+    let insn32 = instruction(
+        "INSN32",
+        5,
+        Range::Signed(18),
+        4,
+        vec![Patch::new(0, 4, vec![Bits::new(2, 0, 16)])],
+    );
+    let mixed = instruction(
+        "MIXED",
+        6,
+        Range::Wrapping,
+        1,
+        vec![
+            Patch::new(0, 4, vec![Bits::new(16, 0, 16)]),
+            Patch::new(4, 2, vec![Bits::new(0, 0, 16)]),
+        ],
+    );
+
+    for (reloc, value, before, after) in [
+        (&r8, 0x7f, vec![0x00], vec![0x7f]),
+        (&r8, -1, vec![0x00], vec![0xff]),
+        (&r16, 0x1234, vec![0xa5; 2], vec![0x12, 0x34]),
+        (&r16, -2, vec![0xa5; 2], vec![0xff, 0xfe]),
+        (
+            &r32,
+            0x1234_5678,
+            vec![0xa5; 4],
+            vec![0x12, 0x34, 0x56, 0x78],
+        ),
+        (&insn16, 0x015a, vec![0xab, 0xc3], vec![0xaa, 0xb7]),
+        (
+            &insn32,
+            -0x0014,
+            vec![0x9c, 0x01, 0xde, 0xad],
+            vec![0x9c, 0x01, 0xff, 0xfb],
+        ),
+        (
+            &mixed,
+            0xabcd_ef01,
+            vec![0x11, 0x22, 0x33, 0x44, 0x55, 0x66],
+            vec![0x11, 0x22, 0xab, 0xcd, 0xef, 0x01],
+        ),
+    ] {
+        assert_eq!(reloc.size(), before.len(), "{}", reloc.name);
+        let mut place = before;
+        reloc.apply(value, Endianness::Big, &mut place).unwrap();
+        assert_eq!(place, after, "{} {value:#x}", reloc.name);
+    }
+
+    let mut abi = isa_riscv::abi::ilp32();
+    abi.elf.relocations = vec![r8, r16, r32, insn16, insn32, mixed];
+    assert_eq!(abi.validate(&isa_riscv::definitions::isa()), Ok(()));
+}
+
+#[test]
+fn relocation_ranges_and_error_atomicity() {
+    let cases = [
+        (
+            Range::Wrapping,
+            1,
+            vec![i64::MIN, -1, 0, 1, i64::MAX],
+            vec![],
+        ),
+        (Range::Signed(1), 1, vec![-1, 0], vec![-2, 1]),
+        (Range::Unsigned(1), 1, vec![0, 1], vec![-1, 2]),
+        (Range::SignedOrUnsigned(1), 1, vec![-1, 1], vec![-2, 2]),
+        (Range::Signed(8), 1, vec![-128, 127], vec![-129, 128]),
+        (Range::Unsigned(8), 1, vec![0, 255], vec![-1, 256]),
+        (
+            Range::SignedOrUnsigned(8),
+            1,
+            vec![-128, 255],
+            vec![-129, 256],
+        ),
+        (
+            Range::Signed(16),
+            2,
+            vec![-32768, 32767],
+            vec![-32769, 32768],
+        ),
+        (Range::Unsigned(16), 2, vec![0, 65535], vec![-1, 65536]),
+        (
+            Range::SignedOrUnsigned(16),
+            2,
+            vec![-32768, 65535],
+            vec![-32769, 65536],
+        ),
+        (
+            Range::Signed(63),
+            4,
+            vec![-(1i64 << 62), (1i64 << 62) - 1],
+            vec![-(1i64 << 62) - 1, 1i64 << 62],
+        ),
+        (Range::Unsigned(63), 4, vec![0, i64::MAX], vec![-1]),
+        (
+            Range::SignedOrUnsigned(63),
+            4,
+            vec![-(1i64 << 62), i64::MAX],
+            vec![-(1i64 << 62) - 1],
+        ),
+    ];
+    for (range, size, accepted, rejected) in cases {
+        let relocation = Relocation {
+            range,
+            ..Relocation::data("TEST", 1, Formula::Absolute, size)
+        };
+        let initial = vec![0xa5; usize::from(size)];
+        for value in rejected {
+            let mut place = initial.clone();
+            assert_eq!(
+                relocation.apply(value, Endianness::Big, &mut place),
+                Err(RelocationError::OutOfRange),
+                "{range:?} accepted {value}"
+            );
+            assert_eq!(place, initial, "{range:?} modified bytes on error");
+        }
+        for value in accepted {
+            let mut place = initial.clone();
+            assert_eq!(
+                relocation.apply(value, Endianness::Big, &mut place),
+                Ok(()),
+                "{range:?} rejected {value}"
+            );
+        }
+    }
+}
+
+#[test]
+fn stack_return_address_requires_word_alignment() {
+    let isa = isa_riscv::definitions::isa();
+    for offset in [-8, -4, 0, 4, 16] {
+        let mut abi = isa_riscv::abi::ilp32();
+        abi.registers.return_address = ReturnAddress::Stack { offset };
+        assert_eq!(abi.validate(&isa), Ok(()), "offset {offset}");
+    }
+    for offset in [-3, -2, -1, 1, 2, 3, 5] {
+        let mut abi = isa_riscv::abi::ilp32();
+        abi.registers.return_address = ReturnAddress::Stack { offset };
+        assert!(abi.validate(&isa).is_err(), "accepted offset {offset}");
     }
 }
 
@@ -282,6 +453,9 @@ fn inconsistent_abis_are_rejected() {
     reject("allocatable stack pointer", &|a| {
         a.registers.roles[2].preservation = Preservation::Caller;
     });
+    reject("callee-saved return address", &|a| {
+        a.registers.roles[1].preservation = Preservation::Callee;
+    });
     reject("callee-saved argument", &|a| {
         a.registers.roles[10].preservation = Preservation::Callee;
     });
@@ -298,6 +472,29 @@ fn inconsistent_abis_are_rejected() {
     });
     reject("duplicate relocation", &|a| {
         a.elf.relocations[1].number = 1;
+    });
+    reject("patch size 3", &|a| {
+        a.elf.relocations[0].patches[0].size = 3;
+    });
+    reject("field outside 2-byte patch", &|a| {
+        a.elf.relocations[0].patches[0] = Patch::new(0, 2, vec![Bits::new(0, 8, 9)]);
+    });
+    reject("field outside 1-byte patch", &|a| {
+        a.elf.relocations[0].patches[0] = Patch::new(0, 1, vec![Bits::new(0, 8, 1)]);
+    });
+    reject("overlapping patches of different sizes", &|a| {
+        a.elf.relocations[0]
+            .patches
+            .push(Patch::new(2, 2, vec![Bits::new(0, 0, 16)]));
+    });
+    reject("overlapping patches reversed", &|a| {
+        a.elf.relocations[0].patches = vec![
+            Patch::new(2, 2, vec![Bits::new(0, 0, 16)]),
+            Patch::new(0, 4, vec![Bits::new(0, 0, 32)]),
+        ];
+    });
+    reject("invalid range width", &|a| {
+        a.elf.relocations[0].range = Range::Unsigned(0);
     });
     // A different ISA has different registers.
     let abi = isa_riscv::abi::ilp32();

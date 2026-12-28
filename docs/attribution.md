@@ -14,7 +14,7 @@ Changes from TAILOR: import paths, crate names, comments that named TAILOR files
 
 - `effect_analysis.rs` follows the method of `src/program_analysis.rs` in TAILOR. The decode index in `isa_specification.rs` was written by Claude for TAILOR.
 - Claude wrote `crates/isa-riscv/tests/{rv32im,machine}.rs`, the crate manifests and the README for this repository.
-- Jason Rosenzweig decided that ABIs belong here, next to the ISA specifications. Claude wrote the `isa-abi` crate, both `abi.rs` definitions, `scripts/abi-fixtures.py` and `docs/abi.md`.
+- Jason Rosenzweig decided that ABIs belong here, next to the ISA specifications. Claude wrote the `isa-abi` crate, both `abi.rs` definitions, `scripts/abi-fixtures.py` and `docs/abi.md`. Gemini, through the agy command-line tool, added big-endian and narrow relocations, unsigned ranges and stack return addresses, which Claude reviewed and simplified.
 - [LLVM](https://llvm.org) 23.1.7, Apache-2.0 with LLVM exceptions. `llvm-mc` generated the encodings in both `isa-riscv` test files. Clang, LLD and the LLVM tools produced the data in `crates/isa-abi/tests/data`. No LLVM code is included.
 - [RISC-V ABIs Specification](https://github.com/riscv-non-isa/riscv-elf-psabi-doc), revision `96c634b`, CC BY 4.0. Source of the ILP32 register roles, type sizes, calling convention and relocations. No specification text is included.
 - Arm Limited, [Procedure Call Standard and ELF for the Arm Architecture](https://github.com/ARM-software/abi-aa) (`aapcs32`, `aaelf32`), revision `47ff1c9`, CC BY-SA 4.0 with an additional patent license. Source of the AAPCS32 register roles, type sizes, calling convention and relocations. No specification text is included.

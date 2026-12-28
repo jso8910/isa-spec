@@ -4,10 +4,11 @@
 //! determine: register roles, C type layout, argument passing and ELF
 //! relocations. It is plain data, so generators and proofs share one source.
 //!
-//! Scope: little-endian targets that pass integers and aggregates in
-//! general-purpose registers and grow the stack downwards. Floating-point and
-//! vector registers, thread-local storage, position-independent code, and the
-//! C++ rules for non-trivial classes are not described.
+//! Scope: targets that pass integers and aggregates in general-purpose
+//! registers and grow the stack downwards. Byte order lives in
+//! `isa_spec::machine::Machine`. Floating-point and vector registers,
+//! thread-local storage, position-independent code, and the C++ rules for
+//! non-trivial classes are not described.
 pub mod call;
 pub mod data;
 pub mod elf;
@@ -21,7 +22,7 @@ use crate::{
     call::CallingConvention,
     data::DataModel,
     elf::Elf,
-    registers::{Preservation, Registers},
+    registers::{Preservation, Registers, ReturnAddress},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,6 +56,12 @@ impl Abi {
         self.elf.validate()?;
 
         let word = self.word_size();
+        if let ReturnAddress::Stack { offset } = self.registers.return_address {
+            check(
+                i64::from(offset) % i64::from(word) == 0,
+                "the stack return address offset must be word aligned",
+            )?;
+        }
         check(
             self.stack_alignment.is_power_of_two() && self.stack_alignment >= word,
             "the stack alignment must be a power of two of at least one word",
