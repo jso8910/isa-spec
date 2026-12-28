@@ -39,12 +39,14 @@ cargo test
 
 - The evaluator agrees with Z3 on every expression operator, at several widths.
 - LLVM's encodings of all 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands.
+- The machine-mode profile gets the same treatment: the six Zicsr instructions on every default CSR, ECALL, EBREAK, MRET and the illegal-instruction trap, from random states.
 - The ARM decode index agrees with a linear scan, and every form is reached.
 
 ## Limits
 
 - The specifications are tested, not proved. They have not been compared instruction by instruction with the official Sail models.
-- ARM results and the RISC-V machine-mode profile are compared with interpreters only in TAILOR, not here.
+- ARM instruction results are compared with an interpreter only in TAILOR, not here.
+- Custom CSRs are covered only by configuration tests here. Memory access faults, interrupts and lower privilege modes are not in the RISC-V specification.
 - The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
 - RISC-V alignment rules are not modelled. See `isa-riscv/src/definitions.rs` for the full conventions.
 

@@ -13,8 +13,8 @@
 Changes from TAILOR: import paths, crate names, comments that named TAILOR files, and formatting. Tests that need TAILOR's interpreters stayed there.
 
 - `effect_analysis.rs` follows the method of `src/program_analysis.rs` in TAILOR. The decode index in `isa_specification.rs` was written by Claude for TAILOR.
-- Claude wrote `crates/isa-riscv/tests/rv32im.rs`, the crate manifests and the README for this repository.
-- [LLVM](https://llvm.org) 23.1.7, Apache-2.0 with LLVM exceptions. `llvm-mc` generated the encodings in `rv32im.rs`. No LLVM code is included.
+- Claude wrote `crates/isa-riscv/tests/{rv32im,machine}.rs`, the crate manifests and the README for this repository.
+- [LLVM](https://llvm.org) 23.1.7, Apache-2.0 with LLVM exceptions. `llvm-mc` generated the encodings in both test files. No LLVM code is included.
 - [RISC-V International, Unprivileged ISA, 2025-05-08](https://docs.riscv.org/reference/isa/v20250508/unpriv/colophon.html), CC BY 4.0. Reference for the RV32I, M and Zicsr encodings and effects, and the signed division helpers. The Privileged Architecture manual from the same release is the reference for the machine-mode profile. No specification text or code is included.
 - Advanced RISC Machines Ltd, ARM7TDMI Data Sheet, ARM DDI 0029E, August 1995, copyright 1995 ARM. Reference for the ARM encodings, effects and core profile. The manual is not included.
 - Rust dependencies are listed in `Cargo.toml` and pinned in `Cargo.lock`. [Z3](https://github.com/Z3Prover/z3), MIT, is linked through the `z3` crate.
