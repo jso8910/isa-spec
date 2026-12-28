@@ -474,7 +474,7 @@ fn inconsistent_abis_are_rejected() {
         a.elf.relocations[1].number = 1;
     });
     reject("patch size 3", &|a| {
-        a.elf.relocations[0].patches[0].size = 3;
+        a.elf.relocations[0].patches[0] = Patch::new(0, 3, vec![Bits::new(0, 0, 8)]);
     });
     reject("field outside 2-byte patch", &|a| {
         a.elf.relocations[0].patches[0] = Patch::new(0, 2, vec![Bits::new(0, 8, 9)]);
