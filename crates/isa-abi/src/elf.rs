@@ -79,6 +79,10 @@ pub struct Relocation {
     /// The value must be a multiple of this.
     pub alignment: u32,
     pub patches: Vec<Patch>,
+    /// Assembly asks for this relocation with `operator(symbol)`, such as
+    /// `%hi(symbol)`. Several may share an operator if they patch different
+    /// instruction formats. Without one, the plain symbol selects it.
+    pub operator: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -156,7 +160,13 @@ impl Relocation {
             range,
             alignment: 1,
             patches: vec![Patch::new(0, size, vec![Bits::new(0, 0, size * 8)])],
+            operator: None,
         }
+    }
+
+    pub fn operator(mut self, operator: &str) -> Self {
+        self.operator = Some(operator.into());
+        self
     }
 
     /// Bytes the relocation may change.
@@ -235,6 +245,9 @@ impl Elf {
             let fail = |problem: &str| Err(format!("{}: {problem}", r.name));
             if !names.insert(&r.name) || !numbers.insert(r.number) {
                 return fail("duplicate name or number");
+            }
+            if r.operator.as_ref().is_some_and(String::is_empty) {
+                return fail("the operator is empty");
             }
             if !r.alignment.is_power_of_two() {
                 return fail("the alignment is not a power of two");

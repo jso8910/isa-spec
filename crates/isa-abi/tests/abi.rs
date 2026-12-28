@@ -281,6 +281,7 @@ fn big_endian_patches_and_sizes() {
         range,
         alignment,
         patches,
+        operator: None,
     };
     let insn16 = instruction(
         "INSN16",

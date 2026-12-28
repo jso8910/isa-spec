@@ -96,6 +96,7 @@ fn relocations() -> Vec<Relocation> {
         range,
         alignment,
         patches: vec![Patch::new(0, 4, bits)],
+        operator: None,
     };
     vec![
         Relocation::data("R_OR32_32", 1, Formula::Absolute, 4),
@@ -109,7 +110,8 @@ fn relocations() -> Vec<Relocation> {
             Range::Wrapping,
             1,
             vec![Bits::new(0, 0, 16)],
-        ),
+        )
+        .operator("lo"),
         // High 16 bits in `l.movhi`; no rounding because `l.ori` zero-extends.
         insn(
             "R_OR32_CONSTH",
@@ -118,7 +120,8 @@ fn relocations() -> Vec<Relocation> {
             Range::Wrapping,
             1,
             vec![Bits::new(16, 0, 16)],
-        ),
+        )
+        .operator("hi"),
         // Signed 26-bit word offset for `l.j`, `l.jal`, `l.bf`, `l.bnf`.
         insn(
             "R_OR32_JUMPTARG",
