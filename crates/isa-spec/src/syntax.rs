@@ -90,10 +90,14 @@ pub enum OperandKind {
     /// value that subtracts zero is [`NEGATIVE_ZERO`].
     SignMagnitude,
     /// The first field times `step` is a right rotation of the rest within 32
-    /// bits. Assembly shows the rotated value, and always means the smallest
-    /// rotation that gives it. An encoding with a larger one has no text, so
-    /// decoding it is an error.
-    Rotated { step: u8 },
+    /// bits. Assembly shows the rotated value, as a signed 32-bit number if
+    /// `signed`, and always means the smallest rotation that gives it. Larger
+    /// ones are not encodings of this operand. See `ExplicitRotation`.
+    Rotated { step: u8, signed: bool },
+    /// The encodings that `Rotated` leaves out. Assembly shows two numbers,
+    /// the unrotated value and the rotation in bits. The operand's value is
+    /// the unscaled fields, because the rotated number does not identify them.
+    ExplicitRotation { step: u8 },
     /// Bit N selects register N. Printed as names separated by commas. Any
     /// brackets belong in the form's text.
     RegisterList,
@@ -119,6 +123,9 @@ pub struct Alias {
 pub enum AliasOperand {
     /// The operand with this name in the alias's own text.
     Named(String),
+    /// Like `Named`, for a register list. The alias applies only if the list
+    /// has at least two registers.
+    Several(String),
     /// A fixed value, or a register number.
     Value(i64),
 }
@@ -191,11 +198,13 @@ impl Operand {
 
 impl Alias {
     /// `operands` lists names and numbers separated by spaces, one for each
-    /// operand of the target, such as `rd rs 0`.
+    /// operand of the target, such as `rd rs 0`. A name followed by `+` is
+    /// [`AliasOperand::Several`].
     pub fn new(text: &str, target: &str, operands: &str) -> Self {
-        let operand = |word: &str| match word.parse() {
-            Ok(value) => AliasOperand::Value(value),
-            Err(_) => AliasOperand::Named(word.into()),
+        let operand = |word: &str| match (word.parse(), word.strip_suffix('+')) {
+            (Ok(value), _) => AliasOperand::Value(value),
+            (_, Some(list)) => AliasOperand::Several(list.into()),
+            _ => AliasOperand::Named(word.into()),
         };
         Self {
             text: text.into(),
@@ -488,7 +497,7 @@ impl<'a> ResolvedSyntax<'a> {
                 Token::Literal(literal) => Ok(literal.clone()),
                 Token::Operand(index) => {
                     let value = instruction.operands[*index];
-                    self.format_operand(operands[*index].operand, value, names)
+                    self.format_operand(&operands[*index], value, names)
                 }
             })
             .collect()
@@ -496,17 +505,18 @@ impl<'a> ResolvedSyntax<'a> {
 
     fn format_operand(
         &self,
-        operand: &Operand,
+        operand: &ResolvedOperand,
         value: i64,
         names: &OperandNames,
     ) -> Result<String, String> {
+        let name = &operand.operand.name;
         let register = |number: u32| {
             (names.register)(number)
                 .map(|name| format!("{}{name}", self.syntax.register_prefix))
-                .ok_or_else(|| format!("{}: register {number} has no name", operand.name))
+                .ok_or_else(|| format!("{name}: register {number} has no name"))
         };
         let prefix = &self.syntax.immediate_prefix;
-        match &operand.kind {
+        match &operand.operand.kind {
             OperandKind::Register => register(value as u32),
             OperandKind::RegisterList => {
                 let listed = (0..32).filter(|n| value >> n & 1 == 1).map(register);
@@ -516,12 +526,19 @@ impl<'a> ResolvedSyntax<'a> {
                 .iter()
                 .find(|(encoded, _)| i64::from(*encoded) == value)
                 .map(|(_, text)| text.clone())
-                .ok_or_else(|| format!("{}: {value} has no name", operand.name)),
+                .ok_or_else(|| format!("{name}: {value} has no name")),
             OperandKind::PcRelative { .. } => Ok((names.target)(value)),
             OperandKind::SignMagnitude if value == NEGATIVE_ZERO => Ok(format!("{prefix}-0")),
             OperandKind::Immediate { .. }
             | OperandKind::SignMagnitude
             | OperandKind::Rotated { .. } => Ok(format!("{prefix}{value}")),
+            OperandKind::ExplicitRotation { step } => {
+                let (rotation, unrotated) = operand.split(value as u64);
+                let rotation = rotation * u64::from(*step);
+                Ok(format!(
+                    "{prefix}{unrotated}{LIST_SEPARATOR}{prefix}{rotation}"
+                ))
+            }
         }
     }
 
@@ -588,15 +605,15 @@ impl<'a> ResolvedSyntax<'a> {
     /// can tell. It does not know register names, so it compares an operand
     /// only with operands, and a name such as `r1` with other names.
     fn check_ambiguity(&self) -> Result<(), String> {
-        let forms = self.forms.iter().map(|form| (form, &form.text));
-        let aliases = self
-            .aliases
+        let forms = self
+            .forms
             .iter()
-            .map(|a| (&self.forms[a.target], &a.text));
-        let texts: Vec<_> = forms
-            .chain(aliases)
-            .map(|(form, text)| (form, text, form.alternatives(text)))
-            .collect();
+            .map(|form| (form, &form.text, form.alternatives(&form.text, None)));
+        let aliases = self.aliases.iter().map(|a| {
+            let form = &self.forms[a.target];
+            (form, &a.text, form.alternatives(&a.text, Some(a.alias)))
+        });
+        let texts: Vec<_> = forms.chain(aliases).collect();
         for (i, (form, text, alternatives)) in texts.iter().enumerate() {
             for (j, (other, other_text, other_alternatives)) in texts.iter().enumerate().skip(i) {
                 let sides = [alternatives, other_alternatives].map(|pieces| Spelling {
@@ -623,6 +640,8 @@ impl<'a> ResolvedSyntax<'a> {
 }
 
 const LIST_SEPARATOR: &str = ", ";
+/// Shortest list that [`AliasOperand::Several`] accepts.
+const SEVERAL: usize = 2;
 /// Stands for any register in the texts that [`same_text`] compares.
 const REGISTER: &str = "<register>";
 
@@ -781,22 +800,31 @@ impl<'a> ResolvedForm<'a> {
         common(&self.encodings, &other.encodings)
     }
 
-    /// Spellings of each token. A placeholder stands for any register or
-    /// number, and a register list has one spelling for each length.
-    fn alternatives(&self, text: &[Token]) -> Vec<Vec<String>> {
+    /// Spellings of each token of the form's text or of `alias`. A placeholder
+    /// stands for any register or number, and a register list has one spelling
+    /// for each length.
+    fn alternatives(&self, text: &[Token], alias: Option<&Alias>) -> Vec<Vec<String>> {
+        let shortest = |index: usize| match alias.map(|alias| &alias.operands[index]) {
+            Some(AliasOperand::Several(_)) => SEVERAL,
+            _ => 0,
+        };
         text.iter()
             .map(|token| match token {
                 Token::Literal(literal) => vec![literal.clone()],
                 Token::Operand(index) => match &self.operands[*index].operand.kind {
                     OperandKind::Names(names) => names.iter().map(|(_, n)| n.clone()).collect(),
                     OperandKind::Register => vec![REGISTER.into()],
-                    OperandKind::RegisterList => (0..=self.operands[*index].bits.len())
+                    OperandKind::RegisterList => (shortest(*index)
+                        ..=self.operands[*index].bits.len())
                         .map(|length| vec![REGISTER; length].join(LIST_SEPARATOR))
                         .collect(),
                     OperandKind::Immediate { .. }
                     | OperandKind::PcRelative { .. }
                     | OperandKind::SignMagnitude
                     | OperandKind::Rotated { .. } => vec!["<number>".into()],
+                    OperandKind::ExplicitRotation { .. } => {
+                        vec![["<number>"; 2].join(LIST_SEPARATOR)]
+                    }
                 },
             })
             .collect()
@@ -874,9 +902,12 @@ impl<'a> ResolvedOperand<'a> {
             OperandKind::Register
             | OperandKind::RegisterList
             | OperandKind::Rotated { .. }
+            | OperandKind::ExplicitRotation { .. }
             | OperandKind::Names(_) => check(zeros == 0, "this kind has no low zeros")?,
         }
-        if let OperandKind::Rotated { step } = operand.kind {
+        if let OperandKind::Rotated { step, .. } | OperandKind::ExplicitRotation { step } =
+            operand.kind
+        {
             check(first_width < width, "needs a rotation field, then a value")?;
             let largest = ((1u64 << first_width) - 1) * u64::from(step);
             check(
@@ -916,6 +947,7 @@ impl<'a> ResolvedOperand<'a> {
             _ if !aligned => format!("is not a multiple of {step}"),
             OperandKind::Names(_) => "has no name".into(),
             OperandKind::Rotated { .. } => "is not a rotated immediate".into(),
+            OperandKind::ExplicitRotation { .. } => "has no larger rotation than it needs".into(),
             _ => "is out of range".into(),
         };
         Err(format!("{} {value} {problem}", self.operand.name))
@@ -923,18 +955,8 @@ impl<'a> ResolvedOperand<'a> {
 
     /// The value that fields' bits stand for.
     pub fn decode(&self, raw: u64) -> Result<i64, String> {
-        let name = &self.operand.name;
-        let value = self
-            .interpret(raw)
-            .ok_or_else(|| format!("{name} has no text for {raw:#x}"))?;
-        // Only `Rotated` has several encodings for one value.
-        let canonical = self.propose(value);
-        if canonical != raw {
-            return Err(format!(
-                "{name} {raw:#x} is a non-canonical immediate: {value} is written as {canonical:#x}"
-            ));
-        }
-        Ok(value)
+        self.interpret(raw)
+            .ok_or_else(|| format!("{} has no text for {raw:#x}", self.operand.name))
     }
 
     /// Puts fields' bits at their places in an instruction.
@@ -957,15 +979,50 @@ impl<'a> ResolvedOperand<'a> {
         }
     }
 
-    /// Width and mask of the fields after the first.
-    fn after_first(&self) -> (usize, u64) {
-        let width = self.bits.len() - self.first_width;
-        (width, (1 << width) - 1)
+    /// Width of the fields after the first.
+    fn rest_width(&self) -> usize {
+        self.bits.len() - self.first_width
     }
 
-    /// Value of any fields' bits, or `None` if they have no name.
+    /// Values of the first field and of the rest.
+    fn split(&self, raw: u64) -> (u64, u64) {
+        let width = self.rest_width();
+        (raw >> width, raw & ((1 << width) - 1))
+    }
+
+    /// The fields' bits with the smallest rotation that gives `value`.
+    fn smallest_rotation(&self, step: u8, value: u32) -> Option<u64> {
+        let width = self.rest_width();
+        (0..1u64 << self.first_width)
+            .map(|n| (n, value.rotate_left(n as u32 * u32::from(step)).into()))
+            .find(|(_, unrotated): &(u64, u64)| unrotated >> width == 0)
+            .map(|(n, unrotated)| n << width | unrotated)
+    }
+
+    /// Patterns, in the operand's fields, whose value a smaller rotation also
+    /// gives. Undoing part of a rotation must leave no bits outside the field.
+    fn redundant_rotations(&self, step: u8) -> Vec<BitPattern> {
+        let width = self.rest_width();
+        let mut patterns: Vec<BitPattern> = vec![];
+        for rotation in 1..1u32 << self.first_width {
+            for undone in 1..=rotation {
+                let moved = |bit: usize| (1u32 << bit).rotate_right(undone * u32::from(step));
+                let mut bits = word_to_bits(rotation.into(), self.first_width);
+                bits.extend((0..width).rev().map(|bit| match moved(bit) >> width {
+                    0 => Bit::Var,
+                    _ => Bit::Low,
+                }));
+                let pattern = BitPattern::new(bits);
+                if !patterns.iter().any(|p| p.covers(&pattern)) {
+                    patterns.push(pattern);
+                }
+            }
+        }
+        patterns
+    }
+
+    /// Value of any fields' bits, or `None` if this operand cannot have them.
     fn interpret(&self, raw: u64) -> Option<i64> {
-        let (rest, rest_mask) = self.after_first();
         let zeros = self.operand.low_zeros;
         let signed = || {
             let unused = 64 - self.bits.len();
@@ -978,14 +1035,21 @@ impl<'a> ResolvedOperand<'a> {
             OperandKind::Immediate { signed: true } | OperandKind::PcRelative { .. } => {
                 (signed() << zeros) + self.base()
             }
-            OperandKind::SignMagnitude => match (raw >> rest, (raw & rest_mask) as i64) {
+            OperandKind::SignMagnitude => match self.split(raw) {
                 (0, 0) => NEGATIVE_ZERO,
-                (0, magnitude) => -(magnitude << zeros),
-                (_, magnitude) => magnitude << zeros,
+                (0, magnitude) => -((magnitude as i64) << zeros),
+                (_, magnitude) => (magnitude as i64) << zeros,
             },
-            OperandKind::Rotated { step } => {
-                let rotation = (raw >> rest) as u32 * u32::from(*step);
-                ((raw & rest_mask) as u32).rotate_right(rotation).into()
+            OperandKind::Rotated { step, .. } | OperandKind::ExplicitRotation { step } => {
+                let (rotation, unrotated) = self.split(raw);
+                let value = (unrotated as u32).rotate_right(rotation as u32 * u32::from(*step));
+                let smallest = self.smallest_rotation(*step, value) == Some(raw);
+                match self.operand.kind {
+                    OperandKind::Rotated { signed: false, .. } if smallest => value.into(),
+                    OperandKind::Rotated { signed: true, .. } if smallest => (value as i32).into(),
+                    OperandKind::ExplicitRotation { .. } if !smallest => raw as i64,
+                    _ => return None,
+                }
             }
             OperandKind::Names(names) => {
                 names.iter().find(|(v, _)| u64::from(*v) == raw)?;
@@ -997,22 +1061,17 @@ impl<'a> ResolvedOperand<'a> {
     /// The only fields' bits that could stand for `value`. The caller checks
     /// them with [`Self::interpret`], which finds range and alignment errors.
     fn propose(&self, value: i64) -> u64 {
-        let (rest, rest_mask) = self.after_first();
         let zeros = self.operand.low_zeros;
         let mask = (1 << self.bits.len()) - 1;
         match &self.operand.kind {
             OperandKind::SignMagnitude if value == NEGATIVE_ZERO => 0,
             OperandKind::SignMagnitude => {
-                let sign = u64::from(value >= 0) << rest;
-                sign | value.unsigned_abs() >> zeros & rest_mask
+                let (_, magnitude) = self.split(value.unsigned_abs() >> zeros);
+                u64::from(value >= 0) << self.rest_width() | magnitude
             }
-            OperandKind::Rotated { step } => (0..1u64 << self.first_width)
-                .map(|n| {
-                    let unrotated = (value as u32).rotate_left(n as u32 * u32::from(*step));
-                    (n, u64::from(unrotated))
-                })
-                .find(|(_, unrotated)| unrotated & !rest_mask == 0)
-                .map_or(0, |(n, unrotated)| n << rest | unrotated),
+            OperandKind::Rotated { step, .. } => {
+                self.smallest_rotation(*step, value as u32).unwrap_or(0)
+            }
             _ => (value.wrapping_sub(self.base()) >> zeros) as u64 & mask,
         }
     }
@@ -1020,26 +1079,40 @@ impl<'a> ResolvedOperand<'a> {
     /// Whether equal raw values always mean the same value.
     fn same_layout(&self, other: &Self) -> bool {
         let layout = |o: &Self| (o.bits.len(), o.operand.low_zeros);
-        let splits = matches!(self.operand.kind, OperandKind::Rotated { .. });
+        let splits = matches!(
+            self.operand.kind,
+            OperandKind::Rotated { .. } | OperandKind::ExplicitRotation { .. }
+        );
         self.operand.kind == other.operand.kind
             && layout(self) == layout(other)
             && (!splits || self.first_width == other.first_width)
     }
 
-    /// Limits `encodings` to the values that have a name.
+    /// Limits `encodings` to the values that this operand can have.
     fn restrict(
         &self,
         allowed: &[BitPattern],
         encodings: Vec<BitPattern>,
     ) -> Result<Vec<BitPattern>, String> {
-        let OperandKind::Names(names) = &self.operand.kind else {
-            return Ok(encodings);
-        };
         let any = BitPattern::variable(allowed[0].len());
+        let redundant = |step| -> Vec<_> {
+            let place = |bits: BitPattern| self.fix(any.clone(), &bits.bits);
+            let patterns = self.redundant_rotations(step);
+            patterns.into_iter().map(place).collect()
+        };
+        let names = match &self.operand.kind {
+            OperandKind::Names(names) => names,
+            OperandKind::Rotated { step, .. } => {
+                return Ok(subtract(encodings, &redundant(*step)));
+            }
+            OperandKind::ExplicitRotation { step } => {
+                return Ok(intersect(&encodings, &redundant(*step)));
+            }
+            _ => return Ok(encodings),
+        };
         let mut unnamed = vec![any.clone()];
         for (value, text) in names {
-            let mut pattern = any.clone();
-            self.fix(&mut pattern, (*value).into());
+            let pattern = self.fix(any.clone(), &self.raw_bits((*value).into()));
             if common(allowed, from_ref(&pattern)).is_none() {
                 let name = &self.operand.name;
                 return Err(format!(
@@ -1054,13 +1127,18 @@ impl<'a> ResolvedOperand<'a> {
         Ok(subtract(encodings, &unnamed))
     }
 
-    /// Sets the operand's bits in a pattern for the whole instruction.
-    fn fix(&self, pattern: &mut BitPattern, raw: u64) {
+    /// Sets the operand's bits, most significant first, in a pattern for the
+    /// whole instruction.
+    fn fix(&self, mut pattern: BitPattern, bits: &[Bit]) -> BitPattern {
         let last = pattern.len() - 1;
-        let word = word_to_bits(self.insert(raw).into(), pattern.len());
-        for bit in &self.bits {
-            pattern.bits[last - bit] = word[last - bit];
+        for (at, bit) in self.bits.iter().rev().zip(bits) {
+            pattern.bits[last - at] = *bit;
         }
+        pattern
+    }
+
+    fn raw_bits(&self, raw: u64) -> Vec<Bit> {
+        word_to_bits(raw.into(), self.bits.len())
     }
 }
 
@@ -1080,12 +1158,21 @@ impl<'a> ResolvedAlias<'a> {
         let mut pattern = form.pattern.clone();
         for (index, operand) in form.operands.iter().enumerate() {
             match &alias.operands[index] {
-                AliasOperand::Value(value) => operand.fix(&mut pattern, operand.encode(*value)?),
-                AliasOperand::Named(name) => match named.iter().find(|(n, _)| n == name) {
-                    None => named.push((name, index)),
-                    Some((_, first)) if form.operands[*first].same_layout(operand) => {}
-                    Some(_) => return Err(format!("`{name}` is used for different operands")),
-                },
+                AliasOperand::Value(value) => {
+                    pattern = operand.fix(pattern, &operand.raw_bits(operand.encode(*value)?));
+                }
+                AliasOperand::Several(name)
+                    if operand.operand.kind != OperandKind::RegisterList =>
+                {
+                    return Err(format!("`{name}` is not a register list"));
+                }
+                AliasOperand::Named(name) | AliasOperand::Several(name) => {
+                    match named.iter().find(|(n, _)| n == name) {
+                        None => named.push((name, index)),
+                        Some((_, first)) if form.operands[*first].same_layout(operand) => {}
+                        Some(_) => return Err(format!("`{name}` is used for different operands")),
+                    }
+                }
             }
         }
         if common(&form.encodings, &[pattern]).is_none() {
@@ -1119,7 +1206,8 @@ impl<'a> ResolvedAlias<'a> {
                 .zip(&instruction.operands)
                 .all(|(operand, value)| match operand {
                     AliasOperand::Value(fixed) => fixed == value,
-                    AliasOperand::Named(name) => {
+                    AliasOperand::Several(_) if (value.count_ones() as usize) < SEVERAL => false,
+                    AliasOperand::Named(name) | AliasOperand::Several(name) => {
                         named.insert(name, value).unwrap_or(value) == value
                     }
                 })

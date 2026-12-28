@@ -5,6 +5,7 @@ members = [
     "crates/isa-riscv",
     "crates/isa-arm",
     "crates/isa-or1k",
+    "crates/isa-testing",
 ]
 resolver = "3"
 
@@ -17,6 +18,7 @@ publish = false
 [workspace.dependencies]
 isa-abi = { path = "crates/isa-abi" }
 isa-spec = { path = "crates/isa-spec" }
+isa-testing = { path = "crates/isa-testing" }
 anyhow = "1"
 rand = "0.10.2"
 regex = "1"
