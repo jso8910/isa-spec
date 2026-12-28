@@ -1,0 +1,3163 @@
+# clang version 23.1.7, --target=riscv32-unknown-elf -march=rv32im -mabi=ilp32. Written by scripts/abi-fixtures.py.
+type short | 2 2
+type int | 4 4
+type long | 4 4
+type long_long | 8 8
+type pointer | 4 4
+type float | 4 4
+type double | 8 8
+type long_double | 16 16
+type wchar_t | 4 4
+fact char_signed | 0
+fact wchar_signed | 1
+fact max_align | 16
+fact stack_alignment | 16
+fact machine | 243
+fact flags | 0
+preserved x5 | caller
+preserved x6 | caller
+preserved x7 | caller
+preserved x8 | callee
+preserved x9 | callee
+preserved x10 | caller
+preserved x11 | caller
+preserved x12 | caller
+preserved x13 | caller
+preserved x14 | caller
+preserved x15 | caller
+preserved x16 | caller
+preserved x17 | caller
+preserved x18 | callee
+preserved x19 | callee
+preserved x20 | callee
+preserved x21 | callee
+preserved x22 | callee
+preserved x23 | callee
+preserved x24 | callee
+preserved x25 | callee
+preserved x26 | callee
+preserved x27 | callee
+preserved x28 | caller
+preserved x29 | caller
+preserved x30 | caller
+preserved x31 | caller
+result i8 | direct
+result u8 | direct
+result i16 | direct
+result u16 | direct
+result i32 | direct
+result i64 | direct
+result s1a1 | direct
+result s3a1 | direct
+result s5a1 | direct
+result s6a2 | direct
+result s4a4 | direct
+result s8a4 | direct
+result s12a4 | indirect
+result s20a4 | indirect
+result s8a8 | direct
+result s16a8 | indirect
+result s24a8 | indirect
+arg i32 s4a4 u8 i16 s16a8 u16 | 0 0 | reg a0
+arg i32 s4a4 u8 i16 s16a8 u16 | 1 0 | reg a1
+arg i32 s4a4 u8 i16 s16a8 u16 | 2 0 | reg a2
+arg i32 s4a4 u8 i16 s16a8 u16 | 3 0 | reg a3
+arg i32 s4a4 u8 i16 s16a8 u16 | 4 0 | ref reg a4
+arg i32 s4a4 u8 i16 s16a8 u16 | 4 1 | ref reg a4
+arg i32 s4a4 u8 i16 s16a8 u16 | 4 2 | ref reg a4
+arg i32 s4a4 u8 i16 s16a8 u16 | 4 3 | ref reg a4
+arg i32 s4a4 u8 i16 s16a8 u16 | 5 0 | reg a5
+arg s24a8 u8 s8a8 i32 u8 i16 | 0 0 | ref reg a0
+arg s24a8 u8 s8a8 i32 u8 i16 | 0 1 | ref reg a0
+arg s24a8 u8 s8a8 i32 u8 i16 | 0 2 | ref reg a0
+arg s24a8 u8 s8a8 i32 u8 i16 | 0 3 | ref reg a0
+arg s24a8 u8 s8a8 i32 u8 i16 | 0 4 | ref reg a0
+arg s24a8 u8 s8a8 i32 u8 i16 | 0 5 | ref reg a0
+arg s24a8 u8 s8a8 i32 u8 i16 | 1 0 | reg a1
+arg s24a8 u8 s8a8 i32 u8 i16 | 2 0 | reg a2
+arg s24a8 u8 s8a8 i32 u8 i16 | 2 1 | reg a3
+arg s24a8 u8 s8a8 i32 u8 i16 | 3 0 | reg a4
+arg s24a8 u8 s8a8 i32 u8 i16 | 4 0 | reg a5
+arg s24a8 u8 s8a8 i32 u8 i16 | 5 0 | reg a6
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 0 0 | reg a0
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 0 1 | reg a1
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 1 0 | reg a2
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 2 0 | reg a3
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 2 1 | reg a4
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 3 0 | reg a5
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 4 0 | ref reg a6
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 4 1 | ref reg a6
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 4 2 | ref reg a6
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 4 3 | ref reg a6
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 5 0 | reg a7
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 5 1 | stack 0
+arg s8a4 i16 i64 i16 s16a8 s8a4 u8 | 6 0 | stack 4
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 0 0 | reg a0
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 1 0 | reg a1
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 1 1 | reg a2
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 2 0 | ref reg a3
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 2 1 | ref reg a3
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 2 2 | ref reg a3
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 2 3 | ref reg a3
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 2 4 | ref reg a3
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 2 5 | ref reg a3
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 3 0 | reg a4
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 4 0 | ref reg a5
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 4 1 | ref reg a5
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 4 2 | ref reg a5
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 4 3 | ref reg a5
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 4 4 | ref reg a5
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 4 5 | ref reg a5
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 5 0 | ref reg a6
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 5 1 | ref reg a6
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 5 2 | ref reg a6
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 5 3 | ref reg a6
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 5 4 | ref reg a6
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 5 5 | ref reg a6
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 6 0 | reg a7
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 7 0 | stack 0
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 8 0 | stack 8
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 8 1 | stack 12
+arg u16 i64 s24a8 u8 s24a8 s24a8 s4a4 u8 i64 u8 | 9 0 | stack 16
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 0 0 | reg a0
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 2 0 | reg a2
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 2 1 | reg a3
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 3 0 | reg a4
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 4 0 | ref reg a5
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 4 1 | ref reg a5
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 4 2 | ref reg a5
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 4 3 | ref reg a5
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 5 0 | reg a6
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 6 0 | ref reg a7
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 6 1 | ref reg a7
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 6 2 | ref reg a7
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 6 3 | ref reg a7
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 6 4 | ref reg a7
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 6 5 | ref reg a7
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 8 0 | ref stack 4
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 8 1 | ref stack 4
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 8 2 | ref stack 4
+arg i32 s3a1 s8a4 i32 s16a8 u16 s24a8 s3a1 s16a8 | 8 3 | ref stack 4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 0 0 | reg a0
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 0 1 | reg a1
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 1 0 | reg a2
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 2 0 | ref reg a3
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 2 1 | ref reg a3
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 2 2 | ref reg a3
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 2 3 | ref reg a3
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 2 4 | ref reg a3
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 2 5 | ref reg a3
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 3 0 | ref reg a4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 3 1 | ref reg a4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 3 2 | ref reg a4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 3 3 | ref reg a4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 3 4 | ref reg a4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 3 5 | ref reg a4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 4 0 | reg a5
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 6 0 | stack 0
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 7 0 | ref stack 4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 7 1 | ref stack 4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 7 2 | ref stack 4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 7 3 | ref stack 4
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 8 0 | stack 8
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 9 0 | ref stack 12
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 9 1 | ref stack 12
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 9 2 | ref stack 12
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 9 3 | ref stack 12
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 9 4 | ref stack 12
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 9 5 | ref stack 12
+arg i64 u16 s24a8 s24a8 i32 s6a2 u16 s16a8 i16 s24a8 u8 | 10 0 | stack 16
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 0 0 | reg a0
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 1 0 | ref reg a1
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 1 1 | ref reg a1
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 1 2 | ref reg a1
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 1 3 | ref reg a1
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 1 4 | ref reg a1
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 2 0 | ref reg a2
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 2 1 | ref reg a2
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 2 2 | ref reg a2
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 2 3 | ref reg a2
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 3 0 | reg a3
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 3 1 | reg a4
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 5 0 | ref reg a7
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 5 1 | ref reg a7
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 5 2 | ref reg a7
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 6 0 | ref stack 0
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 6 1 | ref stack 0
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 6 2 | ref stack 0
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 6 3 | ref stack 0
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 6 4 | ref stack 0
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 6 5 | ref stack 0
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 7 0 | ref stack 4
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 7 1 | ref stack 4
+arg i32 s20a4 s16a8 s8a4 s5a1 s12a4 s24a8 s12a4 s6a2 s3a1 | 7 2 | ref stack 4
+arg i64 i64 i16 s24a8 | 0 0 | reg a0
+arg i64 i64 i16 s24a8 | 0 1 | reg a1
+arg i64 i64 i16 s24a8 | 1 0 | reg a2
+arg i64 i64 i16 s24a8 | 1 1 | reg a3
+arg i64 i64 i16 s24a8 | 2 0 | reg a4
+arg i64 i64 i16 s24a8 | 3 0 | ref reg a5
+arg i64 i64 i16 s24a8 | 3 1 | ref reg a5
+arg i64 i64 i16 s24a8 | 3 2 | ref reg a5
+arg i64 i64 i16 s24a8 | 3 3 | ref reg a5
+arg i64 i64 i16 s24a8 | 3 4 | ref reg a5
+arg i64 i64 i16 s24a8 | 3 5 | ref reg a5
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 0 0 | reg a0
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 0 1 | reg a1
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 1 0 | ref reg a2
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 1 1 | ref reg a2
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 1 2 | ref reg a2
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 1 3 | ref reg a2
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 1 4 | ref reg a2
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 3 0 | ref reg a5
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 3 1 | ref reg a5
+arg s8a8 s20a4 s5a1 s12a4 s3a1 | 3 2 | ref reg a5
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 0 0 | reg a0
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 1 0 | reg a1
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 2 0 | reg a2
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 2 1 | reg a3
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 3 0 | reg a4
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 3 1 | reg a5
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 4 0 | reg a6
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 4 1 | reg a7
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 6 0 | stack 8
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 7 0 | ref stack 12
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 7 1 | ref stack 12
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 7 2 | ref stack 12
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 7 3 | ref stack 12
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 7 4 | ref stack 12
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 8 0 | stack 16
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 8 1 | stack 20
+arg i16 u16 s8a8 s8a4 i64 s5a1 i32 s20a4 s8a4 u8 | 9 0 | stack 24
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 0 0 | reg a0
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 1 0 | ref reg a1
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 1 1 | ref reg a1
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 1 2 | ref reg a1
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 1 3 | ref reg a1
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 2 0 | ref reg a2
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 2 1 | ref reg a2
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 2 2 | ref reg a2
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 2 3 | ref reg a2
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 2 4 | ref reg a2
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 2 5 | ref reg a2
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 6 0 | ref stack 4
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 6 1 | ref stack 4
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 6 2 | ref stack 4
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 6 3 | ref stack 4
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 6 4 | ref stack 4
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 7 0 | ref stack 8
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 7 1 | ref stack 8
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 7 2 | ref stack 8
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 7 3 | ref stack 8
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 7 4 | ref stack 8
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 7 5 | ref stack 8
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 8 0 | ref stack 12
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 8 1 | ref stack 12
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 8 2 | ref stack 12
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 9 0 | stack 16
+arg i16 s16a8 s24a8 s5a1 s5a1 s6a2 s20a4 s24a8 s12a4 i16 i16 | 10 0 | stack 20
+arg s20a4 i16 u8 s3a1 s24a8 | 0 0 | ref reg a0
+arg s20a4 i16 u8 s3a1 s24a8 | 0 1 | ref reg a0
+arg s20a4 i16 u8 s3a1 s24a8 | 0 2 | ref reg a0
+arg s20a4 i16 u8 s3a1 s24a8 | 0 3 | ref reg a0
+arg s20a4 i16 u8 s3a1 s24a8 | 0 4 | ref reg a0
+arg s20a4 i16 u8 s3a1 s24a8 | 1 0 | reg a1
+arg s20a4 i16 u8 s3a1 s24a8 | 2 0 | reg a2
+arg s20a4 i16 u8 s3a1 s24a8 | 4 0 | ref reg a4
+arg s20a4 i16 u8 s3a1 s24a8 | 4 1 | ref reg a4
+arg s20a4 i16 u8 s3a1 s24a8 | 4 2 | ref reg a4
+arg s20a4 i16 u8 s3a1 s24a8 | 4 3 | ref reg a4
+arg s20a4 i16 u8 s3a1 s24a8 | 4 4 | ref reg a4
+arg s20a4 i16 u8 s3a1 s24a8 | 4 5 | ref reg a4
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 0 0 | ref reg a0
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 0 1 | ref reg a0
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 0 2 | ref reg a0
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 2 0 | reg a2
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 4 0 | reg a5
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 5 0 | ref reg a6
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 5 1 | ref reg a6
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 5 2 | ref reg a6
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 7 0 | stack 8
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 7 1 | stack 12
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 8 0 | stack 16
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 9 0 | ref stack 20
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 9 1 | ref stack 20
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 9 2 | ref stack 20
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 9 3 | ref stack 20
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 9 4 | ref stack 20
+arg s12a4 s3a1 s4a4 s6a2 i8 s12a4 s6a2 i64 u16 s20a4 u8 | 10 0 | stack 24
+arg s3a1 i32 i64 s4a4 | 1 0 | reg a1
+arg s3a1 i32 i64 s4a4 | 2 0 | reg a2
+arg s3a1 i32 i64 s4a4 | 2 1 | reg a3
+arg s3a1 i32 i64 s4a4 | 3 0 | reg a4
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 0 0 | ref reg a0
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 0 1 | ref reg a0
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 0 2 | ref reg a0
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 0 3 | ref reg a0
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 0 4 | ref reg a0
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 1 0 | reg a1
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 2 0 | reg a2
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 2 1 | reg a3
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 3 0 | ref reg a4
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 3 1 | ref reg a4
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 3 2 | ref reg a4
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 4 0 | reg a5
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 5 0 | ref reg a6
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 5 1 | ref reg a6
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 5 2 | ref reg a6
+arg s20a4 i16 i64 s12a4 s4a4 s16a8 s1a1 | 5 3 | ref reg a6
+arg s8a4 s16a8 s1a1 | 0 0 | reg a0
+arg s8a4 s16a8 s1a1 | 0 1 | reg a1
+arg s8a4 s16a8 s1a1 | 1 0 | ref reg a2
+arg s8a4 s16a8 s1a1 | 1 1 | ref reg a2
+arg s8a4 s16a8 s1a1 | 1 2 | ref reg a2
+arg s8a4 s16a8 s1a1 | 1 3 | ref reg a2
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 0 0 | reg a0
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 0 1 | reg a1
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 2 0 | reg a4
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 3 0 | reg a5
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 3 1 | reg a6
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 4 0 | reg a7
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 5 0 | stack 0
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 6 0 | stack 8
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 6 1 | stack 12
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 7 0 | stack 16
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 8 0 | stack 24
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 8 1 | stack 28
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 9 0 | stack 32
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 9 1 | stack 36
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 10 0 | stack 40
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 11 0 | ref stack 44
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 11 1 | ref stack 44
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 11 2 | ref stack 44
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 11 3 | ref stack 44
+arg s8a4 s6a2 s4a4 i64 i32 i16 i64 i32 i64 i64 i8 s20a4 | 11 4 | ref stack 44
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 0 0 | reg a0
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 0 1 | reg a1
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 3 0 | reg a4
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 4 0 | reg a5
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 5 0 | reg a6
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 5 1 | reg a7
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 6 0 | ref stack 0
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 6 1 | ref stack 0
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 6 2 | ref stack 0
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 6 3 | ref stack 0
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 8 0 | ref stack 12
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 8 1 | ref stack 12
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 8 2 | ref stack 12
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 8 3 | ref stack 12
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 8 4 | ref stack 12
+arg i64 s1a1 s3a1 i8 i32 s8a4 s16a8 s6a2 s24a8 s5a1 | 8 5 | ref stack 12
+arg s8a8 u8 s12a4 | 0 0 | reg a0
+arg s8a8 u8 s12a4 | 0 1 | reg a1
+arg s8a8 u8 s12a4 | 1 0 | reg a2
+arg s8a8 u8 s12a4 | 2 0 | ref reg a3
+arg s8a8 u8 s12a4 | 2 1 | ref reg a3
+arg s8a8 u8 s12a4 | 2 2 | ref reg a3
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 0 0 | ref reg a0
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 0 1 | ref reg a0
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 0 2 | ref reg a0
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 0 3 | ref reg a0
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 1 0 | reg a1
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 2 0 | reg a2
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 3 0 | reg a3
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 4 0 | reg a4
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 5 0 | reg a5
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 6 0 | ref reg a6
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 6 1 | ref reg a6
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 6 2 | ref reg a6
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 6 3 | ref reg a6
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 6 4 | ref reg a6
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 7 0 | reg a7
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 8 0 | stack 0
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 9 0 | stack 4
+arg s16a8 s4a4 s4a4 s4a4 s4a4 u16 s20a4 s4a4 u8 i32 i16 | 10 0 | stack 8
+arg s12a4 i64 u16 s5a1 | 0 0 | ref reg a0
+arg s12a4 i64 u16 s5a1 | 0 1 | ref reg a0
+arg s12a4 i64 u16 s5a1 | 0 2 | ref reg a0
+arg s12a4 i64 u16 s5a1 | 1 0 | reg a1
+arg s12a4 i64 u16 s5a1 | 1 1 | reg a2
+arg s12a4 i64 u16 s5a1 | 2 0 | reg a3
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 0 0 | reg a0
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 1 0 | reg a1
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 2 0 | reg a2
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 3 0 | ref reg a3
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 3 1 | ref reg a3
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 3 2 | ref reg a3
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 3 3 | ref reg a3
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 3 4 | ref reg a3
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 3 5 | ref reg a3
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 4 0 | reg a4
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 5 0 | ref reg a5
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 5 1 | ref reg a5
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 5 2 | ref reg a5
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 5 3 | ref reg a5
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 6 0 | reg a6
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 8 0 | stack 4
+arg u8 u16 i8 s24a8 i32 s16a8 u16 s6a2 i8 i16 | 9 0 | stack 8
+arg s4a4 i32 s1a1 s6a2 | 0 0 | reg a0
+arg s4a4 i32 s1a1 s6a2 | 1 0 | reg a1
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 1 0 | ref reg a2
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 1 1 | ref reg a2
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 1 2 | ref reg a2
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 1 3 | ref reg a2
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 1 4 | ref reg a2
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 2 0 | reg a3
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 3 0 | reg a4
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 4 0 | ref reg a5
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 4 1 | ref reg a5
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 4 2 | ref reg a5
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 4 3 | ref reg a5
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 4 4 | ref reg a5
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 5 0 | ref reg a6
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 5 1 | ref reg a6
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 5 2 | ref reg a6
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 6 0 | ref reg a7
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 6 1 | ref reg a7
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 6 2 | ref reg a7
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 6 3 | ref reg a7
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 6 4 | ref reg a7
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 7 0 | ref stack 0
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 7 1 | ref stack 0
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 7 2 | ref stack 0
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 7 3 | ref stack 0
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 7 4 | ref stack 0
+arg s6a2 s20a4 u16 u16 s20a4 s12a4 s20a4 s20a4 s3a1 i16 | 9 0 | stack 8
+arg u16 s5a1 s1a1 | 0 0 | reg a0
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 0 0 | reg a0
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 0 1 | reg a1
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 1 0 | reg a2
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 1 1 | reg a3
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 2 0 | reg a4
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 3 0 | reg a5
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 4 0 | reg a6
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 4 1 | reg a7
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 6 0 | stack 8
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 7 0 | ref stack 12
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 7 1 | ref stack 12
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 7 2 | ref stack 12
+arg i64 s8a8 i8 i32 s8a8 s6a2 i32 s16a8 | 7 3 | ref stack 12
+arg s8a8 | 0 0 | reg a0
+arg s8a8 | 0 1 | reg a1
+arg i16 s1a1 s8a8 s6a2 i64 | 0 0 | reg a0
+arg i16 s1a1 s8a8 s6a2 i64 | 2 0 | reg a2
+arg i16 s1a1 s8a8 s6a2 i64 | 2 1 | reg a3
+arg i16 s1a1 s8a8 s6a2 i64 | 4 0 | reg a6
+arg i16 s1a1 s8a8 s6a2 i64 | 4 1 | reg a7
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 0 0 | reg a0
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 0 1 | reg a1
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 1 0 | ref reg a2
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 1 1 | ref reg a2
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 1 2 | ref reg a2
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 1 3 | ref reg a2
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 2 0 | ref reg a3
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 2 1 | ref reg a3
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 2 2 | ref reg a3
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 2 3 | ref reg a3
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 3 0 | reg a4
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 3 1 | reg a5
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 5 0 | stack 0
+arg i64 s16a8 s16a8 s8a8 s5a1 i64 | 5 1 | stack 4
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 0 0 | reg a0
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 1 0 | reg a1
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 1 1 | reg a2
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 2 0 | reg a3
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 3 0 | reg a4
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 3 1 | reg a5
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 4 0 | reg a6
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 5 0 | reg a7
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 5 1 | stack 0
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 6 0 | ref stack 4
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 6 1 | ref stack 4
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 6 2 | ref stack 4
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 6 3 | ref stack 4
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 6 4 | ref stack 4
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 8 0 | stack 16
+arg i32 i64 s4a4 i64 i32 s8a8 s20a4 s6a2 i8 i8 | 9 0 | stack 20
+arg s20a4 s1a1 i32 s6a2 s12a4 | 0 0 | ref reg a0
+arg s20a4 s1a1 i32 s6a2 s12a4 | 0 1 | ref reg a0
+arg s20a4 s1a1 i32 s6a2 s12a4 | 0 2 | ref reg a0
+arg s20a4 s1a1 i32 s6a2 s12a4 | 0 3 | ref reg a0
+arg s20a4 s1a1 i32 s6a2 s12a4 | 0 4 | ref reg a0
+arg s20a4 s1a1 i32 s6a2 s12a4 | 2 0 | reg a2
+arg s20a4 s1a1 i32 s6a2 s12a4 | 4 0 | ref reg a5
+arg s20a4 s1a1 i32 s6a2 s12a4 | 4 1 | ref reg a5
+arg s20a4 s1a1 i32 s6a2 s12a4 | 4 2 | ref reg a5
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 2 0 | reg a4
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 3 0 | reg a5
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 3 1 | reg a6
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 4 0 | reg a7
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 5 0 | stack 0
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 5 1 | stack 4
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 6 0 | ref stack 8
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 6 1 | ref stack 8
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 6 2 | ref stack 8
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 6 3 | ref stack 8
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 6 4 | ref stack 8
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 7 0 | stack 12
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 9 0 | stack 24
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 10 0 | ref stack 28
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 10 1 | ref stack 28
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 10 2 | ref stack 28
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 10 3 | ref stack 28
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 10 4 | ref stack 28
+arg s6a2 s6a2 i16 i64 u16 i64 s20a4 i32 s5a1 i32 s20a4 i8 | 11 0 | stack 32
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 1 0 | reg a2
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 2 0 | reg a3
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 3 0 | reg a4
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 4 0 | reg a5
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 5 0 | ref reg a6
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 5 1 | ref reg a6
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 5 2 | ref reg a6
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 5 3 | ref reg a6
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 5 4 | ref reg a6
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 6 0 | reg a7
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 6 1 | stack 0
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 7 0 | stack 4
+arg s6a2 i16 u16 s4a4 i32 s20a4 i64 s8a4 | 7 1 | stack 8
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 1 0 | reg a2
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 2 0 | reg a3
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 3 0 | ref reg a4
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 3 1 | ref reg a4
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 3 2 | ref reg a4
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 4 0 | reg a5
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 5 0 | reg a6
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 6 0 | reg a7
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 6 1 | stack 0
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 7 0 | stack 8
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 7 1 | stack 12
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 8 0 | stack 16
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 9 0 | stack 20
+arg s5a1 i16 s4a4 s12a4 s4a4 i16 i64 i64 i32 i8 i32 | 10 0 | stack 24
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 0 0 | ref reg a0
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 0 1 | ref reg a0
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 0 2 | ref reg a0
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 1 0 | reg a1
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 2 0 | ref reg a2
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 2 1 | ref reg a2
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 2 2 | ref reg a2
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 2 3 | ref reg a2
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 2 4 | ref reg a2
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 4 0 | reg a5
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 5 0 | ref reg a6
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 5 1 | ref reg a6
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 5 2 | ref reg a6
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 5 3 | ref reg a6
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 6 0 | ref reg a7
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 6 1 | ref reg a7
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 6 2 | ref reg a7
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 6 3 | ref reg a7
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 7 0 | stack 0
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 8 0 | stack 4
+arg s12a4 i32 s20a4 s6a2 i32 s16a8 s16a8 i32 i8 i8 | 9 0 | stack 8
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 0 0 | reg a0
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 1 0 | reg a1
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 1 1 | reg a2
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 2 0 | reg a3
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 3 0 | reg a4
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 3 1 | reg a5
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 4 0 | reg a6
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 5 0 | reg a7
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 6 0 | stack 0
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 8 0 | stack 8
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 10 0 | stack 16
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 10 1 | stack 20
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 11 0 | stack 24
+arg u16 s8a8 i32 s8a4 i32 i32 i8 s1a1 i32 s3a1 s8a8 i64 | 11 1 | stack 28
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 2 0 | ref reg a3
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 2 1 | ref reg a3
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 2 2 | ref reg a3
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 2 3 | ref reg a3
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 3 0 | reg a4
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 3 1 | reg a5
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 4 0 | reg a6
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 5 0 | reg a7
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 7 0 | ref stack 8
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 7 1 | ref stack 8
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 7 2 | ref stack 8
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 8 0 | ref stack 12
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 8 1 | ref stack 12
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 8 2 | ref stack 12
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 8 3 | ref stack 12
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 8 4 | ref stack 12
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 8 5 | ref stack 12
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 9 0 | stack 16
+arg s5a1 s1a1 s16a8 s8a4 i32 u8 s6a2 s12a4 s24a8 s8a8 | 9 1 | stack 20
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 0 0 | reg a0
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 0 1 | reg a1
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 1 0 | reg a2
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 2 0 | ref reg a3
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 2 1 | ref reg a3
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 2 2 | ref reg a3
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 2 3 | ref reg a3
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 3 0 | reg a4
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 4 0 | reg a5
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 4 1 | reg a6
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 5 0 | reg a7
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 5 1 | stack 0
+arg s8a8 i32 s16a8 i32 s8a8 s8a8 i8 | 6 0 | stack 4
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 0 0 | reg a0
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 0 1 | reg a1
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 1 0 | reg a2
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 2 0 | reg a3
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 3 0 | reg a4
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 3 1 | reg a5
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 4 0 | reg a6
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 5 0 | ref reg a7
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 5 1 | ref reg a7
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 5 2 | ref reg a7
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 5 3 | ref reg a7
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 5 4 | ref reg a7
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 6 0 | stack 0
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 7 0 | ref stack 4
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 7 1 | ref stack 4
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 7 2 | ref stack 4
+arg i64 i8 i32 i64 i32 s20a4 u16 s16a8 | 7 3 | ref stack 4
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 0 0 | reg a0
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 0 1 | reg a1
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 1 0 | reg a2
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 1 1 | reg a3
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 2 0 | ref reg a4
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 2 1 | ref reg a4
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 2 2 | ref reg a4
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 2 3 | ref reg a4
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 3 0 | ref reg a5
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 3 1 | ref reg a5
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 3 2 | ref reg a5
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 3 3 | ref reg a5
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 3 4 | ref reg a5
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 4 0 | reg a6
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 5 0 | ref reg a7
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 5 1 | ref reg a7
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 5 2 | ref reg a7
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 5 3 | ref reg a7
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 6 0 | stack 0
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 7 0 | stack 8
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 7 1 | stack 12
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 8 0 | stack 16
+arg s8a8 s8a8 s16a8 s20a4 u16 s16a8 u8 i64 i32 s1a1 u8 | 10 0 | stack 24
+arg s8a8 s12a4 | 0 0 | reg a0
+arg s8a8 s12a4 | 0 1 | reg a1
+arg s8a8 s12a4 | 1 0 | ref reg a2
+arg s8a8 s12a4 | 1 1 | ref reg a2
+arg s8a8 s12a4 | 1 2 | ref reg a2
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 0 0 | reg a0
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 1 0 | reg a1
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 2 0 | ref reg a2
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 2 1 | ref reg a2
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 2 2 | ref reg a2
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 4 0 | reg a5
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 4 1 | reg a6
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 5 0 | reg a7
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 5 1 | stack 0
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 6 0 | stack 4
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 8 0 | ref stack 12
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 8 1 | ref stack 12
+arg i8 i16 s12a4 s5a1 s8a8 s8a8 i32 s1a1 s12a4 | 8 2 | ref stack 12
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 0 0 | ref reg a0
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 0 1 | ref reg a0
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 0 2 | ref reg a0
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 0 3 | ref reg a0
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 1 0 | ref reg a1
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 1 1 | ref reg a1
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 1 2 | ref reg a1
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 1 3 | ref reg a1
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 1 4 | ref reg a1
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 2 0 | reg a2
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 2 1 | reg a3
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 3 0 | reg a4
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 3 1 | reg a5
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 4 0 | reg a6
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 4 1 | reg a7
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 6 0 | ref stack 4
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 6 1 | ref stack 4
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 6 2 | ref stack 4
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 6 3 | ref stack 4
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 7 0 | stack 8
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 8 0 | ref stack 12
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 8 1 | ref stack 12
+arg s16a8 s20a4 s8a8 i64 s8a8 s1a1 s16a8 i32 s12a4 | 8 2 | ref stack 12
+arg s8a4 u16 s4a4 | 0 0 | reg a0
+arg s8a4 u16 s4a4 | 0 1 | reg a1
+arg s8a4 u16 s4a4 | 1 0 | reg a2
+arg s8a4 u16 s4a4 | 2 0 | reg a3
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 1 0 | reg a2
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 2 0 | reg a3
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 2 1 | reg a4
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 3 0 | reg a5
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 3 1 | reg a6
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 4 0 | reg a7
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 5 0 | stack 0
+arg s5a1 i16 i64 s8a4 i16 i32 s3a1 u16 | 7 0 | stack 8
+arg s6a2 i32 s1a1 | 1 0 | reg a2
+arg s12a4 i64 u16 | 0 0 | ref reg a0
+arg s12a4 i64 u16 | 0 1 | ref reg a0
+arg s12a4 i64 u16 | 0 2 | ref reg a0
+arg s12a4 i64 u16 | 1 0 | reg a1
+arg s12a4 i64 u16 | 1 1 | reg a2
+arg s12a4 i64 u16 | 2 0 | reg a3
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 0 0 | ref reg a0
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 0 1 | ref reg a0
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 0 2 | ref reg a0
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 0 3 | ref reg a0
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 0 4 | ref reg a0
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 1 0 | reg a1
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 1 1 | reg a2
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 2 0 | reg a3
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 2 1 | reg a4
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 3 0 | reg a5
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 3 1 | reg a6
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 4 0 | reg a7
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 4 1 | stack 0
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 5 0 | stack 8
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 5 1 | stack 12
+arg s20a4 i64 i64 i64 s8a4 s8a8 s4a4 | 6 0 | stack 16
+arg s8a4 i32 s6a2 s5a1 i16 s6a2 | 0 0 | reg a0
+arg s8a4 i32 s6a2 s5a1 i16 s6a2 | 0 1 | reg a1
+arg s8a4 i32 s6a2 s5a1 i16 s6a2 | 1 0 | reg a2
+arg s8a4 i32 s6a2 s5a1 i16 s6a2 | 4 0 | reg a7
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 0 0 | ref reg a0
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 0 1 | ref reg a0
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 0 2 | ref reg a0
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 1 0 | ref reg a1
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 1 1 | ref reg a1
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 1 2 | ref reg a1
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 2 0 | reg a2
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 3 0 | reg a3
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 5 0 | reg a6
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 5 1 | reg a7
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 7 0 | stack 8
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 7 1 | stack 12
+arg s12a4 s12a4 i8 s4a4 s5a1 s8a8 s3a1 s8a8 i16 | 8 0 | stack 16
+arg i64 u16 | 0 0 | reg a0
+arg i64 u16 | 0 1 | reg a1
+arg i64 u16 | 1 0 | reg a2
+arg i64 | 0 0 | reg a0
+arg i64 | 0 1 | reg a1
+arg i32 s8a4 s1a1 s4a4 i32 | 0 0 | reg a0
+arg i32 s8a4 s1a1 s4a4 i32 | 1 0 | reg a1
+arg i32 s8a4 s1a1 s4a4 i32 | 1 1 | reg a2
+arg i32 s8a4 s1a1 s4a4 i32 | 3 0 | reg a4
+arg i32 s8a4 s1a1 s4a4 i32 | 4 0 | reg a5
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 0 0 | reg a0
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 0 1 | reg a1
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 1 0 | ref reg a2
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 1 1 | ref reg a2
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 1 2 | ref reg a2
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 1 3 | ref reg a2
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 1 4 | ref reg a2
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 1 5 | ref reg a2
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 2 0 | ref reg a3
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 2 1 | ref reg a3
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 2 2 | ref reg a3
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 2 3 | ref reg a3
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 2 4 | ref reg a3
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 4 0 | reg a6
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 6 0 | stack 0
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 7 0 | stack 8
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 7 1 | stack 12
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 8 0 | stack 16
+arg s8a8 s24a8 s20a4 s5a1 i16 s1a1 u8 i64 s8a4 | 8 1 | stack 20
+arg s1a1 i8 | 1 0 | reg a1
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 0 0 | reg a0
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 2 0 | reg a2
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 3 0 | reg a3
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 3 1 | reg a4
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 4 0 | reg a5
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 6 0 | reg a7
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 7 0 | ref stack 0
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 7 1 | ref stack 0
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 7 2 | ref stack 0
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 8 0 | stack 4
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 10 0 | ref stack 16
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 10 1 | ref stack 16
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 10 2 | ref stack 16
+arg i16 s1a1 i16 i64 i16 s1a1 u16 s12a4 i8 s5a1 s16a8 | 10 3 | ref stack 16
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 1 0 | reg a1
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 2 0 | reg a2
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 3 0 | reg a3
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 3 1 | reg a4
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 4 0 | reg a5
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 4 1 | reg a6
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 5 0 | reg a7
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 6 0 | stack 0
+arg s1a1 i32 u8 s8a8 i64 u16 i64 | 6 1 | stack 4
+arg u8 i64 i32 s3a1 s3a1 | 0 0 | reg a0
+arg u8 i64 i32 s3a1 s3a1 | 1 0 | reg a1
+arg u8 i64 i32 s3a1 s3a1 | 1 1 | reg a2
+arg u8 i64 i32 s3a1 s3a1 | 2 0 | reg a3
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 0 0 | reg a0
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 2 0 | ref reg a2
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 2 1 | ref reg a2
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 2 2 | ref reg a2
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 3 0 | reg a3
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 3 1 | reg a4
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 4 0 | reg a5
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 4 1 | reg a6
+arg i32 s3a1 s12a4 s8a8 i64 s1a1 s6a2 i8 s1a1 | 7 0 | stack 8
+arg i8 | 0 0 | reg a0
+arg s8a8 | 0 0 | reg a0
+arg s8a8 | 0 1 | reg a1
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 0 0 | reg a0
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 1 0 | reg a1
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 1 1 | reg a2
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 2 0 | ref reg a3
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 2 1 | ref reg a3
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 2 2 | ref reg a3
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 2 3 | ref reg a3
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 2 4 | ref reg a3
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 3 0 | reg a4
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 3 1 | reg a5
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 4 0 | ref reg a6
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 4 1 | ref reg a6
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 4 2 | ref reg a6
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 5 0 | reg a7
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 6 0 | stack 0
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 6 1 | stack 4
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 7 0 | ref stack 8
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 7 1 | ref stack 8
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 7 2 | ref stack 8
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 7 3 | ref stack 8
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 7 4 | ref stack 8
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 8 0 | ref stack 12
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 8 1 | ref stack 12
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 8 2 | ref stack 12
+arg i32 s8a8 s20a4 i64 s12a4 u16 s8a4 s20a4 s16a8 | 8 3 | ref stack 12
+arg s8a8 s3a1 i32 i64 s5a1 i32 i32 | 0 0 | reg a0
+arg s8a8 s3a1 i32 i64 s5a1 i32 i32 | 0 1 | reg a1
+arg s8a8 s3a1 i32 i64 s5a1 i32 i32 | 2 0 | reg a3
+arg s8a8 s3a1 i32 i64 s5a1 i32 i32 | 3 0 | reg a4
+arg s8a8 s3a1 i32 i64 s5a1 i32 i32 | 3 1 | reg a5
+arg s8a8 s3a1 i32 i64 s5a1 i32 i32 | 5 0 | stack 0
+arg s8a8 s3a1 i32 i64 s5a1 i32 i32 | 6 0 | stack 4
+arg s6a2 u8 i32 i8 i16 s1a1 s8a4 | 1 0 | reg a2
+arg s6a2 u8 i32 i8 i16 s1a1 s8a4 | 2 0 | reg a3
+arg s6a2 u8 i32 i8 i16 s1a1 s8a4 | 3 0 | reg a4
+arg s6a2 u8 i32 i8 i16 s1a1 s8a4 | 4 0 | reg a5
+arg s6a2 u8 i32 i8 i16 s1a1 s8a4 | 6 0 | reg a7
+arg s6a2 u8 i32 i8 i16 s1a1 s8a4 | 6 1 | stack 0
+arg u8 i16 s4a4 | 0 0 | reg a0
+arg u8 i16 s4a4 | 1 0 | reg a1
+arg u8 i16 s4a4 | 2 0 | reg a2
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 1 0 | reg a1
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 1 1 | reg a2
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 3 0 | reg a4
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 4 0 | ref reg a5
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 4 1 | ref reg a5
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 4 2 | ref reg a5
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 5 0 | reg a6
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 5 1 | reg a7
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 6 0 | stack 0
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 6 1 | stack 4
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 8 0 | ref stack 12
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 8 1 | ref stack 12
+arg s3a1 i64 s3a1 u8 s12a4 i64 i64 s1a1 s12a4 | 8 2 | ref stack 12
+arg s5a1 s16a8 s5a1 i64 u8 s3a1 | 1 0 | ref reg a2
+arg s5a1 s16a8 s5a1 i64 u8 s3a1 | 1 1 | ref reg a2
+arg s5a1 s16a8 s5a1 i64 u8 s3a1 | 1 2 | ref reg a2
+arg s5a1 s16a8 s5a1 i64 u8 s3a1 | 1 3 | ref reg a2
+arg s5a1 s16a8 s5a1 i64 u8 s3a1 | 3 0 | reg a5
+arg s5a1 s16a8 s5a1 i64 u8 s3a1 | 3 1 | reg a6
+arg s5a1 s16a8 s5a1 i64 u8 s3a1 | 4 0 | reg a7
+arg s6a2 i64 i8 s5a1 | 1 0 | reg a2
+arg s6a2 i64 i8 s5a1 | 1 1 | reg a3
+arg s6a2 i64 i8 s5a1 | 2 0 | reg a4
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 0 0 | reg a0
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 1 0 | ref reg a1
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 1 1 | ref reg a1
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 1 2 | ref reg a1
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 1 3 | ref reg a1
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 1 4 | ref reg a1
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 3 0 | reg a3
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 3 1 | reg a4
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 4 0 | reg a5
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 5 0 | reg a6
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 5 1 | reg a7
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 6 0 | stack 0
+arg i16 s20a4 s1a1 s8a8 i32 i64 s8a8 | 6 1 | stack 4
+arg i16 | 0 0 | reg a0
+arg i16 i32 s4a4 s24a8 u8 | 0 0 | reg a0
+arg i16 i32 s4a4 s24a8 u8 | 1 0 | reg a1
+arg i16 i32 s4a4 s24a8 u8 | 2 0 | reg a2
+arg i16 i32 s4a4 s24a8 u8 | 3 0 | ref reg a3
+arg i16 i32 s4a4 s24a8 u8 | 3 1 | ref reg a3
+arg i16 i32 s4a4 s24a8 u8 | 3 2 | ref reg a3
+arg i16 i32 s4a4 s24a8 u8 | 3 3 | ref reg a3
+arg i16 i32 s4a4 s24a8 u8 | 3 4 | ref reg a3
+arg i16 i32 s4a4 s24a8 u8 | 3 5 | ref reg a3
+arg i16 i32 s4a4 s24a8 u8 | 4 0 | reg a4
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 0 0 | reg a0
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 3 0 | reg a3
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 3 1 | reg a4
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 4 0 | reg a5
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 5 0 | ref reg a6
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 5 1 | ref reg a6
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 5 2 | ref reg a6
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 5 3 | ref reg a6
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 5 4 | ref reg a6
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 5 5 | ref reg a6
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 6 0 | reg a7
+arg i8 s3a1 s3a1 i64 i16 s24a8 s8a8 | 6 1 | stack 0
+arg s4a4 s5a1 s20a4 | 0 0 | reg a0
+arg s4a4 s5a1 s20a4 | 2 0 | ref reg a3
+arg s4a4 s5a1 s20a4 | 2 1 | ref reg a3
+arg s4a4 s5a1 s20a4 | 2 2 | ref reg a3
+arg s4a4 s5a1 s20a4 | 2 3 | ref reg a3
+arg s4a4 s5a1 s20a4 | 2 4 | ref reg a3
+arg s3a1 i32 u8 | 1 0 | reg a1
+arg s3a1 i32 u8 | 2 0 | reg a2
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 0 0 | reg a0
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 0 1 | reg a1
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 1 0 | reg a2
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 1 1 | reg a3
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 2 0 | reg a4
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 2 1 | reg a5
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 3 0 | reg a6
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 4 0 | reg a7
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 4 1 | stack 0
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 5 0 | stack 8
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 5 1 | stack 12
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 6 0 | ref stack 16
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 6 1 | ref stack 16
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 6 2 | ref stack 16
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 6 3 | ref stack 16
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 6 4 | ref stack 16
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 6 5 | ref stack 16
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 7 0 | stack 20
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 8 0 | ref stack 24
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 8 1 | ref stack 24
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 8 2 | ref stack 24
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 8 3 | ref stack 24
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 8 4 | ref stack 24
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 8 5 | ref stack 24
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 9 0 | stack 32
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 9 1 | stack 36
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 10 0 | stack 40
+arg s8a8 s8a4 s8a8 i32 s8a8 s8a8 s24a8 i8 s24a8 i64 i16 i8 | 11 0 | stack 44
+arg i32 | 0 0 | reg a0
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 1 0 | reg a2
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 2 0 | reg a3
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 3 0 | ref reg a4
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 3 1 | ref reg a4
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 3 2 | ref reg a4
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 4 0 | ref reg a5
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 4 1 | ref reg a5
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 4 2 | ref reg a5
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 4 3 | ref reg a5
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 5 0 | reg a6
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 6 0 | reg a7
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 7 0 | ref stack 0
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 7 1 | ref stack 0
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 7 2 | ref stack 0
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 7 3 | ref stack 0
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 8 0 | stack 8
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 8 1 | stack 12
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 9 0 | ref stack 16
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 9 1 | ref stack 16
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 9 2 | ref stack 16
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 9 3 | ref stack 16
+arg s6a2 u16 s4a4 s12a4 s16a8 u8 i8 s16a8 i64 s20a4 s1a1 | 9 4 | ref stack 16
+arg s12a4 | 0 0 | ref reg a0
+arg s12a4 | 0 1 | ref reg a0
+arg s12a4 | 0 2 | ref reg a0
+arg s8a8 s16a8 | 0 0 | reg a0
+arg s8a8 s16a8 | 0 1 | reg a1
+arg s8a8 s16a8 | 1 0 | ref reg a2
+arg s8a8 s16a8 | 1 1 | ref reg a2
+arg s8a8 s16a8 | 1 2 | ref reg a2
+arg s8a8 s16a8 | 1 3 | ref reg a2
+arg s8a8 i16 | 0 0 | reg a0
+arg s8a8 i16 | 0 1 | reg a1
+arg s8a8 i16 | 1 0 | reg a2
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 0 0 | ref reg a0
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 0 1 | ref reg a0
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 0 2 | ref reg a0
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 0 3 | ref reg a0
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 0 4 | ref reg a0
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 2 0 | reg a2
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 4 0 | reg a4
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 4 1 | reg a5
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 5 0 | reg a6
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 6 0 | reg a7
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 6 1 | stack 0
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 7 0 | ref stack 4
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 7 1 | ref stack 4
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 7 2 | ref stack 4
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 8 0 | ref stack 8
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 8 1 | ref stack 8
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 8 2 | ref stack 8
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 8 3 | ref stack 8
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 8 4 | ref stack 8
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 9 0 | stack 12
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 10 0 | stack 16
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 11 0 | ref stack 20
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 11 1 | ref stack 20
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 11 2 | ref stack 20
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 11 3 | ref stack 20
+arg s20a4 s1a1 i16 s1a1 i64 i32 i64 s12a4 s20a4 s4a4 i16 s20a4 | 11 4 | ref stack 20
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 1 0 | reg a1
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 2 0 | reg a2
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 3 0 | reg a3
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 4 0 | reg a4
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 8 0 | ref stack 4
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 8 1 | ref stack 4
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 8 2 | ref stack 4
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 8 3 | ref stack 4
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 8 4 | ref stack 4
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 8 5 | ref stack 4
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 9 0 | stack 8
+arg s3a1 u8 i32 i16 i32 s5a1 s1a1 s3a1 s24a8 i32 i8 | 10 0 | stack 12
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 0 0 | reg a0
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 1 0 | ref reg a1
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 1 1 | ref reg a1
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 1 2 | ref reg a1
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 1 3 | ref reg a1
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 1 4 | ref reg a1
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 3 0 | reg a3
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 4 0 | reg a4
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 5 0 | ref reg a5
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 5 1 | ref reg a5
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 5 2 | ref reg a5
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 5 3 | ref reg a5
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 5 4 | ref reg a5
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 7 0 | reg a7
+arg u8 s20a4 s1a1 u16 i32 s20a4 s3a1 s8a8 | 7 1 | stack 0
+arg s12a4 s12a4 s12a4 u16 s16a8 | 0 0 | ref reg a0
+arg s12a4 s12a4 s12a4 u16 s16a8 | 0 1 | ref reg a0
+arg s12a4 s12a4 s12a4 u16 s16a8 | 0 2 | ref reg a0
+arg s12a4 s12a4 s12a4 u16 s16a8 | 1 0 | ref reg a1
+arg s12a4 s12a4 s12a4 u16 s16a8 | 1 1 | ref reg a1
+arg s12a4 s12a4 s12a4 u16 s16a8 | 1 2 | ref reg a1
+arg s12a4 s12a4 s12a4 u16 s16a8 | 2 0 | ref reg a2
+arg s12a4 s12a4 s12a4 u16 s16a8 | 2 1 | ref reg a2
+arg s12a4 s12a4 s12a4 u16 s16a8 | 2 2 | ref reg a2
+arg s12a4 s12a4 s12a4 u16 s16a8 | 3 0 | reg a3
+arg s12a4 s12a4 s12a4 u16 s16a8 | 4 0 | ref reg a4
+arg s12a4 s12a4 s12a4 u16 s16a8 | 4 1 | ref reg a4
+arg s12a4 s12a4 s12a4 u16 s16a8 | 4 2 | ref reg a4
+arg s12a4 s12a4 s12a4 u16 s16a8 | 4 3 | ref reg a4
+arg s3a1 i16 s20a4 i8 | 1 0 | reg a1
+arg s3a1 i16 s20a4 i8 | 2 0 | ref reg a2
+arg s3a1 i16 s20a4 i8 | 2 1 | ref reg a2
+arg s3a1 i16 s20a4 i8 | 2 2 | ref reg a2
+arg s3a1 i16 s20a4 i8 | 2 3 | ref reg a2
+arg s3a1 i16 s20a4 i8 | 2 4 | ref reg a2
+arg s3a1 i16 s20a4 i8 | 3 0 | reg a3
+arg s12a4 i16 s8a8 s12a4 s1a1 | 0 0 | ref reg a0
+arg s12a4 i16 s8a8 s12a4 s1a1 | 0 1 | ref reg a0
+arg s12a4 i16 s8a8 s12a4 s1a1 | 0 2 | ref reg a0
+arg s12a4 i16 s8a8 s12a4 s1a1 | 1 0 | reg a1
+arg s12a4 i16 s8a8 s12a4 s1a1 | 2 0 | reg a2
+arg s12a4 i16 s8a8 s12a4 s1a1 | 2 1 | reg a3
+arg s12a4 i16 s8a8 s12a4 s1a1 | 3 0 | ref reg a4
+arg s12a4 i16 s8a8 s12a4 s1a1 | 3 1 | ref reg a4
+arg s12a4 i16 s8a8 s12a4 s1a1 | 3 2 | ref reg a4
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 0 0 | reg a0
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 1 0 | reg a1
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 2 0 | reg a2
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 3 0 | ref reg a3
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 3 1 | ref reg a3
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 3 2 | ref reg a3
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 3 3 | ref reg a3
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 3 4 | ref reg a3
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 3 5 | ref reg a3
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 4 0 | reg a4
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 5 0 | reg a5
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 6 0 | reg a6
+arg i32 i32 i16 s24a8 i16 i32 s8a8 | 6 1 | reg a7
+arg s6a2 i32 s8a8 s1a1 u16 | 1 0 | reg a2
+arg s6a2 i32 s8a8 s1a1 u16 | 2 0 | reg a3
+arg s6a2 i32 s8a8 s1a1 u16 | 2 1 | reg a4
+arg s6a2 i32 s8a8 s1a1 u16 | 4 0 | reg a6
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 1 0 | reg a2
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 1 1 | reg a3
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 2 0 | ref reg a4
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 2 1 | ref reg a4
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 2 2 | ref reg a4
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 2 3 | ref reg a4
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 2 4 | ref reg a4
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 3 0 | ref reg a5
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 3 1 | ref reg a5
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 3 2 | ref reg a5
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 3 3 | ref reg a5
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 3 4 | ref reg a5
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 4 0 | reg a6
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 5 0 | reg a7
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 6 0 | stack 0
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 6 1 | stack 4
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 7 0 | stack 8
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 8 0 | ref stack 12
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 8 1 | ref stack 12
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 8 2 | ref stack 12
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 8 3 | ref stack 12
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 8 4 | ref stack 12
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 9 0 | ref stack 16
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 9 1 | ref stack 16
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 9 2 | ref stack 16
+arg s6a2 i64 s20a4 s20a4 s4a4 i8 i64 i8 s20a4 s12a4 s4a4 s3a1 | 10 0 | stack 20
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 0 0 | reg a0
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 1 0 | reg a1
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 1 1 | reg a2
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 3 0 | reg a5
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 5 0 | stack 0
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 7 0 | stack 12
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 10 0 | stack 32
+arg i32 s8a4 s6a2 s4a4 s5a1 u16 s5a1 i8 s5a1 s5a1 s4a4 u16 | 11 0 | stack 36
+arg i8 s3a1 s1a1 s6a2 | 0 0 | reg a0
+arg s4a4 s4a4 | 0 0 | reg a0
+arg s4a4 s4a4 | 1 0 | reg a1
+arg i16 s6a2 s8a4 s1a1 u8 s1a1 u16 u8 s3a1 i32 | 0 0 | reg a0
+arg i16 s6a2 s8a4 s1a1 u8 s1a1 u16 u8 s3a1 i32 | 2 0 | reg a3
+arg i16 s6a2 s8a4 s1a1 u8 s1a1 u16 u8 s3a1 i32 | 2 1 | reg a4
+arg i16 s6a2 s8a4 s1a1 u8 s1a1 u16 u8 s3a1 i32 | 4 0 | reg a6
+arg i16 s6a2 s8a4 s1a1 u8 s1a1 u16 u8 s3a1 i32 | 6 0 | stack 0
+arg i16 s6a2 s8a4 s1a1 u8 s1a1 u16 u8 s3a1 i32 | 7 0 | stack 4
+arg i16 s6a2 s8a4 s1a1 u8 s1a1 u16 u8 s3a1 i32 | 9 0 | stack 12
+arg s1a1 s8a4 s8a8 s5a1 | 1 0 | reg a1
+arg s1a1 s8a4 s8a8 s5a1 | 1 1 | reg a2
+arg s1a1 s8a4 s8a8 s5a1 | 2 0 | reg a3
+arg s1a1 s8a4 s8a8 s5a1 | 2 1 | reg a4
+arg s6a2 s8a4 i8 s4a4 | 1 0 | reg a2
+arg s6a2 s8a4 i8 s4a4 | 1 1 | reg a3
+arg s6a2 s8a4 i8 s4a4 | 2 0 | reg a4
+arg s6a2 s8a4 i8 s4a4 | 3 0 | reg a5
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 0 0 | ref reg a0
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 0 1 | ref reg a0
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 0 2 | ref reg a0
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 0 3 | ref reg a0
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 1 0 | reg a1
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 2 0 | reg a2
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 3 0 | reg a3
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 4 0 | reg a4
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 4 1 | reg a5
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 5 0 | ref reg a6
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 5 1 | ref reg a6
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 5 2 | ref reg a6
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 6 0 | reg a7
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 8 0 | ref stack 4
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 8 1 | ref stack 4
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 8 2 | ref stack 4
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 8 3 | ref stack 4
+arg s16a8 i32 i16 u8 s8a4 s12a4 i32 s3a1 s20a4 | 8 4 | ref stack 4
+arg s16a8 | 0 0 | ref reg a0
+arg s16a8 | 0 1 | ref reg a0
+arg s16a8 | 0 2 | ref reg a0
+arg s16a8 | 0 3 | ref reg a0
+arg i64 s20a4 s8a4 | 0 0 | reg a0
+arg i64 s20a4 s8a4 | 0 1 | reg a1
+arg i64 s20a4 s8a4 | 1 0 | ref reg a2
+arg i64 s20a4 s8a4 | 1 1 | ref reg a2
+arg i64 s20a4 s8a4 | 1 2 | ref reg a2
+arg i64 s20a4 s8a4 | 1 3 | ref reg a2
+arg i64 s20a4 s8a4 | 1 4 | ref reg a2
+arg i64 s20a4 s8a4 | 2 0 | reg a3
+arg i64 s20a4 s8a4 | 2 1 | reg a4
+arg s3a1 s3a1 s1a1 s1a1 s4a4 i64 | 4 0 | reg a4
+arg s3a1 s3a1 s1a1 s1a1 s4a4 i64 | 5 0 | reg a5
+arg s3a1 s3a1 s1a1 s1a1 s4a4 i64 | 5 1 | reg a6
+arg s20a4 s16a8 s4a4 u16 i64 | 0 0 | ref reg a0
+arg s20a4 s16a8 s4a4 u16 i64 | 0 1 | ref reg a0
+arg s20a4 s16a8 s4a4 u16 i64 | 0 2 | ref reg a0
+arg s20a4 s16a8 s4a4 u16 i64 | 0 3 | ref reg a0
+arg s20a4 s16a8 s4a4 u16 i64 | 0 4 | ref reg a0
+arg s20a4 s16a8 s4a4 u16 i64 | 1 0 | ref reg a1
+arg s20a4 s16a8 s4a4 u16 i64 | 1 1 | ref reg a1
+arg s20a4 s16a8 s4a4 u16 i64 | 1 2 | ref reg a1
+arg s20a4 s16a8 s4a4 u16 i64 | 1 3 | ref reg a1
+arg s20a4 s16a8 s4a4 u16 i64 | 2 0 | reg a2
+arg s20a4 s16a8 s4a4 u16 i64 | 3 0 | reg a3
+arg s20a4 s16a8 s4a4 u16 i64 | 4 0 | reg a4
+arg s20a4 s16a8 s4a4 u16 i64 | 4 1 | reg a5
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 0 0 | reg a0
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 0 1 | reg a1
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 1 0 | reg a2
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 2 0 | reg a3
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 3 0 | reg a4
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 3 1 | reg a5
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 4 0 | ref reg a6
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 4 1 | ref reg a6
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 4 2 | ref reg a6
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 4 3 | ref reg a6
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 4 4 | ref reg a6
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 5 0 | ref reg a7
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 5 1 | ref reg a7
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 5 2 | ref reg a7
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 5 3 | ref reg a7
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 6 0 | stack 0
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 6 1 | stack 4
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 7 0 | ref stack 8
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 7 1 | ref stack 8
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 7 2 | ref stack 8
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 9 0 | ref stack 20
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 9 1 | ref stack 20
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 9 2 | ref stack 20
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 10 0 | stack 24
+arg i64 i16 i32 s8a8 s20a4 s16a8 i64 s12a4 s5a1 s12a4 s8a4 | 10 1 | stack 28
+arg s16a8 i32 i64 | 0 0 | ref reg a0
+arg s16a8 i32 i64 | 0 1 | ref reg a0
+arg s16a8 i32 i64 | 0 2 | ref reg a0
+arg s16a8 i32 i64 | 0 3 | ref reg a0
+arg s16a8 i32 i64 | 1 0 | reg a1
+arg s16a8 i32 i64 | 2 0 | reg a2
+arg s16a8 i32 i64 | 2 1 | reg a3
+arg i64 s5a1 | 0 0 | reg a0
+arg i64 s5a1 | 0 1 | reg a1
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 0 0 | reg a0
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 2 0 | reg a3
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 2 1 | reg a4
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 5 0 | ref stack 0
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 5 1 | ref stack 0
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 5 2 | ref stack 0
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 5 3 | ref stack 0
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 5 4 | ref stack 0
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 5 5 | ref stack 0
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 6 0 | stack 4
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 7 0 | stack 8
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 8 0 | stack 12
+arg i16 s5a1 i64 s6a2 s1a1 s24a8 i32 i8 s8a4 | 8 1 | stack 16
+arg s8a4 s8a8 i32 s4a4 s1a1 s5a1 u8 | 0 0 | reg a0
+arg s8a4 s8a8 i32 s4a4 s1a1 s5a1 u8 | 0 1 | reg a1
+arg s8a4 s8a8 i32 s4a4 s1a1 s5a1 u8 | 1 0 | reg a2
+arg s8a4 s8a8 i32 s4a4 s1a1 s5a1 u8 | 1 1 | reg a3
+arg s8a4 s8a8 i32 s4a4 s1a1 s5a1 u8 | 2 0 | reg a4
+arg s8a4 s8a8 i32 s4a4 s1a1 s5a1 u8 | 3 0 | reg a5
+arg s8a4 s8a8 i32 s4a4 s1a1 s5a1 u8 | 6 0 | stack 4
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 1 0 | ref reg a1
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 1 1 | ref reg a1
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 1 2 | ref reg a1
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 1 3 | ref reg a1
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 1 4 | ref reg a1
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 1 5 | ref reg a1
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 3 0 | reg a4
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 4 0 | reg a5
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 4 1 | reg a6
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 5 0 | reg a7
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 5 1 | stack 0
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 6 0 | stack 4
+arg s1a1 s24a8 s6a2 i32 s8a8 s8a8 i32 i16 | 7 0 | stack 8
+arg i64 s4a4 s4a4 s12a4 s8a4 | 0 0 | reg a0
+arg i64 s4a4 s4a4 s12a4 s8a4 | 0 1 | reg a1
+arg i64 s4a4 s4a4 s12a4 s8a4 | 1 0 | reg a2
+arg i64 s4a4 s4a4 s12a4 s8a4 | 2 0 | reg a3
+arg i64 s4a4 s4a4 s12a4 s8a4 | 3 0 | ref reg a4
+arg i64 s4a4 s4a4 s12a4 s8a4 | 3 1 | ref reg a4
+arg i64 s4a4 s4a4 s12a4 s8a4 | 3 2 | ref reg a4
+arg i64 s4a4 s4a4 s12a4 s8a4 | 4 0 | reg a5
+arg i64 s4a4 s4a4 s12a4 s8a4 | 4 1 | reg a6
+arg i8 i32 u8 s8a4 s20a4 | 0 0 | reg a0
+arg i8 i32 u8 s8a4 s20a4 | 1 0 | reg a1
+arg i8 i32 u8 s8a4 s20a4 | 2 0 | reg a2
+arg i8 i32 u8 s8a4 s20a4 | 3 0 | reg a3
+arg i8 i32 u8 s8a4 s20a4 | 3 1 | reg a4
+arg i8 i32 u8 s8a4 s20a4 | 4 0 | ref reg a5
+arg i8 i32 u8 s8a4 s20a4 | 4 1 | ref reg a5
+arg i8 i32 u8 s8a4 s20a4 | 4 2 | ref reg a5
+arg i8 i32 u8 s8a4 s20a4 | 4 3 | ref reg a5
+arg i8 i32 u8 s8a4 s20a4 | 4 4 | ref reg a5
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 0 0 | ref reg a0
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 0 1 | ref reg a0
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 0 2 | ref reg a0
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 0 3 | ref reg a0
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 0 4 | ref reg a0
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 1 0 | reg a1
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 2 0 | reg a2
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 3 0 | reg a3
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 4 0 | reg a4
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 4 1 | reg a5
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 5 0 | ref reg a6
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 5 1 | ref reg a6
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 5 2 | ref reg a6
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 6 0 | ref reg a7
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 6 1 | ref reg a7
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 6 2 | ref reg a7
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 7 0 | stack 0
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 7 1 | stack 4
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 8 0 | stack 8
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 9 0 | stack 16
+arg s20a4 i8 i16 s4a4 s8a8 s12a4 s12a4 i64 u16 i64 | 9 1 | stack 20
+arg i32 s8a8 u16 | 0 0 | reg a0
+arg i32 s8a8 u16 | 1 0 | reg a1
+arg i32 s8a8 u16 | 1 1 | reg a2
+arg i32 s8a8 u16 | 2 0 | reg a3
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 0 0 | ref reg a0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 0 1 | ref reg a0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 0 2 | ref reg a0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 1 0 | reg a1
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 2 0 | ref reg a2
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 2 1 | ref reg a2
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 2 2 | ref reg a2
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 2 3 | ref reg a2
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 3 0 | reg a3
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 4 0 | reg a4
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 5 0 | reg a5
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 6 0 | reg a6
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 6 1 | reg a7
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 7 0 | ref stack 0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 7 1 | ref stack 0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 7 2 | ref stack 0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 7 3 | ref stack 0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 7 4 | ref stack 0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 7 5 | ref stack 0
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 8 0 | stack 4
+arg s12a4 i16 s16a8 u8 i8 i32 i64 s24a8 u8 s3a1 i32 s1a1 | 10 0 | stack 12
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 0 0 | reg a0
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 0 1 | reg a1
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 1 0 | reg a2
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 2 0 | reg a3
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 3 0 | reg a4
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 5 0 | reg a6
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 5 1 | reg a7
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 6 0 | ref stack 0
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 6 1 | ref stack 0
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 6 2 | ref stack 0
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 6 3 | ref stack 0
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 6 4 | ref stack 0
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 6 5 | ref stack 0
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 7 0 | stack 4
+arg s8a4 u16 u16 i16 s3a1 s8a8 s24a8 i32 s4a4 | 8 0 | stack 8
+arg i64 i8 i8 s16a8 s3a1 | 0 0 | reg a0
+arg i64 i8 i8 s16a8 s3a1 | 0 1 | reg a1
+arg i64 i8 i8 s16a8 s3a1 | 1 0 | reg a2
+arg i64 i8 i8 s16a8 s3a1 | 2 0 | reg a3
+arg i64 i8 i8 s16a8 s3a1 | 3 0 | ref reg a4
+arg i64 i8 i8 s16a8 s3a1 | 3 1 | ref reg a4
+arg i64 i8 i8 s16a8 s3a1 | 3 2 | ref reg a4
+arg i64 i8 i8 s16a8 s3a1 | 3 3 | ref reg a4
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 2 0 | reg a3
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 2 1 | reg a4
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 3 0 | ref reg a5
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 3 1 | ref reg a5
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 3 2 | ref reg a5
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 3 3 | ref reg a5
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 3 4 | ref reg a5
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 4 0 | reg a6
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 4 1 | reg a7
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 5 0 | stack 0
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 5 1 | stack 4
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 6 0 | ref stack 8
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 6 1 | ref stack 8
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 6 2 | ref stack 8
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 6 3 | ref stack 8
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 7 0 | stack 16
+arg s1a1 s5a1 i64 s20a4 s8a8 i64 s16a8 i64 | 7 1 | stack 20
+arg s8a4 | 0 0 | reg a0
+arg s8a4 | 0 1 | reg a1
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 1 0 | reg a1
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 2 0 | reg a2
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 3 0 | reg a3
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 4 0 | ref reg a4
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 4 1 | ref reg a4
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 4 2 | ref reg a4
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 4 3 | ref reg a4
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 4 4 | ref reg a4
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 5 0 | reg a5
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 5 1 | reg a6
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 6 0 | reg a7
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 8 0 | stack 8
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 8 1 | stack 12
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 9 0 | stack 16
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 9 1 | stack 20
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 11 0 | stack 32
+arg s3a1 u8 i8 i32 s20a4 s8a4 i16 s1a1 i64 s8a4 s6a2 i64 | 11 1 | stack 36
+arg u8 s5a1 s8a4 s6a2 s4a4 i32 i8 s3a1 | 0 0 | reg a0
+arg u8 s5a1 s8a4 s6a2 s4a4 i32 i8 s3a1 | 2 0 | reg a3
+arg u8 s5a1 s8a4 s6a2 s4a4 i32 i8 s3a1 | 2 1 | reg a4
+arg u8 s5a1 s8a4 s6a2 s4a4 i32 i8 s3a1 | 4 0 | reg a7
+arg u8 s5a1 s8a4 s6a2 s4a4 i32 i8 s3a1 | 5 0 | stack 0
+arg u8 s5a1 s8a4 s6a2 s4a4 i32 i8 s3a1 | 6 0 | stack 4
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 0 0 | reg a0
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 0 1 | reg a1
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 1 0 | reg a2
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 2 0 | reg a3
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 3 0 | ref reg a4
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 3 1 | ref reg a4
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 3 2 | ref reg a4
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 3 3 | ref reg a4
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 3 4 | ref reg a4
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 4 0 | reg a5
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 6 0 | reg a7
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 7 0 | stack 0
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 7 1 | stack 4
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 8 0 | ref stack 8
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 8 1 | ref stack 8
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 8 2 | ref stack 8
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 9 0 | stack 16
+arg s8a8 i16 i32 s20a4 i32 s3a1 i32 i64 s12a4 i64 s1a1 s3a1 | 9 1 | stack 20
+arg s20a4 i64 | 0 0 | ref reg a0
+arg s20a4 i64 | 0 1 | ref reg a0
+arg s20a4 i64 | 0 2 | ref reg a0
+arg s20a4 i64 | 0 3 | ref reg a0
+arg s20a4 i64 | 0 4 | ref reg a0
+arg s20a4 i64 | 1 0 | reg a1
+arg s20a4 i64 | 1 1 | reg a2
+arg s20a4 s8a4 u8 i32 | 0 0 | ref reg a0
+arg s20a4 s8a4 u8 i32 | 0 1 | ref reg a0
+arg s20a4 s8a4 u8 i32 | 0 2 | ref reg a0
+arg s20a4 s8a4 u8 i32 | 0 3 | ref reg a0
+arg s20a4 s8a4 u8 i32 | 0 4 | ref reg a0
+arg s20a4 s8a4 u8 i32 | 1 0 | reg a1
+arg s20a4 s8a4 u8 i32 | 1 1 | reg a2
+arg s20a4 s8a4 u8 i32 | 2 0 | reg a3
+arg s20a4 s8a4 u8 i32 | 3 0 | reg a4
+arg u8 i32 i8 i32 s8a4 u8 u8 | 0 0 | reg a0
+arg u8 i32 i8 i32 s8a4 u8 u8 | 1 0 | reg a1
+arg u8 i32 i8 i32 s8a4 u8 u8 | 2 0 | reg a2
+arg u8 i32 i8 i32 s8a4 u8 u8 | 3 0 | reg a3
+arg u8 i32 i8 i32 s8a4 u8 u8 | 4 0 | reg a4
+arg u8 i32 i8 i32 s8a4 u8 u8 | 4 1 | reg a5
+arg u8 i32 i8 i32 s8a4 u8 u8 | 5 0 | reg a6
+arg u8 i32 i8 i32 s8a4 u8 u8 | 6 0 | reg a7
+arg s4a4 s12a4 s5a1 | 0 0 | reg a0
+arg s4a4 s12a4 s5a1 | 1 0 | ref reg a1
+arg s4a4 s12a4 s5a1 | 1 1 | ref reg a1
+arg s4a4 s12a4 s5a1 | 1 2 | ref reg a1
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 0 0 | reg a0
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 1 0 | reg a1
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 2 0 | reg a2
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 2 1 | reg a3
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 4 0 | reg a6
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 5 0 | reg a7
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 5 1 | stack 0
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 6 0 | stack 8
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 6 1 | stack 12
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 7 0 | ref stack 16
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 7 1 | ref stack 16
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 7 2 | ref stack 16
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 8 0 | stack 20
+arg u16 i16 i64 s5a1 i32 i64 s8a8 s12a4 u8 s3a1 s4a4 s6a2 | 10 0 | stack 28
+arg s12a4 i64 u16 i8 i16 s1a1 | 0 0 | ref reg a0
+arg s12a4 i64 u16 i8 i16 s1a1 | 0 1 | ref reg a0
+arg s12a4 i64 u16 i8 i16 s1a1 | 0 2 | ref reg a0
+arg s12a4 i64 u16 i8 i16 s1a1 | 1 0 | reg a1
+arg s12a4 i64 u16 i8 i16 s1a1 | 1 1 | reg a2
+arg s12a4 i64 u16 i8 i16 s1a1 | 2 0 | reg a3
+arg s12a4 i64 u16 i8 i16 s1a1 | 3 0 | reg a4
+arg s12a4 i64 u16 i8 i16 s1a1 | 4 0 | reg a5
+arg s6a2 s8a4 | 1 0 | reg a2
+arg s6a2 s8a4 | 1 1 | reg a3
+arg s16a8 i32 | 0 0 | ref reg a0
+arg s16a8 i32 | 0 1 | ref reg a0
+arg s16a8 i32 | 0 2 | ref reg a0
+arg s16a8 i32 | 0 3 | ref reg a0
+arg s16a8 i32 | 1 0 | reg a1
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 2 0 | reg a3
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 2 1 | reg a4
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 3 0 | reg a5
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 4 0 | reg a6
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 5 0 | ref reg a7
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 5 1 | ref reg a7
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 5 2 | ref reg a7
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 5 3 | ref reg a7
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 5 4 | ref reg a7
+arg s6a2 s3a1 s8a4 i16 u8 s20a4 i32 | 6 0 | stack 0
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 0 0 | ref reg a0
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 0 1 | ref reg a0
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 0 2 | ref reg a0
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 0 3 | ref reg a0
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 1 0 | ref reg a1
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 1 1 | ref reg a1
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 1 2 | ref reg a1
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 2 0 | reg a2
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 5 0 | ref reg a7
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 5 1 | ref reg a7
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 5 2 | ref reg a7
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 5 3 | ref reg a7
+arg s16a8 s12a4 i32 s5a1 s6a2 s20a4 | 5 4 | ref reg a7
+arg s8a4 | 0 0 | reg a0
+arg s8a4 | 0 1 | reg a1
+arg s4a4 u8 s4a4 u8 | 0 0 | reg a0
+arg s4a4 u8 s4a4 u8 | 1 0 | reg a1
+arg s4a4 u8 s4a4 u8 | 2 0 | reg a2
+arg s4a4 u8 s4a4 u8 | 3 0 | reg a3
+arg i16 u8 s1a1 i32 i16 s5a1 s6a2 s1a1 | 0 0 | reg a0
+arg i16 u8 s1a1 i32 i16 s5a1 s6a2 s1a1 | 1 0 | reg a1
+arg i16 u8 s1a1 i32 i16 s5a1 s6a2 s1a1 | 3 0 | reg a3
+arg i16 u8 s1a1 i32 i16 s5a1 s6a2 s1a1 | 4 0 | reg a4
+arg u8 s1a1 s5a1 s1a1 s3a1 i8 | 0 0 | reg a0
+arg u8 s1a1 s5a1 s1a1 s3a1 i8 | 5 0 | reg a6
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 0 0 | reg a0
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 1 0 | reg a1
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 2 0 | reg a2
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 2 1 | reg a3
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 3 0 | reg a4
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 4 0 | ref reg a5
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 4 1 | ref reg a5
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 4 2 | ref reg a5
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 4 3 | ref reg a5
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 4 4 | ref reg a5
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 5 0 | ref reg a6
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 5 1 | ref reg a6
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 5 2 | ref reg a6
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 6 0 | reg a7
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 8 0 | stack 4
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 8 1 | stack 8
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 9 0 | ref stack 12
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 9 1 | ref stack 12
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 9 2 | ref stack 12
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 9 3 | ref stack 12
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 9 4 | ref stack 12
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 10 0 | stack 16
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 11 0 | ref stack 20
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 11 1 | ref stack 20
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 11 2 | ref stack 20
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 11 3 | ref stack 20
+arg i16 i8 i64 u16 s20a4 s12a4 s4a4 s1a1 s8a4 s20a4 i32 s20a4 | 11 4 | ref stack 20
+arg i8 s3a1 i32 | 0 0 | reg a0
+arg i8 s3a1 i32 | 2 0 | reg a2
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 0 0 | reg a0
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 0 1 | reg a1
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 3 0 | ref reg a6
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 3 1 | ref reg a6
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 3 2 | ref reg a6
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 5 0 | stack 4
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 6 0 | stack 8
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 6 1 | stack 12
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 7 0 | stack 16
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 8 0 | stack 20
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 9 0 | stack 24
+arg i64 s5a1 s5a1 s12a4 s6a2 i16 s8a8 i32 s4a4 i64 | 9 1 | stack 28
+arg s8a4 i16 u8 s20a4 | 0 0 | reg a0
+arg s8a4 i16 u8 s20a4 | 0 1 | reg a1
+arg s8a4 i16 u8 s20a4 | 1 0 | reg a2
+arg s8a4 i16 u8 s20a4 | 2 0 | reg a3
+arg s8a4 i16 u8 s20a4 | 3 0 | ref reg a4
+arg s8a4 i16 u8 s20a4 | 3 1 | ref reg a4
+arg s8a4 i16 u8 s20a4 | 3 2 | ref reg a4
+arg s8a4 i16 u8 s20a4 | 3 3 | ref reg a4
+arg s8a4 i16 u8 s20a4 | 3 4 | ref reg a4
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 0 0 | ref reg a0
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 0 1 | ref reg a0
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 0 2 | ref reg a0
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 0 3 | ref reg a0
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 2 0 | reg a3
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 2 1 | reg a4
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 3 0 | reg a5
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 3 1 | reg a6
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 4 0 | reg a7
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 5 0 | stack 0
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 7 0 | stack 8
+arg s16a8 s5a1 i64 s8a4 u16 i16 s1a1 i16 i32 | 8 0 | stack 12
+arg s8a4 s20a4 | 0 0 | reg a0
+arg s8a4 s20a4 | 0 1 | reg a1
+arg s8a4 s20a4 | 1 0 | ref reg a2
+arg s8a4 s20a4 | 1 1 | ref reg a2
+arg s8a4 s20a4 | 1 2 | ref reg a2
+arg s8a4 s20a4 | 1 3 | ref reg a2
+arg s8a4 s20a4 | 1 4 | ref reg a2
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 0 0 | ref reg a0
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 0 1 | ref reg a0
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 0 2 | ref reg a0
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 1 0 | reg a1
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 1 1 | reg a2
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 2 0 | reg a3
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 2 1 | reg a4
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 3 0 | reg a5
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 4 0 | reg a6
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 4 1 | reg a7
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 5 0 | ref stack 0
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 5 1 | ref stack 0
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 5 2 | ref stack 0
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 6 0 | stack 8
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 6 1 | stack 12
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 7 0 | ref stack 16
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 7 1 | ref stack 16
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 7 2 | ref stack 16
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 7 3 | ref stack 16
+arg s12a4 i64 i64 i32 s8a4 s12a4 i64 s16a8 u16 s3a1 s3a1 s1a1 | 8 0 | stack 20
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 4 0 | reg a5
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 5 0 | ref reg a6
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 5 1 | ref reg a6
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 5 2 | ref reg a6
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 6 0 | reg a7
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 6 1 | stack 0
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 7 0 | stack 8
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 7 1 | stack 12
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 8 0 | stack 16
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 8 1 | stack 20
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 9 0 | stack 24
+arg s1a1 s6a2 s1a1 s1a1 i32 s12a4 i64 i64 i64 i64 | 9 1 | stack 28
+arg s3a1 s24a8 i32 | 1 0 | ref reg a1
+arg s3a1 s24a8 i32 | 1 1 | ref reg a1
+arg s3a1 s24a8 i32 | 1 2 | ref reg a1
+arg s3a1 s24a8 i32 | 1 3 | ref reg a1
+arg s3a1 s24a8 i32 | 1 4 | ref reg a1
+arg s3a1 s24a8 i32 | 1 5 | ref reg a1
+arg s3a1 s24a8 i32 | 2 0 | reg a2
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 0 0 | reg a0
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 1 0 | reg a1
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 3 0 | reg a3
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 3 1 | reg a4
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 4 0 | reg a5
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 4 1 | reg a6
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 5 0 | reg a7
+arg i16 s4a4 s1a1 i64 s8a8 s8a8 | 5 1 | stack 0
+arg u16 s12a4 u8 u16 | 0 0 | reg a0
+arg u16 s12a4 u8 u16 | 1 0 | ref reg a1
+arg u16 s12a4 u8 u16 | 1 1 | ref reg a1
+arg u16 s12a4 u8 u16 | 1 2 | ref reg a1
+arg u16 s12a4 u8 u16 | 2 0 | reg a2
+arg u16 s12a4 u8 u16 | 3 0 | reg a3
+arg s20a4 | 0 0 | ref reg a0
+arg s20a4 | 0 1 | ref reg a0
+arg s20a4 | 0 2 | ref reg a0
+arg s20a4 | 0 3 | ref reg a0
+arg s20a4 | 0 4 | ref reg a0
+arg s12a4 s6a2 u8 s3a1 | 0 0 | ref reg a0
+arg s12a4 s6a2 u8 s3a1 | 0 1 | ref reg a0
+arg s12a4 s6a2 u8 s3a1 | 0 2 | ref reg a0
+arg s12a4 s6a2 u8 s3a1 | 2 0 | reg a3
+arg u16 u8 i32 s24a8 | 0 0 | reg a0
+arg u16 u8 i32 s24a8 | 1 0 | reg a1
+arg u16 u8 i32 s24a8 | 2 0 | reg a2
+arg u16 u8 i32 s24a8 | 3 0 | ref reg a3
+arg u16 u8 i32 s24a8 | 3 1 | ref reg a3
+arg u16 u8 i32 s24a8 | 3 2 | ref reg a3
+arg u16 u8 i32 s24a8 | 3 3 | ref reg a3
+arg u16 u8 i32 s24a8 | 3 4 | ref reg a3
+arg u16 u8 i32 s24a8 | 3 5 | ref reg a3
+arg i16 s6a2 s8a8 i64 | 0 0 | reg a0
+arg i16 s6a2 s8a8 i64 | 2 0 | reg a3
+arg i16 s6a2 s8a8 i64 | 2 1 | reg a4
+arg i16 s6a2 s8a8 i64 | 3 0 | reg a5
+arg i16 s6a2 s8a8 i64 | 3 1 | reg a6
+arg s1a1 i8 u16 s6a2 i32 u8 s6a2 s5a1 | 1 0 | reg a1
+arg s1a1 i8 u16 s6a2 i32 u8 s6a2 s5a1 | 2 0 | reg a2
+arg s1a1 i8 u16 s6a2 i32 u8 s6a2 s5a1 | 4 0 | reg a5
+arg s1a1 i8 u16 s6a2 i32 u8 s6a2 s5a1 | 5 0 | reg a6
+arg u8 i32 s1a1 | 0 0 | reg a0
+arg u8 i32 s1a1 | 1 0 | reg a1
+arg i32 | 0 0 | reg a0
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 1 0 | reg a2
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 1 1 | reg a3
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 3 0 | reg a5
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 4 0 | reg a6
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 5 0 | reg a7
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 6 0 | ref stack 0
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 6 1 | ref stack 0
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 6 2 | ref stack 0
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 6 3 | ref stack 0
+arg s6a2 i64 s3a1 i16 i32 u8 s20a4 | 6 4 | ref stack 0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 0 0 | ref reg a0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 0 1 | ref reg a0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 0 2 | ref reg a0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 0 3 | ref reg a0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 0 4 | ref reg a0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 1 0 | reg a1
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 2 0 | reg a2
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 2 1 | reg a3
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 3 0 | reg a4
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 4 0 | reg a5
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 5 0 | ref reg a6
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 5 1 | ref reg a6
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 5 2 | ref reg a6
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 5 3 | ref reg a6
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 6 0 | reg a7
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 7 0 | ref stack 0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 7 1 | ref stack 0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 7 2 | ref stack 0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 7 3 | ref stack 0
+arg s20a4 i16 s8a4 u16 s4a4 s16a8 i32 s16a8 i16 | 8 0 | stack 4
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 0 0 | reg a0
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 0 1 | reg a1
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 1 0 | reg a2
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 3 0 | reg a4
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 3 1 | reg a5
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 6 0 | stack 0
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 6 1 | stack 4
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 7 0 | stack 8
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 9 0 | ref stack 16
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 9 1 | ref stack 16
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 9 2 | ref stack 16
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 9 3 | ref stack 16
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 9 4 | ref stack 16
+arg i64 s4a4 s1a1 s8a4 s3a1 s3a1 s8a4 u8 s3a1 s24a8 s6a2 | 9 5 | ref stack 16
+arg s8a4 i8 s6a2 i32 s4a4 s4a4 i32 | 0 0 | reg a0
+arg s8a4 i8 s6a2 i32 s4a4 s4a4 i32 | 0 1 | reg a1
+arg s8a4 i8 s6a2 i32 s4a4 s4a4 i32 | 1 0 | reg a2
+arg s8a4 i8 s6a2 i32 s4a4 s4a4 i32 | 3 0 | reg a5
+arg s8a4 i8 s6a2 i32 s4a4 s4a4 i32 | 4 0 | reg a6
+arg s8a4 i8 s6a2 i32 s4a4 s4a4 i32 | 5 0 | reg a7
+arg s8a4 i8 s6a2 i32 s4a4 s4a4 i32 | 6 0 | stack 0
+arg s8a4 | 0 0 | reg a0
+arg s8a4 | 0 1 | reg a1
+arg s8a4 u16 i16 | 0 0 | reg a0
+arg s8a4 u16 i16 | 0 1 | reg a1
+arg s8a4 u16 i16 | 1 0 | reg a2
+arg s8a4 u16 i16 | 2 0 | reg a3
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 0 0 | ref reg a0
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 0 1 | ref reg a0
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 0 2 | ref reg a0
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 0 3 | ref reg a0
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 0 4 | ref reg a0
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 0 5 | ref reg a0
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 2 0 | ref reg a3
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 2 1 | ref reg a3
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 2 2 | ref reg a3
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 3 0 | reg a4
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 3 1 | reg a5
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 4 0 | reg a6
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 5 0 | reg a7
+arg s24a8 s6a2 s12a4 i64 i32 i8 u8 | 6 0 | stack 0
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 0 0 | reg a0
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 1 0 | reg a1
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 2 0 | reg a2
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 3 0 | ref reg a3
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 3 1 | ref reg a3
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 3 2 | ref reg a3
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 3 3 | ref reg a3
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 3 4 | ref reg a3
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 3 5 | ref reg a3
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 5 0 | reg a6
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 5 1 | reg a7
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 6 0 | stack 0
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 6 1 | stack 4
+arg i32 s4a4 i16 s24a8 s6a2 s8a8 i64 i32 s6a2 | 7 0 | stack 8
+arg i64 s8a8 i64 i16 u16 | 0 0 | reg a0
+arg i64 s8a8 i64 i16 u16 | 0 1 | reg a1
+arg i64 s8a8 i64 i16 u16 | 1 0 | reg a2
+arg i64 s8a8 i64 i16 u16 | 1 1 | reg a3
+arg i64 s8a8 i64 i16 u16 | 2 0 | reg a4
+arg i64 s8a8 i64 i16 u16 | 2 1 | reg a5
+arg i64 s8a8 i64 i16 u16 | 3 0 | reg a6
+arg i64 s8a8 i64 i16 u16 | 4 0 | reg a7
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 0 0 | ref reg a0
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 0 1 | ref reg a0
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 0 2 | ref reg a0
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 0 3 | ref reg a0
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 0 4 | ref reg a0
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 1 0 | reg a1
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 3 0 | reg a3
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 4 0 | reg a4
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 5 0 | ref reg a5
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 5 1 | ref reg a5
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 5 2 | ref reg a5
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 5 3 | ref reg a5
+arg s20a4 i32 s3a1 i32 u8 s20a4 s5a1 | 5 4 | ref reg a5
+arg s4a4 | 0 0 | reg a0
+arg i64 i64 | 0 0 | reg a0
+arg i64 i64 | 0 1 | reg a1
+arg i64 i64 | 1 0 | reg a2
+arg i64 i64 | 1 1 | reg a3
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 0 0 | reg a0
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 1 0 | reg a1
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 2 0 | ref reg a2
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 2 1 | ref reg a2
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 2 2 | ref reg a2
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 2 3 | ref reg a2
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 2 4 | ref reg a2
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 3 0 | reg a3
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 3 1 | reg a4
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 4 0 | ref reg a5
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 4 1 | ref reg a5
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 4 2 | ref reg a5
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 4 3 | ref reg a5
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 4 4 | ref reg a5
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 4 5 | ref reg a5
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 5 0 | reg a6
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 6 0 | reg a7
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 7 0 | stack 0
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 8 0 | stack 8
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 8 1 | stack 12
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 9 0 | stack 16
+arg s4a4 i32 s20a4 i64 s24a8 i32 u8 s4a4 s8a8 i64 | 9 1 | stack 20
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 1 0 | reg a2
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 2 0 | reg a3
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 3 0 | reg a4
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 3 1 | reg a5
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 4 0 | reg a6
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 5 0 | reg a7
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 6 0 | ref stack 0
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 6 1 | ref stack 0
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 6 2 | ref stack 0
+arg s6a2 u16 i32 i64 i32 u8 s16a8 | 6 3 | ref stack 0
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 0 0 | reg a0
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 2 0 | reg a3
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 3 0 | reg a4
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 4 0 | ref reg a5
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 4 1 | ref reg a5
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 4 2 | ref reg a5
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 5 0 | ref reg a6
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 5 1 | ref reg a6
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 5 2 | ref reg a6
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 5 3 | ref reg a6
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 7 0 | stack 0
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 7 1 | stack 4
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 9 0 | ref stack 12
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 9 1 | ref stack 12
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 9 2 | ref stack 12
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 9 3 | ref stack 12
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 9 4 | ref stack 12
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 9 5 | ref stack 12
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 10 0 | stack 16
+arg u8 s5a1 u16 s4a4 s12a4 s16a8 s3a1 s8a4 s3a1 s24a8 i64 | 10 1 | stack 20
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 0 0 | reg a0
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 2 0 | ref reg a3
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 2 1 | ref reg a3
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 2 2 | ref reg a3
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 3 0 | reg a4
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 3 1 | reg a5
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 4 0 | ref reg a6
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 4 1 | ref reg a6
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 4 2 | ref reg a6
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 5 0 | reg a7
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 5 1 | stack 0
+arg s4a4 s6a2 s12a4 s8a8 s12a4 i64 i8 | 6 0 | stack 4
+arg s20a4 | 0 0 | ref reg a0
+arg s20a4 | 0 1 | ref reg a0
+arg s20a4 | 0 2 | ref reg a0
+arg s20a4 | 0 3 | ref reg a0
+arg s20a4 | 0 4 | ref reg a0
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 0 0 | reg a0
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 0 1 | reg a1
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 1 0 | ref reg a2
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 1 1 | ref reg a2
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 1 2 | ref reg a2
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 2 0 | ref reg a3
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 2 1 | ref reg a3
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 2 2 | ref reg a3
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 3 0 | reg a4
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 3 1 | reg a5
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 4 0 | ref reg a6
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 4 1 | ref reg a6
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 4 2 | ref reg a6
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 4 3 | ref reg a6
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 4 4 | ref reg a6
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 5 0 | reg a7
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 6 0 | stack 0
+arg i64 s12a4 s12a4 i64 s20a4 s4a4 u16 i16 | 7 0 | stack 4
+arg s6a2 s8a4 s6a2 | 1 0 | reg a2
+arg s6a2 s8a4 s6a2 | 1 1 | reg a3
+arg s12a4 s8a8 | 0 0 | ref reg a0
+arg s12a4 s8a8 | 0 1 | ref reg a0
+arg s12a4 s8a8 | 0 2 | ref reg a0
+arg s12a4 s8a8 | 1 0 | reg a1
+arg s12a4 s8a8 | 1 1 | reg a2
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 0 0 | reg a0
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 1 0 | reg a1
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 2 0 | reg a2
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 3 0 | reg a3
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 5 0 | reg a6
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 5 1 | reg a7
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 6 0 | stack 0
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 7 0 | stack 4
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 8 0 | stack 8
+arg u8 u8 i32 i16 s5a1 s8a8 i16 u8 s8a8 | 8 1 | stack 12
+arg i32 i8 i16 u16 i32 i32 s20a4 | 0 0 | reg a0
+arg i32 i8 i16 u16 i32 i32 s20a4 | 1 0 | reg a1
+arg i32 i8 i16 u16 i32 i32 s20a4 | 2 0 | reg a2
+arg i32 i8 i16 u16 i32 i32 s20a4 | 3 0 | reg a3
+arg i32 i8 i16 u16 i32 i32 s20a4 | 4 0 | reg a4
+arg i32 i8 i16 u16 i32 i32 s20a4 | 5 0 | reg a5
+arg i32 i8 i16 u16 i32 i32 s20a4 | 6 0 | ref reg a6
+arg i32 i8 i16 u16 i32 i32 s20a4 | 6 1 | ref reg a6
+arg i32 i8 i16 u16 i32 i32 s20a4 | 6 2 | ref reg a6
+arg i32 i8 i16 u16 i32 i32 s20a4 | 6 3 | ref reg a6
+arg i32 i8 i16 u16 i32 i32 s20a4 | 6 4 | ref reg a6
+arg i64 i64 i16 s6a2 s1a1 | 0 0 | reg a0
+arg i64 i64 i16 s6a2 s1a1 | 0 1 | reg a1
+arg i64 i64 i16 s6a2 s1a1 | 1 0 | reg a2
+arg i64 i64 i16 s6a2 s1a1 | 1 1 | reg a3
+arg i64 i64 i16 s6a2 s1a1 | 2 0 | reg a4
+arg s5a1 s1a1 s12a4 | 2 0 | ref reg a3
+arg s5a1 s1a1 s12a4 | 2 1 | ref reg a3
+arg s5a1 s1a1 s12a4 | 2 2 | ref reg a3
+arg s1a1 s8a8 s20a4 | 1 0 | reg a1
+arg s1a1 s8a8 s20a4 | 1 1 | reg a2
+arg s1a1 s8a8 s20a4 | 2 0 | ref reg a3
+arg s1a1 s8a8 s20a4 | 2 1 | ref reg a3
+arg s1a1 s8a8 s20a4 | 2 2 | ref reg a3
+arg s1a1 s8a8 s20a4 | 2 3 | ref reg a3
+arg s1a1 s8a8 s20a4 | 2 4 | ref reg a3
+arg s24a8 s1a1 s8a8 i64 | 0 0 | ref reg a0
+arg s24a8 s1a1 s8a8 i64 | 0 1 | ref reg a0
+arg s24a8 s1a1 s8a8 i64 | 0 2 | ref reg a0
+arg s24a8 s1a1 s8a8 i64 | 0 3 | ref reg a0
+arg s24a8 s1a1 s8a8 i64 | 0 4 | ref reg a0
+arg s24a8 s1a1 s8a8 i64 | 0 5 | ref reg a0
+arg s24a8 s1a1 s8a8 i64 | 2 0 | reg a2
+arg s24a8 s1a1 s8a8 i64 | 2 1 | reg a3
+arg s24a8 s1a1 s8a8 i64 | 3 0 | reg a4
+arg s24a8 s1a1 s8a8 i64 | 3 1 | reg a5
+arg s6a2 u8 i32 i64 s4a4 i64 | 1 0 | reg a2
+arg s6a2 u8 i32 i64 s4a4 i64 | 2 0 | reg a3
+arg s6a2 u8 i32 i64 s4a4 i64 | 3 0 | reg a4
+arg s6a2 u8 i32 i64 s4a4 i64 | 3 1 | reg a5
+arg s6a2 u8 i32 i64 s4a4 i64 | 4 0 | reg a6
+arg s6a2 u8 i32 i64 s4a4 i64 | 5 0 | reg a7
+arg s6a2 u8 i32 i64 s4a4 i64 | 5 1 | stack 0
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 2 0 | reg a3
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 3 0 | reg a4
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 3 1 | reg a5
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 5 0 | reg a7
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 6 0 | stack 0
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 6 1 | stack 4
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 7 0 | stack 8
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 9 0 | ref stack 20
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 9 1 | ref stack 20
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 9 2 | ref stack 20
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 10 0 | ref stack 24
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 10 1 | ref stack 24
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 10 2 | ref stack 24
+arg s1a1 s5a1 s4a4 i64 s1a1 u16 s8a8 u8 s6a2 s12a4 s16a8 | 10 3 | ref stack 24
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 0 0 | ref reg a0
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 0 1 | ref reg a0
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 0 2 | ref reg a0
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 0 3 | ref reg a0
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 0 4 | ref reg a0
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 0 5 | ref reg a0
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 1 0 | reg a1
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 3 0 | ref reg a3
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 3 1 | ref reg a3
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 3 2 | ref reg a3
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 3 3 | ref reg a3
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 4 0 | reg a4
+arg s24a8 u16 s1a1 s16a8 s4a4 s6a2 s1a1 s4a4 s6a2 | 7 0 | stack 0
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 0 0 | reg a0
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 3 0 | reg a5
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 4 0 | ref reg a6
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 4 1 | ref reg a6
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 4 2 | ref reg a6
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 5 0 | reg a7
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 5 1 | stack 0
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 6 0 | stack 8
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 6 1 | stack 12
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 7 0 | stack 16
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 9 0 | stack 24
+arg i32 s6a2 s5a1 i16 s12a4 i64 i64 u8 s3a1 s8a8 | 9 1 | stack 28
+arg s3a1 s24a8 s5a1 i8 u8 | 1 0 | ref reg a1
+arg s3a1 s24a8 s5a1 i8 u8 | 1 1 | ref reg a1
+arg s3a1 s24a8 s5a1 i8 u8 | 1 2 | ref reg a1
+arg s3a1 s24a8 s5a1 i8 u8 | 1 3 | ref reg a1
+arg s3a1 s24a8 s5a1 i8 u8 | 1 4 | ref reg a1
+arg s3a1 s24a8 s5a1 i8 u8 | 1 5 | ref reg a1
+arg s3a1 s24a8 s5a1 i8 u8 | 3 0 | reg a4
+arg s3a1 s24a8 s5a1 i8 u8 | 4 0 | reg a5
+arg i32 s3a1 s8a4 s8a4 | 0 0 | reg a0
+arg i32 s3a1 s8a4 s8a4 | 2 0 | reg a2
+arg i32 s3a1 s8a4 s8a4 | 2 1 | reg a3
+arg i32 s3a1 s8a4 s8a4 | 3 0 | reg a4
+arg i32 s3a1 s8a4 s8a4 | 3 1 | reg a5
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 1 0 | reg a2
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 2 0 | reg a3
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 3 0 | ref reg a4
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 3 1 | ref reg a4
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 3 2 | ref reg a4
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 3 3 | ref reg a4
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 3 4 | ref reg a4
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 4 0 | reg a5
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 4 1 | reg a6
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 5 0 | reg a7
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 6 0 | stack 0
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 7 0 | stack 4
+arg s6a2 u8 i32 s20a4 i64 u8 i8 u8 i8 | 8 0 | stack 8
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 2 0 | reg a3
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 3 0 | reg a4
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 3 1 | reg a5
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 5 0 | ref stack 0
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 5 1 | ref stack 0
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 5 2 | ref stack 0
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 5 3 | ref stack 0
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 6 0 | stack 8
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 6 1 | stack 12
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 7 0 | stack 16
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 7 1 | stack 20
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 8 0 | ref stack 24
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 8 1 | ref stack 24
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 8 2 | ref stack 24
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 8 3 | ref stack 24
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 8 4 | ref stack 24
+arg s6a2 s3a1 u16 s8a8 s6a2 s16a8 i64 s8a4 s24a8 s3a1 | 8 5 | ref stack 24
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 0 0 | reg a0
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 1 0 | reg a1
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 3 0 | ref reg a4
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 3 1 | ref reg a4
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 3 2 | ref reg a4
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 3 3 | ref reg a4
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 3 4 | ref reg a4
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 4 0 | reg a5
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 4 1 | reg a6
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 5 0 | reg a7
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 6 0 | stack 0
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 7 0 | stack 8
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 7 1 | stack 12
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 8 0 | stack 16
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 9 0 | ref stack 20
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 9 1 | ref stack 20
+arg i32 i32 s6a2 s20a4 i64 i32 i8 i64 i32 s12a4 | 9 2 | ref stack 20
+arg i16 i32 | 0 0 | reg a0
+arg i16 i32 | 1 0 | reg a1
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 1 0 | reg a1
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 3 0 | reg a3
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 4 0 | reg a4
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 5 0 | ref reg a5
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 5 1 | ref reg a5
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 5 2 | ref reg a5
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 5 3 | ref reg a5
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 7 0 | ref stack 0
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 7 1 | ref stack 0
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 7 2 | ref stack 0
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 7 3 | ref stack 0
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 7 4 | ref stack 0
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 7 5 | ref stack 0
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 8 0 | ref stack 4
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 8 1 | ref stack 4
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 8 2 | ref stack 4
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 9 0 | stack 8
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 9 1 | stack 12
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 10 0 | ref stack 16
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 10 1 | ref stack 16
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 10 2 | ref stack 16
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 10 3 | ref stack 16
+arg s1a1 s4a4 s1a1 i8 u8 s16a8 s6a2 s24a8 s12a4 s8a8 s20a4 | 10 4 | ref stack 16
+arg i64 i8 u8 u8 | 0 0 | reg a0
+arg i64 i8 u8 u8 | 0 1 | reg a1
+arg i64 i8 u8 u8 | 1 0 | reg a2
+arg i64 i8 u8 u8 | 2 0 | reg a3
+arg i64 i8 u8 u8 | 3 0 | reg a4
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 0 0 | reg a0
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 1 0 | reg a1
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 2 0 | reg a2
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 2 1 | reg a3
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 3 0 | reg a4
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 3 1 | reg a5
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 4 0 | reg a6
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 4 1 | reg a7
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 5 0 | stack 0
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 6 0 | stack 4
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 7 0 | stack 8
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 8 0 | ref stack 12
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 8 1 | ref stack 12
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 8 2 | ref stack 12
+arg i8 s4a4 i64 i64 i64 u8 u16 i8 s16a8 | 8 3 | ref stack 12
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 0 0 | reg a0
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 1 0 | reg a1
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 2 0 | reg a2
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 2 1 | reg a3
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 3 0 | reg a4
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 4 0 | reg a5
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 4 1 | reg a6
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 5 0 | reg a7
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 5 1 | stack 0
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 6 0 | stack 4
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 6 1 | stack 8
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 7 0 | stack 16
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 7 1 | stack 20
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 8 0 | stack 24
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 8 1 | stack 28
+arg i32 i32 s8a4 i32 s8a8 s8a8 s8a4 i64 s8a8 s3a1 i16 | 10 0 | stack 36
+arg u8 s20a4 s16a8 i8 s4a4 | 0 0 | reg a0
+arg u8 s20a4 s16a8 i8 s4a4 | 1 0 | ref reg a1
+arg u8 s20a4 s16a8 i8 s4a4 | 1 1 | ref reg a1
+arg u8 s20a4 s16a8 i8 s4a4 | 1 2 | ref reg a1
+arg u8 s20a4 s16a8 i8 s4a4 | 1 3 | ref reg a1
+arg u8 s20a4 s16a8 i8 s4a4 | 1 4 | ref reg a1
+arg u8 s20a4 s16a8 i8 s4a4 | 2 0 | ref reg a2
+arg u8 s20a4 s16a8 i8 s4a4 | 2 1 | ref reg a2
+arg u8 s20a4 s16a8 i8 s4a4 | 2 2 | ref reg a2
+arg u8 s20a4 s16a8 i8 s4a4 | 2 3 | ref reg a2
+arg u8 s20a4 s16a8 i8 s4a4 | 3 0 | reg a3
+arg u8 s20a4 s16a8 i8 s4a4 | 4 0 | reg a4
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 0 0 | ref reg a0
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 0 1 | ref reg a0
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 0 2 | ref reg a0
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 1 0 | reg a1
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 2 0 | ref reg a2
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 2 1 | ref reg a2
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 2 2 | ref reg a2
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 3 0 | reg a3
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 3 1 | reg a4
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 4 0 | reg a5
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 4 1 | reg a6
+arg s12a4 i16 s12a4 i64 i64 u16 s1a1 | 5 0 | reg a7
+arg u8 u16 s5a1 s1a1 | 0 0 | reg a0
+arg u8 u16 s5a1 s1a1 | 1 0 | reg a1
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 0 0 | reg a0
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 2 0 | ref reg a2
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 2 1 | ref reg a2
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 2 2 | ref reg a2
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 2 3 | ref reg a2
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 3 0 | reg a3
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 3 1 | reg a4
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 4 0 | reg a5
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 4 1 | reg a6
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 7 0 | stack 4
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 8 0 | stack 8
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 9 0 | stack 16
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 9 1 | stack 20
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 10 0 | stack 24
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 11 0 | stack 32
+arg u8 s1a1 s16a8 s8a4 s8a8 s1a1 s3a1 i32 i16 s8a8 i8 i64 | 11 1 | stack 36
+arg i64 i32 i64 s5a1 i32 | 0 0 | reg a0
+arg i64 i32 i64 s5a1 i32 | 0 1 | reg a1
+arg i64 i32 i64 s5a1 i32 | 1 0 | reg a2
+arg i64 i32 i64 s5a1 i32 | 2 0 | reg a3
+arg i64 i32 i64 s5a1 i32 | 2 1 | reg a4
+arg i64 i32 i64 s5a1 i32 | 4 0 | reg a7
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 1 0 | reg a2
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 1 1 | reg a3
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 2 0 | reg a4
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 3 0 | ref reg a5
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 3 1 | ref reg a5
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 3 2 | ref reg a5
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 3 3 | ref reg a5
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 4 0 | ref reg a6
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 4 1 | ref reg a6
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 4 2 | ref reg a6
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 4 3 | ref reg a6
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 4 4 | ref reg a6
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 5 0 | ref reg a7
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 5 1 | ref reg a7
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 5 2 | ref reg a7
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 5 3 | ref reg a7
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 5 4 | ref reg a7
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 6 0 | stack 0
+arg s5a1 i64 s4a4 s16a8 s20a4 s20a4 s8a8 | 6 1 | stack 4
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 0 0 | reg a0
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 1 0 | reg a1
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 2 0 | reg a2
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 2 1 | reg a3
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 3 0 | reg a4
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 3 1 | reg a5
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 4 0 | ref reg a6
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 4 1 | ref reg a6
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 4 2 | ref reg a6
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 4 3 | ref reg a6
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 4 4 | ref reg a6
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 4 5 | ref reg a6
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 6 0 | stack 0
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 7 0 | stack 4
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 8 0 | ref stack 8
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 8 1 | ref stack 8
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 8 2 | ref stack 8
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 8 3 | ref stack 8
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 8 4 | ref stack 8
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 8 5 | ref stack 8
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 9 0 | stack 12
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 10 0 | ref stack 16
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 10 1 | ref stack 16
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 10 2 | ref stack 16
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 10 3 | ref stack 16
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 10 4 | ref stack 16
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 10 5 | ref stack 16
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 11 0 | stack 24
+arg i8 i8 s8a4 i64 s24a8 s3a1 i32 s4a4 s24a8 i16 s24a8 i64 | 11 1 | stack 28
+arg u8 i8 u16 | 0 0 | reg a0
+arg u8 i8 u16 | 1 0 | reg a1
+arg u8 i8 u16 | 2 0 | reg a2
+arg i64 s6a2 | 0 0 | reg a0
+arg i64 s6a2 | 0 1 | reg a1
+arg i8 i8 u8 | 0 0 | reg a0
+arg i8 i8 u8 | 1 0 | reg a1
+arg i8 i8 u8 | 2 0 | reg a2
+arg u8 i16 u8 | 0 0 | reg a0
+arg u8 i16 u8 | 1 0 | reg a1
+arg u8 i16 u8 | 2 0 | reg a2
+arg s24a8 s6a2 | 0 0 | ref reg a0
+arg s24a8 s6a2 | 0 1 | ref reg a0
+arg s24a8 s6a2 | 0 2 | ref reg a0
+arg s24a8 s6a2 | 0 3 | ref reg a0
+arg s24a8 s6a2 | 0 4 | ref reg a0
+arg s24a8 s6a2 | 0 5 | ref reg a0
+arg s16a8 i16 s4a4 u16 | 0 0 | ref reg a0
+arg s16a8 i16 s4a4 u16 | 0 1 | ref reg a0
+arg s16a8 i16 s4a4 u16 | 0 2 | ref reg a0
+arg s16a8 i16 s4a4 u16 | 0 3 | ref reg a0
+arg s16a8 i16 s4a4 u16 | 1 0 | reg a1
+arg s16a8 i16 s4a4 u16 | 2 0 | reg a2
+arg s16a8 i16 s4a4 u16 | 3 0 | reg a3
+arg i32 i32 u16 u8 | 0 0 | reg a0
+arg i32 i32 u16 u8 | 1 0 | reg a1
+arg i32 i32 u16 u8 | 2 0 | reg a2
+arg i32 i32 u16 u8 | 3 0 | reg a3
+arg i16 | 0 0 | reg a0
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 1 0 | ref reg a1
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 1 1 | ref reg a1
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 1 2 | ref reg a1
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 1 3 | ref reg a1
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 1 4 | ref reg a1
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 2 0 | reg a2
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 3 0 | reg a3
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 4 0 | reg a4
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 5 0 | reg a5
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 9 0 | stack 12
+arg s3a1 s20a4 u16 i32 u16 i32 s3a1 s5a1 s5a1 s8a4 s1a1 | 9 1 | stack 16
+arg s3a1 u8 s6a2 s5a1 s8a8 | 1 0 | reg a1
+arg s3a1 u8 s6a2 s5a1 s8a8 | 4 0 | reg a6
+arg s3a1 u8 s6a2 s5a1 s8a8 | 4 1 | reg a7
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 1 0 | reg a1
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 2 0 | reg a2
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 2 1 | reg a3
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 3 0 | reg a4
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 4 0 | reg a5
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 4 1 | reg a6
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 5 0 | reg a7
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 5 1 | stack 0
+arg s3a1 i8 s8a4 i8 s8a4 s8a8 u16 s6a2 | 6 0 | stack 4
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 0 0 | reg a0
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 1 0 | ref reg a1
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 1 1 | ref reg a1
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 1 2 | ref reg a1
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 1 3 | ref reg a1
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 2 0 | ref reg a2
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 2 1 | ref reg a2
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 2 2 | ref reg a2
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 2 3 | ref reg a2
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 2 4 | ref reg a2
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 2 5 | ref reg a2
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 3 0 | reg a3
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 4 0 | reg a4
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 5 0 | ref reg a5
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 5 1 | ref reg a5
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 5 2 | ref reg a5
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 5 3 | ref reg a5
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 5 4 | ref reg a5
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 5 5 | ref reg a5
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 7 0 | reg a7
+arg u8 s16a8 s24a8 i32 i16 s24a8 s3a1 i64 | 7 1 | stack 0
+arg i8 s8a8 i32 s3a1 u8 i8 s6a2 | 0 0 | reg a0
+arg i8 s8a8 i32 s3a1 u8 i8 s6a2 | 1 0 | reg a1
+arg i8 s8a8 i32 s3a1 u8 i8 s6a2 | 1 1 | reg a2
+arg i8 s8a8 i32 s3a1 u8 i8 s6a2 | 2 0 | reg a3
+arg i8 s8a8 i32 s3a1 u8 i8 s6a2 | 4 0 | reg a5
+arg i8 s8a8 i32 s3a1 u8 i8 s6a2 | 5 0 | reg a6
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 0 0 | reg a0
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 1 0 | ref reg a1
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 1 1 | ref reg a1
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 1 2 | ref reg a1
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 1 3 | ref reg a1
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 1 4 | ref reg a1
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 2 0 | reg a2
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 2 1 | reg a3
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 3 0 | ref reg a4
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 3 1 | ref reg a4
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 3 2 | ref reg a4
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 3 3 | ref reg a4
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 3 4 | ref reg a4
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 4 0 | ref reg a5
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 4 1 | ref reg a5
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 4 2 | ref reg a5
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 4 3 | ref reg a5
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 4 4 | ref reg a5
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 4 5 | ref reg a5
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 6 0 | stack 0
+arg u16 s20a4 i64 s20a4 s24a8 s6a2 s8a8 s1a1 | 6 1 | stack 4
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 0 0 | reg a0
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 0 1 | reg a1
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 2 0 | reg a3
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 3 0 | reg a4
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 3 1 | reg a5
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 4 0 | ref reg a6
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 4 1 | ref reg a6
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 4 2 | ref reg a6
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 4 3 | ref reg a6
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 4 4 | ref reg a6
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 5 0 | reg a7
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 5 1 | stack 0
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 6 0 | stack 4
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 7 0 | stack 8
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 8 0 | ref stack 12
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 8 1 | ref stack 12
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 8 2 | ref stack 12
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 8 3 | ref stack 12
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 8 4 | ref stack 12
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 9 0 | ref stack 16
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 9 1 | ref stack 16
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 9 2 | ref stack 16
+arg i64 s3a1 i32 i64 s20a4 i64 u16 i16 s20a4 s16a8 | 9 3 | ref stack 16
+arg s4a4 s4a4 | 0 0 | reg a0
+arg s4a4 s4a4 | 1 0 | reg a1
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 0 0 | reg a0
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 1 0 | reg a1
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 1 1 | reg a2
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 2 0 | reg a3
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 4 0 | reg a6
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 7 0 | stack 4
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 7 1 | stack 8
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 8 0 | ref stack 12
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 8 1 | ref stack 12
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 8 2 | ref stack 12
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 8 3 | ref stack 12
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 9 0 | stack 16
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 9 1 | stack 20
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 10 0 | stack 24
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 10 1 | stack 28
+arg i16 s8a4 i8 s6a2 i32 s3a1 s1a1 s8a4 s16a8 s8a8 i64 s4a4 | 11 0 | stack 32
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 0 0 | reg a0
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 0 1 | reg a1
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 1 0 | ref reg a2
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 1 1 | ref reg a2
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 1 2 | ref reg a2
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 2 0 | reg a3
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 3 0 | ref reg a4
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 3 1 | ref reg a4
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 3 2 | ref reg a4
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 3 3 | ref reg a4
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 4 0 | reg a5
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 6 0 | ref stack 0
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 6 1 | ref stack 0
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 6 2 | ref stack 0
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 6 3 | ref stack 0
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 6 4 | ref stack 0
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 6 5 | ref stack 0
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 8 0 | stack 16
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 8 1 | stack 20
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 9 0 | stack 24
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 10 0 | ref stack 28
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 10 1 | ref stack 28
+arg i64 s12a4 i32 s16a8 u8 s6a2 s24a8 s5a1 s8a8 i32 s12a4 | 10 2 | ref stack 28
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 0 0 | ref reg a0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 0 1 | ref reg a0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 0 2 | ref reg a0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 0 3 | ref reg a0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 2 0 | reg a3
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 2 1 | reg a4
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 3 0 | ref reg a5
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 3 1 | ref reg a5
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 3 2 | ref reg a5
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 4 0 | ref reg a6
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 4 1 | ref reg a6
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 4 2 | ref reg a6
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 6 0 | ref stack 0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 6 1 | ref stack 0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 6 2 | ref stack 0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 6 3 | ref stack 0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 6 4 | ref stack 0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 6 5 | ref stack 0
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 7 0 | stack 8
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 7 1 | stack 12
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 8 0 | stack 16
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 10 0 | ref stack 28
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 10 1 | ref stack 28
+arg s16a8 s5a1 i64 s12a4 s12a4 s1a1 s24a8 i64 i32 s5a1 s12a4 | 10 2 | ref stack 28
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 0 0 | reg a0
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 0 1 | reg a1
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 1 0 | reg a2
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 1 1 | reg a3
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 2 0 | reg a4
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 5 0 | reg a7
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 6 0 | stack 0
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 7 0 | stack 8
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 7 1 | stack 12
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 9 0 | stack 24
+arg i64 s8a8 i32 s1a1 s3a1 i32 i32 i64 s5a1 s8a8 s6a2 | 9 1 | stack 28
+arg i64 s5a1 i32 | 0 0 | reg a0
+arg i64 s5a1 i32 | 0 1 | reg a1
+arg i64 s5a1 i32 | 2 0 | reg a4
+arg u16 i64 u16 i32 s4a4 | 0 0 | reg a0
+arg u16 i64 u16 i32 s4a4 | 1 0 | reg a1
+arg u16 i64 u16 i32 s4a4 | 1 1 | reg a2
+arg u16 i64 u16 i32 s4a4 | 2 0 | reg a3
+arg u16 i64 u16 i32 s4a4 | 3 0 | reg a4
+arg u16 i64 u16 i32 s4a4 | 4 0 | reg a5
+arg i32 s3a1 s3a1 | 0 0 | reg a0
+arg s1a1 i32 u16 u16 s1a1 i32 s4a4 | 1 0 | reg a1
+arg s1a1 i32 u16 u16 s1a1 i32 s4a4 | 2 0 | reg a2
+arg s1a1 i32 u16 u16 s1a1 i32 s4a4 | 3 0 | reg a3
+arg s1a1 i32 u16 u16 s1a1 i32 s4a4 | 5 0 | reg a5
+arg s1a1 i32 u16 u16 s1a1 i32 s4a4 | 6 0 | reg a6
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 0 0 | reg a0
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 1 0 | reg a1
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 2 0 | reg a2
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 3 0 | reg a3
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 3 1 | reg a4
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 4 0 | reg a5
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 4 1 | reg a6
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 5 0 | reg a7
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 5 1 | stack 0
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 7 0 | ref stack 8
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 7 1 | ref stack 8
+arg u8 i8 s4a4 s8a4 i64 s8a8 s3a1 s12a4 | 7 2 | ref stack 8
+arg i32 | 0 0 | reg a0
+arg s4a4 i8 i64 s8a4 s24a8 | 0 0 | reg a0
+arg s4a4 i8 i64 s8a4 s24a8 | 1 0 | reg a1
+arg s4a4 i8 i64 s8a4 s24a8 | 2 0 | reg a2
+arg s4a4 i8 i64 s8a4 s24a8 | 2 1 | reg a3
+arg s4a4 i8 i64 s8a4 s24a8 | 3 0 | reg a4
+arg s4a4 i8 i64 s8a4 s24a8 | 3 1 | reg a5
+arg s4a4 i8 i64 s8a4 s24a8 | 4 0 | ref reg a6
+arg s4a4 i8 i64 s8a4 s24a8 | 4 1 | ref reg a6
+arg s4a4 i8 i64 s8a4 s24a8 | 4 2 | ref reg a6
+arg s4a4 i8 i64 s8a4 s24a8 | 4 3 | ref reg a6
+arg s4a4 i8 i64 s8a4 s24a8 | 4 4 | ref reg a6
+arg s4a4 i8 i64 s8a4 s24a8 | 4 5 | ref reg a6
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 0 0 | reg a0
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 0 1 | reg a1
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 1 0 | reg a2
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 1 1 | reg a3
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 2 0 | ref reg a4
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 2 1 | ref reg a4
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 2 2 | ref reg a4
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 2 3 | ref reg a4
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 2 4 | ref reg a4
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 2 5 | ref reg a4
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 3 0 | reg a5
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 3 1 | reg a6
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 4 0 | reg a7
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 4 1 | stack 0
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 5 0 | stack 4
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 6 0 | ref stack 8
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 6 1 | ref stack 8
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 6 2 | ref stack 8
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 7 0 | stack 12
+arg s8a4 i64 s24a8 i64 i64 u16 s12a4 s8a4 s5a1 s1a1 | 7 1 | stack 16
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 0 0 | reg a0
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 1 0 | reg a1
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 1 1 | reg a2
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 2 0 | reg a3
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 2 1 | reg a4
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 3 0 | reg a5
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 4 0 | reg a6
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 4 1 | reg a7
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 6 0 | stack 4
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 6 1 | stack 8
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 7 0 | ref stack 12
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 7 1 | ref stack 12
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 7 2 | ref stack 12
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 7 3 | ref stack 12
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 7 4 | ref stack 12
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 8 0 | ref stack 16
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 8 1 | ref stack 16
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 8 2 | ref stack 16
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 9 0 | stack 20
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 10 0 | stack 24
+arg u16 s8a4 i64 s4a4 i64 s1a1 s8a4 s20a4 s12a4 i8 s8a4 | 10 1 | stack 28
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 0 0 | reg a0
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 0 1 | reg a1
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 2 0 | reg a4
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 3 0 | reg a5
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 4 0 | ref reg a6
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 4 1 | ref reg a6
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 4 2 | ref reg a6
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 4 3 | ref reg a6
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 4 4 | ref reg a6
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 5 0 | reg a7
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 6 0 | stack 0
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 8 0 | ref stack 8
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 8 1 | ref stack 8
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 8 2 | ref stack 8
+arg i64 s5a1 i8 s4a4 s20a4 u16 u8 s1a1 s16a8 | 8 3 | ref stack 8
+arg i64 i32 s8a8 s6a2 | 0 0 | reg a0
+arg i64 i32 s8a8 s6a2 | 0 1 | reg a1
+arg i64 i32 s8a8 s6a2 | 1 0 | reg a2
+arg i64 i32 s8a8 s6a2 | 2 0 | reg a3
+arg i64 i32 s8a8 s6a2 | 2 1 | reg a4
+arg s24a8 s12a4 | 0 0 | ref reg a0
+arg s24a8 s12a4 | 0 1 | ref reg a0
+arg s24a8 s12a4 | 0 2 | ref reg a0
+arg s24a8 s12a4 | 0 3 | ref reg a0
+arg s24a8 s12a4 | 0 4 | ref reg a0
+arg s24a8 s12a4 | 0 5 | ref reg a0
+arg s24a8 s12a4 | 1 0 | ref reg a1
+arg s24a8 s12a4 | 1 1 | ref reg a1
+arg s24a8 s12a4 | 1 2 | ref reg a1
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 0 0 | reg a0
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 1 0 | ref reg a1
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 1 1 | ref reg a1
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 1 2 | ref reg a1
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 1 3 | ref reg a1
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 1 4 | ref reg a1
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 2 0 | reg a2
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 2 1 | reg a3
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 3 0 | reg a4
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 5 0 | reg a7
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 5 1 | stack 0
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 7 0 | stack 12
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 7 1 | stack 16
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 8 0 | ref stack 20
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 8 1 | ref stack 20
+arg i32 s20a4 s8a8 i8 s6a2 s8a8 s5a1 s8a4 s12a4 | 8 2 | ref stack 20
+arg i64 s4a4 s8a8 u16 | 0 0 | reg a0
+arg i64 s4a4 s8a8 u16 | 0 1 | reg a1
+arg i64 s4a4 s8a8 u16 | 1 0 | reg a2
+arg i64 s4a4 s8a8 u16 | 2 0 | reg a3
+arg i64 s4a4 s8a8 u16 | 2 1 | reg a4
+arg i64 s4a4 s8a8 u16 | 3 0 | reg a5
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 1 0 | reg a2
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 4 0 | reg a5
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 5 0 | reg a6
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 6 0 | reg a7
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 7 0 | stack 0
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 8 0 | stack 4
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 9 0 | stack 8
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 9 1 | stack 12
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 10 0 | stack 16
+arg s6a2 u8 s1a1 s1a1 s4a4 s4a4 u8 i8 i16 s8a4 s8a4 s6a2 | 10 1 | stack 20
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 1 0 | reg a1
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 2 0 | reg a2
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 2 1 | reg a3
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 4 0 | reg a5
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 5 0 | reg a6
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 5 1 | reg a7
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 6 0 | stack 0
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 6 1 | stack 4
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 7 0 | stack 8
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 8 0 | ref stack 12
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 8 1 | ref stack 12
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 8 2 | ref stack 12
+arg s1a1 u16 i64 s3a1 s4a4 s8a8 i64 s4a4 s12a4 i32 | 9 0 | stack 16
+arg i32 i16 i32 | 0 0 | reg a0
+arg i32 i16 i32 | 1 0 | reg a1
+arg i32 i16 i32 | 2 0 | reg a2
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 0 0 | ref reg a0
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 0 1 | ref reg a0
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 0 2 | ref reg a0
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 0 3 | ref reg a0
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 1 0 | reg a1
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 1 1 | reg a2
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 2 0 | reg a3
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 4 0 | reg a6
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 4 1 | reg a7
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 5 0 | ref stack 0
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 5 1 | ref stack 0
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 5 2 | ref stack 0
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 7 0 | ref stack 8
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 7 1 | ref stack 8
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 7 2 | ref stack 8
+arg s16a8 i64 i32 s6a2 s8a4 s12a4 s3a1 s16a8 | 7 3 | ref stack 8
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 0 0 | reg a0
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 1 0 | ref reg a1
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 1 1 | ref reg a1
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 1 2 | ref reg a1
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 1 3 | ref reg a1
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 1 4 | ref reg a1
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 3 0 | reg a4
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 3 1 | reg a5
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 5 0 | reg a7
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 7 0 | stack 4
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 7 1 | stack 8
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 8 0 | stack 16
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 8 1 | stack 20
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 9 0 | ref stack 24
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 9 1 | ref stack 24
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 9 2 | ref stack 24
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 9 3 | ref stack 24
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 9 4 | ref stack 24
+arg i32 s20a4 s6a2 i64 s1a1 s4a4 s1a1 s8a4 i64 s20a4 i8 | 10 0 | stack 28
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 2 0 | reg a3
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 2 1 | reg a4
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 5 0 | ref stack 0
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 5 1 | ref stack 0
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 5 2 | ref stack 0
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 5 3 | ref stack 0
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 5 4 | ref stack 0
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 6 0 | ref stack 4
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 6 1 | ref stack 4
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 6 2 | ref stack 4
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 6 3 | ref stack 4
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 6 4 | ref stack 4
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 7 0 | stack 8
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 7 1 | stack 12
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 8 0 | stack 16
+arg s1a1 s6a2 i64 s3a1 s5a1 s20a4 s20a4 s8a4 i16 s6a2 i32 s3a1 | 10 0 | stack 28
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 0 0 | reg a0
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 1 0 | reg a1
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 2 0 | ref reg a2
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 2 1 | ref reg a2
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 2 2 | ref reg a2
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 2 3 | ref reg a2
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 2 4 | ref reg a2
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 2 5 | ref reg a2
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 4 0 | reg a5
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 5 0 | reg a6
+arg u8 i16 s24a8 s5a1 i32 s8a8 s6a2 | 5 1 | reg a7
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 0 0 | ref reg a0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 0 1 | ref reg a0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 0 2 | ref reg a0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 0 3 | ref reg a0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 0 4 | ref reg a0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 0 5 | ref reg a0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 1 0 | reg a1
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 2 0 | reg a2
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 3 0 | reg a3
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 4 0 | reg a4
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 7 0 | reg a7
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 8 0 | ref stack 0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 8 1 | ref stack 0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 8 2 | ref stack 0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 8 3 | ref stack 0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 8 4 | ref stack 0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 8 5 | ref stack 0
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 9 0 | stack 4
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 10 0 | stack 8
+arg s24a8 i8 i8 i32 i16 s3a1 s1a1 u16 s24a8 i32 i64 | 10 1 | stack 12
+arg s12a4 s6a2 i32 | 0 0 | ref reg a0
+arg s12a4 s6a2 i32 | 0 1 | ref reg a0
+arg s12a4 s6a2 i32 | 0 2 | ref reg a0
+arg s12a4 s6a2 i32 | 2 0 | reg a3
+arg s4a4 s16a8 i64 i16 | 0 0 | reg a0
+arg s4a4 s16a8 i64 i16 | 1 0 | ref reg a1
+arg s4a4 s16a8 i64 i16 | 1 1 | ref reg a1
+arg s4a4 s16a8 i64 i16 | 1 2 | ref reg a1
+arg s4a4 s16a8 i64 i16 | 1 3 | ref reg a1
+arg s4a4 s16a8 i64 i16 | 2 0 | reg a2
+arg s4a4 s16a8 i64 i16 | 2 1 | reg a3
+arg s4a4 s16a8 i64 i16 | 3 0 | reg a4
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 0 0 | ref reg a0
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 0 1 | ref reg a0
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 0 2 | ref reg a0
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 0 3 | ref reg a0
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 2 0 | reg a2
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 3 0 | ref reg a3
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 3 1 | ref reg a3
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 3 2 | ref reg a3
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 3 3 | ref reg a3
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 3 4 | ref reg a3
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 4 0 | reg a4
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 5 0 | reg a5
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 5 1 | reg a6
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 6 0 | reg a7
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 7 0 | ref stack 0
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 7 1 | ref stack 0
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 7 2 | ref stack 0
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 8 0 | stack 4
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 9 0 | ref stack 8
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 9 1 | ref stack 8
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 9 2 | ref stack 8
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 9 3 | ref stack 8
+arg s16a8 s3a1 i32 s20a4 i32 s8a8 i16 s12a4 u16 s16a8 u16 | 10 0 | stack 12
+arg s8a4 i64 i32 s20a4 s20a4 | 0 0 | reg a0
+arg s8a4 i64 i32 s20a4 s20a4 | 0 1 | reg a1
+arg s8a4 i64 i32 s20a4 s20a4 | 1 0 | reg a2
+arg s8a4 i64 i32 s20a4 s20a4 | 1 1 | reg a3
+arg s8a4 i64 i32 s20a4 s20a4 | 2 0 | reg a4
+arg s8a4 i64 i32 s20a4 s20a4 | 3 0 | ref reg a5
+arg s8a4 i64 i32 s20a4 s20a4 | 3 1 | ref reg a5
+arg s8a4 i64 i32 s20a4 s20a4 | 3 2 | ref reg a5
+arg s8a4 i64 i32 s20a4 s20a4 | 3 3 | ref reg a5
+arg s8a4 i64 i32 s20a4 s20a4 | 3 4 | ref reg a5
+arg s8a4 i64 i32 s20a4 s20a4 | 4 0 | ref reg a6
+arg s8a4 i64 i32 s20a4 s20a4 | 4 1 | ref reg a6
+arg s8a4 i64 i32 s20a4 s20a4 | 4 2 | ref reg a6
+arg s8a4 i64 i32 s20a4 s20a4 | 4 3 | ref reg a6
+arg s8a4 i64 i32 s20a4 s20a4 | 4 4 | ref reg a6
+call i32 i32 i64 i64 i32 i64 i32 i64 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 28
+call i32 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7
+call i32 i64 i64 i64 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8
+call i32 i64 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5
+call i32 i32 i64 i32 i64 i64 i32 i32 i32 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 24, stack 28, stack 32
+call i32 i32 i64 i64 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12
+call i32 i64 i64 i64 i32 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28
+call i32 i64 i64 i64 i64 i32 i64 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 32, stack 36
+call i32 i64 i64 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i64 i32 i64 i64 i32 i32 i32 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28
+call i32 i32 i64 i32 i32 i32 i32 i64 i32 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i64 | reg a0, reg a1, reg a2, reg a3
+call i32 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7
+call i32 i64 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i64 i32 i32 i64 i64 i64 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28
+call i32 i32 i64 i64 i32 i32 i64 i32 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 24, stack 28
+call i32 i32 | reg a0, reg a1
+call i32 i32 i32 | reg a0, reg a1, reg a2
+call i32 i32 i64 | reg a0, reg a1, reg a2, reg a3
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i64 i32 i32 i64 i32 i32 i64 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28
+call i32 i32 i32 i32 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5
+call i32 i32 i64 i64 i64 i32 i64 i32 i64 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 24, stack 28, stack 32, stack 36, stack 40, stack 44
+call i32 i32 i32 i32 i64 i32 i64 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20
+call i32 i64 i64 i64 i64 i32 i64 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 28
+call i32 i64 i64 i32 i64 i64 i64 i32 i64 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 32, stack 36, stack 40, stack 44, stack 48
+call i32 i64 i64 i64 i32 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12
+call i32 i32 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5
+call i32 i32 i64 i64 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4
+call i32 i32 i64 i64 i32 i64 i32 i64 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 28, stack 32, stack 40, stack 44
+call i32 i32 i64 | reg a0, reg a1, reg a2, reg a3
+call i32 i64 i64 i64 i32 i32 i32 i32 i32 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28
+call i32 i64 i64 i32 i32 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12
+call i32 i32 i64 i64 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4
+call i32 i32 i64 i64 i32 i32 i32 i32 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 24, stack 28
+call i32 i64 i32 i64 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 8, stack 12
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i64 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5
+call i32 i32 | reg a0, reg a1
+call i32 i64 i64 i64 i32 i64 i32 i32 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28, stack 32, stack 36
+call i32 i32 i32 i64 i32 i64 i32 i64 i32 i32 i32 | reg a0, reg a1, reg a2, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 28, stack 32
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i32 i32 i64 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0
+call i32 i32 i64 | reg a0, reg a1, reg a2, reg a3
+call i32 i32 | reg a0, reg a1
+call i32 i64 i32 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12
+call i32 i64 i32 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12
+call i32 i64 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i32 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4
+call i32 i64 i32 i64 i32 i64 i32 i32 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28, stack 32, stack 36, stack 40, stack 44
+call i32 i64 i32 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0
+call i32 i32 i32 i32 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4
+call i32 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7
+call i32 i32 i32 i64 i64 | reg a0, reg a1, reg a2, reg a4, reg a5, reg a6, reg a7
+call i32 i32 i64 i64 i32 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 12
+call i32 i32 i32 i32 i32 i64 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4, stack 8, stack 16, stack 20
+call i32 i64 i64 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0
+call i32 i32 i64 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7
+call i32 i32 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i64 i32 i64 i32 i64 i32 i64 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 24, stack 28, stack 32, stack 36, stack 40
+call i32 i32 i64 i32 i32 i32 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0
+call i32 i32 i32 i64 i64 | reg a0, reg a1, reg a2, reg a4, reg a5, reg a6, reg a7
+call i32 i32 i32 i32 | reg a0, reg a1, reg a2, reg a3
+call i32 i64 i32 i32 i32 i64 i32 i64 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 28, stack 32, stack 36, stack 40, stack 44
+call i32 i32 i64 | reg a0, reg a1, reg a2, reg a3
+call i32 i32 i64 i32 i32 i64 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12
+call i32 i32 i64 i64 i32 i32 i64 i32 i64 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 28, stack 32
+call i32 i32 i64 i64 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7
+call i32 i32 | reg a0, reg a1
+call i32 i32 i32 | reg a0, reg a1, reg a2
+call i32 i32 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5
+call i32 i32 i32 i32 i32 i64 i32 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 24, stack 28
+call i32 i64 i32 | reg a0, reg a2, reg a3, reg a4
+call i32 i32 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4
+call i32 i64 i64 i32 i32 i32 i64 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 20
+call i32 i32 i64 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i64 i32 i64 i64 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16
+call i32 i64 i64 i64 i32 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16
+call i32 i32 i64 i32 i64 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4
+call i32 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5
+call i32 i32 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5
+call i32 i64 i32 i32 i32 i64 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 12, stack 16
+call i32 i32 i64 i32 i32 i64 i32 i32 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 24, stack 28
+call i32 i32 i32 i32 i64 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4
+call i32 i32 i64 i32 i32 i64 i64 i64 i64 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28
+call i32 i64 i64 i32 i64 i32 i64 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24, stack 28, stack 32, stack 36, stack 40, stack 44
+call i32 i64 i32 i32 i64 i32 i32 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5
+call i32 i64 i64 i32 i64 i32 i32 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20
+call i32 i64 i64 i32 i64 i64 i64 i32 i32 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28, stack 32, stack 40, stack 44
+call i32 i64 i32 i32 i64 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12
+call i32 i32 i64 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7
+call i32 i32 i64 i64 i32 i64 i64 i32 i64 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 12, stack 16, stack 24, stack 28, stack 32, stack 36
+call i32 i64 i64 i64 i64 i64 i64 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28, stack 32
+call i32 i64 i64 i64 i32 i64 i32 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 24, stack 28, stack 32, stack 36
+call i32 i32 i32 i64 i64 i32 i64 i32 i64 i32 i32 | reg a0, reg a1, reg a2, reg a4, reg a5, reg a6, reg a7, stack 0, stack 8, stack 12, stack 16, stack 24, stack 28, stack 32, stack 36
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i64 i64 i64 i64 i64 i64 i64 i64 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28, stack 32, stack 36, stack 40, stack 48, stack 52
+call i32 i32 i32 i32 i32 i64 i64 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16
+call i32 i64 i64 i64 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4
+call i32 i64 i32 i32 i64 i64 i64 i32 i64 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 24, stack 28, stack 32, stack 36
+call i32 i64 i64 i32 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8
+call i32 i32 i64 i32 i32 i32 i64 i32 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, stack 0, stack 4, stack 8, stack 16, stack 20, stack 24
+call i32 i64 | reg a0, reg a2, reg a3
+call i32 i32 i64 i64 i32 i32 i32 i32 i32 i64 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 16, stack 20
+call i32 i64 i32 i32 i64 i32 i32 i32 i32 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16
+call i32 i32 i32 | reg a0, reg a1, reg a2
+call i32 i64 i64 i64 i32 i32 i64 i32 i32 i64 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24, stack 28
+call i32 i32 i32 i64 i32 i32 | reg a0, reg a1, reg a2, reg a4, reg a5, reg a6, reg a7
+call i32 i32 i64 i64 i32 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0
+call i32 i32 i64 i32 i32 i32 i32 i32 | reg a0, reg a1, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0
+call i32 i32 i64 i32 | reg a0, reg a1, reg a2, reg a3, reg a4
+call i32 i64 i64 i64 i64 i32 i32 i64 i32 | reg a0, reg a2, reg a3, reg a4, reg a5, reg a6, reg a7, stack 0, stack 4, stack 8, stack 12, stack 16, stack 20, stack 24
+number R_RISCV_32 | 1
+number R_RISCV_BRANCH | 16
+number R_RISCV_CALL_PLT | 19
+number R_RISCV_HI20 | 26
+number R_RISCV_JAL | 17
+number R_RISCV_LO12_I | 27
+number R_RISCV_LO12_S | 28
+number R_RISCV_PCREL_HI20 | 23
+number R_RISCV_PCREL_LO12_I | 24
+number R_RISCV_PCREL_LO12_S | 25
+fact addend_in_record | 1
+reloc R_RISCV_BRANCH -4000 | 63806200 63806286
+reloc R_RISCV_JAL -4004 | ef000000 eff0cf85
+reloc R_RISCV_CALL_PLT -4008 | 97000000e7800000 97f0ffffe7808005
+reloc R_RISCV_HI20 67104864 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67104864 | 93820200 93820206
+reloc R_RISCV_LO12_S 67104864 | 23a06200 23a06206
+reloc R_RISCV_PCREL_HI20 -4028 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -4028 | 93820200 93824204
+reloc R_RISCV_PCREL_LO12_S -4028 | 23a06200 23a26204
+reloc R_RISCV_32 67104864 | 00000000 60f0ff03
+reloc R_RISCV_BRANCH -2048 | 63806200 e3806280
+reloc R_RISCV_JAL -2052 | ef000000 eff0cfff
+reloc R_RISCV_CALL_PLT -2056 | 97000000e7800000 97f0ffffe780807f
+reloc R_RISCV_HI20 67106816 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67106816 | 93820200 93820280
+reloc R_RISCV_LO12_S 67106816 | 23a06200 23a06280
+reloc R_RISCV_PCREL_HI20 -2076 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -2076 | 93820200 9382427e
+reloc R_RISCV_PCREL_LO12_S -2076 | 23a06200 23a2627e
+reloc R_RISCV_32 67106816 | 00000000 00f8ff03
+reloc R_RISCV_BRANCH 2048 | 63806200 e3806200
+reloc R_RISCV_JAL 2044 | ef000000 ef00c07f
+reloc R_RISCV_CALL_PLT 2040 | 97000000e7800000 97000000e780807f
+reloc R_RISCV_HI20 67110912 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67110912 | 93820200 93820280
+reloc R_RISCV_LO12_S 67110912 | 23a06200 23a06280
+reloc R_RISCV_PCREL_HI20 2020 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I 2020 | 93820200 9382427e
+reloc R_RISCV_PCREL_LO12_S 2020 | 23a06200 23a2627e
+reloc R_RISCV_32 67110912 | 00000000 00080004
+reloc R_RISCV_BRANCH 2044 | 63806200 638e627e
+reloc R_RISCV_JAL 2040 | ef000000 ef00807f
+reloc R_RISCV_CALL_PLT 2036 | 97000000e7800000 97000000e780407f
+reloc R_RISCV_HI20 67110908 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67110908 | 93820200 9382c27f
+reloc R_RISCV_LO12_S 67110908 | 23a06200 23ae627e
+reloc R_RISCV_PCREL_HI20 2016 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I 2016 | 93820200 9382027e
+reloc R_RISCV_PCREL_LO12_S 2016 | 23a06200 23a0627e
+reloc R_RISCV_32 67110908 | 00000000 fc070004
+reloc R_RISCV_BRANCH 4000 | 63806200 e380627a
+reloc R_RISCV_JAL 3996 | ef000000 ef00d079
+reloc R_RISCV_CALL_PLT 3992 | 97000000e7800000 97100000e78080f9
+reloc R_RISCV_HI20 67112864 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67112864 | 93820200 938202fa
+reloc R_RISCV_LO12_S 67112864 | 23a06200 23a062fa
+reloc R_RISCV_PCREL_HI20 3972 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 3972 | 93820200 938242f8
+reloc R_RISCV_PCREL_LO12_S 3972 | 23a06200 23a262f8
+reloc R_RISCV_32 67112864 | 00000000 a00f0004
+reloc R_RISCV_BRANCH -614 | 63806200 e38d62d8
+reloc R_RISCV_JAL -618 | ef000000 eff07fd9
+reloc R_RISCV_CALL_PLT -622 | 97000000e7800000 97000000e78020d9
+reloc R_RISCV_HI20 67108250 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67108250 | 93820200 9382a2d9
+reloc R_RISCV_LO12_S 67108250 | 23a06200 23ad62d8
+reloc R_RISCV_PCREL_HI20 -642 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -642 | 93820200 9382e2d7
+reloc R_RISCV_PCREL_LO12_S -642 | 23a06200 23af62d6
+reloc R_RISCV_32 67108250 | 00000000 9afdff03
+reloc R_RISCV_BRANCH -1468 | 63806200 e38262a4
+reloc R_RISCV_JAL -1472 | ef000000 eff01fa4
+reloc R_RISCV_CALL_PLT -1476 | 97000000e7800000 97000000e780c0a3
+reloc R_RISCV_HI20 67107396 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67107396 | 93820200 938242a4
+reloc R_RISCV_LO12_S 67107396 | 23a06200 23a262a4
+reloc R_RISCV_PCREL_HI20 -1496 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -1496 | 93820200 938282a2
+reloc R_RISCV_PCREL_LO12_S -1496 | 23a06200 23a462a2
+reloc R_RISCV_32 67107396 | 00000000 44faff03
+reloc R_RISCV_BRANCH -736 | 63806200 e38062d2
+reloc R_RISCV_JAL -740 | ef000000 eff0dfd1
+reloc R_RISCV_CALL_PLT -744 | 97000000e7800000 97000000e78080d1
+reloc R_RISCV_HI20 67108128 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67108128 | 93820200 938202d2
+reloc R_RISCV_LO12_S 67108128 | 23a06200 23a062d2
+reloc R_RISCV_PCREL_HI20 -764 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -764 | 93820200 938242d0
+reloc R_RISCV_PCREL_LO12_S -764 | 23a06200 23a262d0
+reloc R_RISCV_32 67108128 | 00000000 20fdff03
+reloc R_RISCV_BRANCH 3170 | 63806200 e3816246
+reloc R_RISCV_JAL 3166 | ef000000 ef00f045
+reloc R_RISCV_CALL_PLT 3162 | 97000000e7800000 97100000e780a0c5
+reloc R_RISCV_HI20 67112034 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67112034 | 93820200 938222c6
+reloc R_RISCV_LO12_S 67112034 | 23a06200 23a162c6
+reloc R_RISCV_PCREL_HI20 3142 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 3142 | 93820200 938262c4
+reloc R_RISCV_PCREL_LO12_S 3142 | 23a06200 23a362c4
+reloc R_RISCV_32 67112034 | 00000000 620c0004
+reloc R_RISCV_BRANCH 1830 | 63806200 63836272
+reloc R_RISCV_JAL 1826 | ef000000 ef002072
+reloc R_RISCV_CALL_PLT 1822 | 97000000e7800000 97000000e780e071
+reloc R_RISCV_HI20 67110694 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67110694 | 93820200 93826272
+reloc R_RISCV_LO12_S 67110694 | 23a06200 23a36272
+reloc R_RISCV_PCREL_HI20 1802 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I 1802 | 93820200 9382a270
+reloc R_RISCV_PCREL_LO12_S 1802 | 23a06200 23a56270
+reloc R_RISCV_32 67110694 | 00000000 26070004
+reloc R_RISCV_BRANCH -32 | 63806200 e38062fe
+reloc R_RISCV_JAL -36 | ef000000 eff0dffd
+reloc R_RISCV_CALL_PLT -40 | 97000000e7800000 97000000e78080fd
+reloc R_RISCV_HI20 67108832 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67108832 | 93820200 938202fe
+reloc R_RISCV_LO12_S 67108832 | 23a06200 23a062fe
+reloc R_RISCV_PCREL_HI20 -60 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -60 | 93820200 938242fc
+reloc R_RISCV_PCREL_LO12_S -60 | 23a06200 23a262fc
+reloc R_RISCV_32 67108832 | 00000000 e0ffff03
+reloc R_RISCV_BRANCH -3818 | 63806200 638b6290
+reloc R_RISCV_JAL -3822 | ef000000 eff02f91
+reloc R_RISCV_CALL_PLT -3826 | 97000000e7800000 97f0ffffe780e010
+reloc R_RISCV_HI20 67105046 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67105046 | 93820200 93826211
+reloc R_RISCV_LO12_S 67105046 | 23a06200 23ab6210
+reloc R_RISCV_PCREL_HI20 -3846 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -3846 | 93820200 9382a20f
+reloc R_RISCV_PCREL_LO12_S -3846 | 23a06200 23ad620e
+reloc R_RISCV_32 67105046 | 00000000 16f1ff03
+reloc R_RISCV_BRANCH 2494 | 63806200 e38f621a
+reloc R_RISCV_JAL 2490 | ef000000 ef00b01b
+reloc R_RISCV_CALL_PLT 2486 | 97000000e7800000 97100000e780609b
+reloc R_RISCV_HI20 67111358 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67111358 | 93820200 9382e29b
+reloc R_RISCV_LO12_S 67111358 | 23a06200 23af629a
+reloc R_RISCV_PCREL_HI20 2466 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 2466 | 93820200 9382229a
+reloc R_RISCV_PCREL_LO12_S 2466 | 23a06200 23a1629a
+reloc R_RISCV_32 67111358 | 00000000 be090004
+reloc R_RISCV_BRANCH 3112 | 63806200 e3846242
+reloc R_RISCV_JAL 3108 | ef000000 ef005042
+reloc R_RISCV_CALL_PLT 3104 | 97000000e7800000 97100000e78000c2
+reloc R_RISCV_HI20 67111976 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67111976 | 93820200 938282c2
+reloc R_RISCV_LO12_S 67111976 | 23a06200 23a462c2
+reloc R_RISCV_PCREL_HI20 3084 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 3084 | 93820200 9382c2c0
+reloc R_RISCV_PCREL_LO12_S 3084 | 23a06200 23a662c0
+reloc R_RISCV_32 67111976 | 00000000 280c0004
+reloc R_RISCV_BRANCH -2008 | 63806200 e3846282
+reloc R_RISCV_JAL -2012 | ef000000 eff05f82
+reloc R_RISCV_CALL_PLT -2016 | 97000000e7800000 97000000e7800082
+reloc R_RISCV_HI20 67106856 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67106856 | 93820200 93828282
+reloc R_RISCV_LO12_S 67106856 | 23a06200 23a46282
+reloc R_RISCV_PCREL_HI20 -2036 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -2036 | 93820200 9382c280
+reloc R_RISCV_PCREL_LO12_S -2036 | 23a06200 23a66280
+reloc R_RISCV_32 67106856 | 00000000 28f8ff03
+reloc R_RISCV_BRANCH -3284 | 63806200 638662b2
+reloc R_RISCV_JAL -3288 | ef000000 eff08fb2
+reloc R_RISCV_CALL_PLT -3292 | 97000000e7800000 97f0ffffe7804032
+reloc R_RISCV_HI20 67105580 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67105580 | 93820200 9382c232
+reloc R_RISCV_LO12_S 67105580 | 23a06200 23a66232
+reloc R_RISCV_PCREL_HI20 -3312 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -3312 | 93820200 93820231
+reloc R_RISCV_PCREL_LO12_S -3312 | 23a06200 23a86230
+reloc R_RISCV_32 67105580 | 00000000 2cf3ff03
+reloc R_RISCV_BRANCH -2580 | 63806200 638662de
+reloc R_RISCV_JAL -2584 | ef000000 eff08fde
+reloc R_RISCV_CALL_PLT -2588 | 97000000e7800000 97f0ffffe780405e
+reloc R_RISCV_HI20 67106284 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67106284 | 93820200 9382c25e
+reloc R_RISCV_LO12_S 67106284 | 23a06200 23a6625e
+reloc R_RISCV_PCREL_HI20 -2608 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -2608 | 93820200 9382025d
+reloc R_RISCV_PCREL_LO12_S -2608 | 23a06200 23a8625c
+reloc R_RISCV_32 67106284 | 00000000 ecf5ff03
+reloc R_RISCV_BRANCH -2608 | 63806200 638862dc
+reloc R_RISCV_JAL -2612 | ef000000 eff0cfdc
+reloc R_RISCV_CALL_PLT -2616 | 97000000e7800000 97f0ffffe780805c
+reloc R_RISCV_HI20 67106256 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67106256 | 93820200 9382025d
+reloc R_RISCV_LO12_S 67106256 | 23a06200 23a8625c
+reloc R_RISCV_PCREL_HI20 -2636 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -2636 | 93820200 9382425b
+reloc R_RISCV_PCREL_LO12_S -2636 | 23a06200 23aa625a
+reloc R_RISCV_32 67106256 | 00000000 d0f5ff03
+reloc R_RISCV_BRANCH -1066 | 63806200 e38b62bc
+reloc R_RISCV_JAL -1070 | ef000000 eff03fbd
+reloc R_RISCV_CALL_PLT -1074 | 97000000e7800000 97000000e780e0bc
+reloc R_RISCV_HI20 67107798 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67107798 | 93820200 938262bd
+reloc R_RISCV_LO12_S 67107798 | 23a06200 23ab62bc
+reloc R_RISCV_PCREL_HI20 -1094 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -1094 | 93820200 9382a2bb
+reloc R_RISCV_PCREL_LO12_S -1094 | 23a06200 23ad62ba
+reloc R_RISCV_32 67107798 | 00000000 d6fbff03
+reloc R_RISCV_BRANCH -896 | 63806200 e38062c8
+reloc R_RISCV_JAL -900 | ef000000 eff0dfc7
+reloc R_RISCV_CALL_PLT -904 | 97000000e7800000 97000000e78080c7
+reloc R_RISCV_HI20 67107968 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67107968 | 93820200 938202c8
+reloc R_RISCV_LO12_S 67107968 | 23a06200 23a062c8
+reloc R_RISCV_PCREL_HI20 -924 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -924 | 93820200 938242c6
+reloc R_RISCV_PCREL_LO12_S -924 | 23a06200 23a262c6
+reloc R_RISCV_32 67107968 | 00000000 80fcff03
+reloc R_RISCV_BRANCH -2472 | 63806200 638c62e4
+reloc R_RISCV_JAL -2476 | ef000000 eff04fe5
+reloc R_RISCV_CALL_PLT -2480 | 97000000e7800000 97f0ffffe7800065
+reloc R_RISCV_HI20 67106392 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67106392 | 93820200 93828265
+reloc R_RISCV_LO12_S 67106392 | 23a06200 23ac6264
+reloc R_RISCV_PCREL_HI20 -2500 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -2500 | 93820200 9382c263
+reloc R_RISCV_PCREL_LO12_S -2500 | 23a06200 23ae6262
+reloc R_RISCV_32 67106392 | 00000000 58f6ff03
+reloc R_RISCV_BRANCH -3938 | 63806200 638f6288
+reloc R_RISCV_JAL -3942 | ef000000 eff0af89
+reloc R_RISCV_CALL_PLT -3946 | 97000000e7800000 97f0ffffe7806009
+reloc R_RISCV_HI20 67104926 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67104926 | 93820200 9382e209
+reloc R_RISCV_LO12_S 67104926 | 23a06200 23af6208
+reloc R_RISCV_PCREL_HI20 -3966 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -3966 | 93820200 93822208
+reloc R_RISCV_PCREL_LO12_S -3966 | 23a06200 23a16208
+reloc R_RISCV_32 67104926 | 00000000 9ef0ff03
+reloc R_RISCV_BRANCH 3958 | 63806200 e38b6276
+reloc R_RISCV_JAL 3954 | ef000000 ef003077
+reloc R_RISCV_CALL_PLT 3950 | 97000000e7800000 97100000e780e0f6
+reloc R_RISCV_HI20 67112822 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67112822 | 93820200 938262f7
+reloc R_RISCV_LO12_S 67112822 | 23a06200 23ab62f6
+reloc R_RISCV_PCREL_HI20 3930 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 3930 | 93820200 9382a2f5
+reloc R_RISCV_PCREL_LO12_S 3930 | 23a06200 23ad62f4
+reloc R_RISCV_32 67112822 | 00000000 760f0004
+reloc R_RISCV_BRANCH 3226 | 63806200 e38d6248
+reloc R_RISCV_JAL 3222 | ef000000 ef007049
+reloc R_RISCV_CALL_PLT 3218 | 97000000e7800000 97100000e78020c9
+reloc R_RISCV_HI20 67112090 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67112090 | 93820200 9382a2c9
+reloc R_RISCV_LO12_S 67112090 | 23a06200 23ad62c8
+reloc R_RISCV_PCREL_HI20 3198 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 3198 | 93820200 9382e2c7
+reloc R_RISCV_PCREL_LO12_S 3198 | 23a06200 23af62c6
+reloc R_RISCV_32 67112090 | 00000000 9a0c0004
+reloc R_RISCV_BRANCH -1620 | 63806200 e386629a
+reloc R_RISCV_JAL -1624 | ef000000 eff09f9a
+reloc R_RISCV_CALL_PLT -1628 | 97000000e7800000 97000000e780409a
+reloc R_RISCV_HI20 67107244 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67107244 | 93820200 9382c29a
+reloc R_RISCV_LO12_S 67107244 | 23a06200 23a6629a
+reloc R_RISCV_PCREL_HI20 -1648 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -1648 | 93820200 93820299
+reloc R_RISCV_PCREL_LO12_S -1648 | 23a06200 23a86298
+reloc R_RISCV_32 67107244 | 00000000 acf9ff03
+reloc R_RISCV_BRANCH -756 | 63806200 e38662d0
+reloc R_RISCV_JAL -760 | ef000000 eff09fd0
+reloc R_RISCV_CALL_PLT -764 | 97000000e7800000 97000000e78040d0
+reloc R_RISCV_HI20 67108108 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67108108 | 93820200 9382c2d0
+reloc R_RISCV_LO12_S 67108108 | 23a06200 23a662d0
+reloc R_RISCV_PCREL_HI20 -784 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -784 | 93820200 938202cf
+reloc R_RISCV_PCREL_LO12_S -784 | 23a06200 23a862ce
+reloc R_RISCV_32 67108108 | 00000000 0cfdff03
+reloc R_RISCV_BRANCH 600 | 63806200 638c6224
+reloc R_RISCV_JAL 596 | ef000000 ef004025
+reloc R_RISCV_CALL_PLT 592 | 97000000e7800000 97000000e7800025
+reloc R_RISCV_HI20 67109464 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67109464 | 93820200 93828225
+reloc R_RISCV_LO12_S 67109464 | 23a06200 23ac6224
+reloc R_RISCV_PCREL_HI20 572 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I 572 | 93820200 9382c223
+reloc R_RISCV_PCREL_LO12_S 572 | 23a06200 23ae6222
+reloc R_RISCV_32 67109464 | 00000000 58020004
+reloc R_RISCV_BRANCH -1028 | 63806200 e38e62be
+reloc R_RISCV_JAL -1032 | ef000000 eff09fbf
+reloc R_RISCV_CALL_PLT -1036 | 97000000e7800000 97000000e78040bf
+reloc R_RISCV_HI20 67107836 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67107836 | 93820200 9382c2bf
+reloc R_RISCV_LO12_S 67107836 | 23a06200 23ae62be
+reloc R_RISCV_PCREL_HI20 -1056 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -1056 | 93820200 938202be
+reloc R_RISCV_PCREL_LO12_S -1056 | 23a06200 23a062be
+reloc R_RISCV_32 67107836 | 00000000 fcfbff03
+reloc R_RISCV_BRANCH -3060 | 63806200 638662c0
+reloc R_RISCV_JAL -3064 | ef000000 eff08fc0
+reloc R_RISCV_CALL_PLT -3068 | 97000000e7800000 97f0ffffe7804040
+reloc R_RISCV_HI20 67105804 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67105804 | 93820200 9382c240
+reloc R_RISCV_LO12_S 67105804 | 23a06200 23a66240
+reloc R_RISCV_PCREL_HI20 -3088 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -3088 | 93820200 9382023f
+reloc R_RISCV_PCREL_LO12_S -3088 | 23a06200 23a8623e
+reloc R_RISCV_32 67105804 | 00000000 0cf4ff03
+reloc R_RISCV_BRANCH -1256 | 63806200 e38c62b0
+reloc R_RISCV_JAL -1260 | ef000000 eff05fb1
+reloc R_RISCV_CALL_PLT -1264 | 97000000e7800000 97000000e78000b1
+reloc R_RISCV_HI20 67107608 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67107608 | 93820200 938282b1
+reloc R_RISCV_LO12_S 67107608 | 23a06200 23ac62b0
+reloc R_RISCV_PCREL_HI20 -1284 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -1284 | 93820200 9382c2af
+reloc R_RISCV_PCREL_LO12_S -1284 | 23a06200 23ae62ae
+reloc R_RISCV_32 67107608 | 00000000 18fbff03
+reloc R_RISCV_BRANCH 372 | 63806200 638a6216
+reloc R_RISCV_JAL 368 | ef000000 ef000017
+reloc R_RISCV_CALL_PLT 364 | 97000000e7800000 97000000e780c016
+reloc R_RISCV_HI20 67109236 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67109236 | 93820200 93824217
+reloc R_RISCV_LO12_S 67109236 | 23a06200 23aa6216
+reloc R_RISCV_PCREL_HI20 344 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I 344 | 93820200 93828215
+reloc R_RISCV_PCREL_LO12_S 344 | 23a06200 23ac6214
+reloc R_RISCV_32 67109236 | 00000000 74010004
+reloc R_RISCV_BRANCH 3138 | 63806200 e3816244
+reloc R_RISCV_JAL 3134 | ef000000 ef00f043
+reloc R_RISCV_CALL_PLT 3130 | 97000000e7800000 97100000e780a0c3
+reloc R_RISCV_HI20 67112002 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67112002 | 93820200 938222c4
+reloc R_RISCV_LO12_S 67112002 | 23a06200 23a162c4
+reloc R_RISCV_PCREL_HI20 3110 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 3110 | 93820200 938262c2
+reloc R_RISCV_PCREL_LO12_S 3110 | 23a06200 23a362c2
+reloc R_RISCV_32 67112002 | 00000000 420c0004
+reloc R_RISCV_BRANCH -842 | 63806200 e38b62ca
+reloc R_RISCV_JAL -846 | ef000000 eff03fcb
+reloc R_RISCV_CALL_PLT -850 | 97000000e7800000 97000000e780e0ca
+reloc R_RISCV_HI20 67108022 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67108022 | 93820200 938262cb
+reloc R_RISCV_LO12_S 67108022 | 23a06200 23ab62ca
+reloc R_RISCV_PCREL_HI20 -870 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -870 | 93820200 9382a2c9
+reloc R_RISCV_PCREL_LO12_S -870 | 23a06200 23ad62c8
+reloc R_RISCV_32 67108022 | 00000000 b6fcff03
+reloc R_RISCV_BRANCH -1250 | 63806200 e38f62b0
+reloc R_RISCV_JAL -1254 | ef000000 eff0bfb1
+reloc R_RISCV_CALL_PLT -1258 | 97000000e7800000 97000000e78060b1
+reloc R_RISCV_HI20 67107614 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67107614 | 93820200 9382e2b1
+reloc R_RISCV_LO12_S 67107614 | 23a06200 23af62b0
+reloc R_RISCV_PCREL_HI20 -1278 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -1278 | 93820200 938222b0
+reloc R_RISCV_PCREL_LO12_S -1278 | 23a06200 23a162b0
+reloc R_RISCV_32 67107614 | 00000000 1efbff03
+reloc R_RISCV_BRANCH -698 | 63806200 e38362d4
+reloc R_RISCV_JAL -702 | ef000000 eff03fd4
+reloc R_RISCV_CALL_PLT -706 | 97000000e7800000 97000000e780e0d3
+reloc R_RISCV_HI20 67108166 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67108166 | 93820200 938262d4
+reloc R_RISCV_LO12_S 67108166 | 23a06200 23a362d4
+reloc R_RISCV_PCREL_HI20 -726 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -726 | 93820200 9382a2d2
+reloc R_RISCV_PCREL_LO12_S -726 | 23a06200 23a562d2
+reloc R_RISCV_32 67108166 | 00000000 46fdff03
+reloc R_RISCV_BRANCH 1334 | 63806200 638b6252
+reloc R_RISCV_JAL 1330 | ef000000 ef002053
+reloc R_RISCV_CALL_PLT 1326 | 97000000e7800000 97000000e780e052
+reloc R_RISCV_HI20 67110198 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67110198 | 93820200 93826253
+reloc R_RISCV_LO12_S 67110198 | 23a06200 23ab6252
+reloc R_RISCV_PCREL_HI20 1306 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I 1306 | 93820200 9382a251
+reloc R_RISCV_PCREL_LO12_S 1306 | 23a06200 23ad6250
+reloc R_RISCV_32 67110198 | 00000000 36050004
+reloc R_RISCV_BRANCH -3464 | 63806200 638c62a6
+reloc R_RISCV_JAL -3468 | ef000000 eff04fa7
+reloc R_RISCV_CALL_PLT -3472 | 97000000e7800000 97f0ffffe7800027
+reloc R_RISCV_HI20 67105400 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67105400 | 93820200 93828227
+reloc R_RISCV_LO12_S 67105400 | 23a06200 23ac6226
+reloc R_RISCV_PCREL_HI20 -3492 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -3492 | 93820200 9382c225
+reloc R_RISCV_PCREL_LO12_S -3492 | 23a06200 23ae6224
+reloc R_RISCV_32 67105400 | 00000000 78f2ff03
+reloc R_RISCV_BRANCH 3874 | 63806200 e3816272
+reloc R_RISCV_JAL 3870 | ef000000 ef00f071
+reloc R_RISCV_CALL_PLT 3866 | 97000000e7800000 97100000e780a0f1
+reloc R_RISCV_HI20 67112738 | b7020000 b7120004
+reloc R_RISCV_LO12_I 67112738 | 93820200 938222f2
+reloc R_RISCV_LO12_S 67112738 | 23a06200 23a162f2
+reloc R_RISCV_PCREL_HI20 3846 | 97020000 97120000
+reloc R_RISCV_PCREL_LO12_I 3846 | 93820200 938262f0
+reloc R_RISCV_PCREL_LO12_S 3846 | 23a06200 23a362f0
+reloc R_RISCV_32 67112738 | 00000000 220f0004
+reloc R_RISCV_BRANCH -2992 | 63806200 638862c4
+reloc R_RISCV_JAL -2996 | ef000000 eff0cfc4
+reloc R_RISCV_CALL_PLT -3000 | 97000000e7800000 97f0ffffe7808044
+reloc R_RISCV_HI20 67105872 | b7020000 b7f2ff03
+reloc R_RISCV_LO12_I 67105872 | 93820200 93820245
+reloc R_RISCV_LO12_S 67105872 | 23a06200 23a86244
+reloc R_RISCV_PCREL_HI20 -3020 | 97020000 97f2ffff
+reloc R_RISCV_PCREL_LO12_I -3020 | 93820200 93824243
+reloc R_RISCV_PCREL_LO12_S -3020 | 23a06200 23aa6242
+reloc R_RISCV_32 67105872 | 00000000 50f4ff03
+reloc R_RISCV_BRANCH -542 | 63806200 e38162de
+reloc R_RISCV_JAL -546 | ef000000 eff0ffdd
+reloc R_RISCV_CALL_PLT -550 | 97000000e7800000 97000000e780a0dd
+reloc R_RISCV_HI20 67108322 | b7020000 b7020004
+reloc R_RISCV_LO12_I 67108322 | 93820200 938222de
+reloc R_RISCV_LO12_S 67108322 | 23a06200 23a162de
+reloc R_RISCV_PCREL_HI20 -570 | 97020000 97020000
+reloc R_RISCV_PCREL_LO12_I -570 | 93820200 938262dc
+reloc R_RISCV_PCREL_LO12_S -570 | 23a06200 23a362dc
+reloc R_RISCV_32 67108322 | 00000000 e2fdff03

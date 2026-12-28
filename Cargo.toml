@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/isa-spec", "crates/isa-riscv", "crates/isa-arm"]
+members = ["crates/isa-spec", "crates/isa-abi", "crates/isa-riscv", "crates/isa-arm"]
 resolver = "3"
 
 [workspace.package]
@@ -9,6 +9,7 @@ rust-version = "1.95"
 publish = false
 
 [workspace.dependencies]
+isa-abi = { path = "crates/isa-abi" }
 isa-spec = { path = "crates/isa-spec" }
 anyhow = "1"
 rand = "0.10.2"

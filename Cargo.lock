@@ -161,9 +161,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "isa-abi"
+version = "0.1.0"
+dependencies = [
+ "isa-arm",
+ "isa-riscv",
+ "isa-spec",
+]
+
+[[package]]
 name = "isa-arm"
 version = "0.1.0"
 dependencies = [
+ "isa-abi",
  "isa-spec",
  "rand",
 ]
@@ -173,6 +183,7 @@ name = "isa-riscv"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "isa-abi",
  "isa-spec",
  "rand",
  "serde",

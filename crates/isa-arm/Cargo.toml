@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+isa-abi.workspace = true
 isa-spec.workspace = true
 
 [dev-dependencies]
