@@ -7,8 +7,21 @@
 //! Operand layouts are stated here, not derived, so that a consumer can check
 //! them against the instruction's effects.
 //!
-//! [`Instruction`]: crate::isa_specification::Instruction
-use crate::{bit::BitPattern, instruction_semantics::FieldName};
+//! [`Syntax::resolve`] checks a table against its ISA. The [`ResolvedSyntax`]
+//! it returns encodes, decodes and prints instructions, and gives generators
+//! the bit layout of every operand.
+use std::{
+    collections::{BTreeMap, HashMap, HashSet},
+    ops::Range,
+    slice::from_ref,
+};
+
+use crate::{
+    bit::{Bit, BitPattern, common_pattern, show},
+    instruction_semantics::FieldName,
+    isa_specification::{DecodeIndex, ISA, Instruction, InstructionField, InstructionForm},
+    machine::word_to_bits,
+};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Syntax {
@@ -19,7 +32,19 @@ pub struct Syntax {
     /// Written before every immediate, such as `#`.
     pub immediate_prefix: String,
     pub forms: Vec<AsmForm>,
+    /// The first preferred alias that applies is printed.
     pub aliases: Vec<Alias>,
+    pub gaps: Vec<Gap>,
+}
+
+/// Encodings that the ISA allows and assembly deliberately cannot write.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gap {
+    pub instruction: String,
+    pub form: String,
+    /// Restricts the gap to some values. `x` matches either bit.
+    pub fixed: Vec<(FieldName, BitPattern)>,
+    pub reason: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,11 +54,11 @@ pub struct AsmForm {
     /// The instruction and form in the ISA that this one specializes.
     pub instruction: String,
     pub form: String,
-    /// Fields that select this form. A named field that is neither fixed nor
-    /// used by an operand is an error.
+    /// Fields that select this form, each with one value. A named field with
+    /// free bits that is neither fixed nor used by an operand is an error.
     pub fixed: Vec<(FieldName, BitPattern)>,
     /// Text with `$name` or `${name}` for each operand, such as
-    /// `lw $rd, $offset($base)`.
+    /// `lw $rd, $offset($base)`. `$$` is a dollar sign.
     pub text: String,
     pub operands: Vec<Operand>,
     /// Has an effect that the ISA does not describe, such as a memory barrier.
@@ -52,19 +77,25 @@ pub struct Operand {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OperandKind {
-    /// A register number.
+    /// A register number. Its fields must be register fields of the ISA.
     Register,
     /// A number, printed after the low zeros are included.
     Immediate { signed: bool },
     /// A signed distance from the instruction's own address plus `offset`.
-    /// Assembly shows the target, usually a label.
+    /// Assembly shows the target, usually a label. The operand's value is the
+    /// whole distance from the instruction to the target, so it includes
+    /// `offset`.
     PcRelative { offset: i32 },
-    /// The first field is a sign: 1 adds the rest and 0 subtracts it.
+    /// The first field is a sign: 1 adds the rest and 0 subtracts it. The
+    /// value that subtracts zero is [`NEGATIVE_ZERO`].
     SignMagnitude,
     /// The first field times `step` is a right rotation of the rest within 32
-    /// bits. Assembly shows the rotated value.
+    /// bits. Assembly shows the rotated value, and always means the smallest
+    /// rotation that gives it. An encoding with a larger one has no text, so
+    /// decoding it is an error.
     Rotated { step: u8 },
-    /// Bit N selects register N.
+    /// Bit N selects register N. Printed as names separated by commas. Any
+    /// brackets belong in the form's text.
     RegisterList,
     /// Each encoded value has its own text, such as a condition code. Text may
     /// be empty. Other values are not valid.
@@ -77,7 +108,8 @@ pub struct Alias {
     pub text: String,
     /// Name of an [`AsmForm`].
     pub target: String,
-    /// One value for each operand of the target, in order.
+    /// One value for each operand of the target, in order. A name used twice
+    /// requires equal values.
     pub operands: Vec<AliasOperand>,
     /// Print this spelling when it applies.
     pub preferred: bool,
@@ -85,8 +117,1100 @@ pub struct Alias {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AliasOperand {
-    /// The alias operand with this name.
+    /// The operand with this name in the alias's own text.
     Named(String),
     /// A fixed value, or a register number.
     Value(i64),
+}
+
+/// A [`OperandKind::SignMagnitude`] operand that subtracts zero. It prints as
+/// `-0`, because its encoding differs from that of plain zero.
+pub const NEGATIVE_ZERO: i64 = i64::MIN;
+
+impl AsmForm {
+    pub fn new(
+        name: impl Into<String>,
+        (instruction, form): (&str, &str),
+        text: impl Into<String>,
+        operands: impl IntoIterator<Item = Operand>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            instruction: instruction.into(),
+            form: form.into(),
+            fixed: vec![],
+            text: text.into(),
+            operands: operands.into_iter().collect(),
+            side_effects: false,
+        }
+    }
+
+    pub fn fix(mut self, field: &str, value: &str) -> Self {
+        self.fixed.push((field.into(), BitPattern::parse(value)));
+        self
+    }
+
+    pub fn side_effects(mut self) -> Self {
+        self.side_effects = true;
+        self
+    }
+}
+
+impl Operand {
+    pub fn new<'a>(
+        name: &str,
+        kind: OperandKind,
+        fields: impl IntoIterator<Item = &'a str>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            fields: fields.into_iter().map(Into::into).collect(),
+            low_zeros: 0,
+            kind,
+        }
+    }
+
+    pub fn low_zeros(mut self, count: u8) -> Self {
+        self.low_zeros = count;
+        self
+    }
+}
+
+impl Alias {
+    /// `operands` lists names and numbers separated by spaces, one for each
+    /// operand of the target, such as `rd rs 0`.
+    pub fn new(text: &str, target: &str, operands: &str) -> Self {
+        let operand = |word: &str| match word.parse() {
+            Ok(value) => AliasOperand::Value(value),
+            Err(_) => AliasOperand::Named(word.into()),
+        };
+        Self {
+            text: text.into(),
+            target: target.into(),
+            operands: operands.split_whitespace().map(operand).collect(),
+            preferred: false,
+        }
+    }
+
+    pub fn preferred(mut self) -> Self {
+        self.preferred = true;
+        self
+    }
+}
+
+/// A [`Syntax`] that passed every check against its ISA.
+#[derive(Clone, Debug)]
+pub struct ResolvedSyntax<'a> {
+    pub syntax: &'a Syntax,
+    /// In the order of [`Syntax::forms`].
+    pub forms: Vec<ResolvedForm<'a>>,
+    /// In the order of [`Syntax::aliases`].
+    pub aliases: Vec<ResolvedAlias<'a>>,
+    decoder: DecodeIndex<'a>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ResolvedForm<'a> {
+    pub form: &'a AsmForm,
+    pub instruction: &'a Instruction,
+    pub encoding: &'a InstructionForm,
+    /// Indexes in [`Token::Operand`] refer to `operands`.
+    pub text: Vec<Token>,
+    pub operands: Vec<ResolvedOperand<'a>>,
+    /// Constant and fixed bits, most significant first. Operand bits are `x`.
+    pub pattern: BitPattern,
+    /// Every encoding of this form that the ISA allows, sorted. Patterns may
+    /// overlap each other but never those of another form of the instruction.
+    pub encodings: Vec<BitPattern>,
+    /// What the table alone selects. `encodings` is the part that the ISA
+    /// allows. This has far fewer patterns, so comparing it first is faster.
+    selection: Vec<BitPattern>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ResolvedOperand<'a> {
+    pub operand: &'a Operand,
+    /// Where each bit of the raw value is in the instruction, both counted
+    /// from the least significant bit. `low_zeros` bits are not stored, so
+    /// they are not in the raw value.
+    pub bits: Vec<usize>,
+    /// Width of the first field.
+    first_width: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct ResolvedAlias<'a> {
+    pub alias: &'a Alias,
+    /// Index of the target in [`ResolvedSyntax::forms`].
+    pub target: usize,
+    /// Indexes in [`Token::Operand`] refer to the target's operands.
+    pub text: Vec<Token>,
+}
+
+/// A piece of assembly text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Token {
+    Literal(String),
+    Operand(usize),
+}
+
+/// One instruction, as a form and its operand values.
+///
+/// A value is what assembly shows: a register number, a number after scaling
+/// and rotation, the distance to a branch target, a mask of registers, or the
+/// encoded value of a name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AsmInstruction {
+    /// Index in [`ResolvedSyntax::forms`].
+    pub form: usize,
+    pub operands: Vec<i64>,
+}
+
+/// Text that the syntax table cannot supply.
+pub struct OperandNames<'a> {
+    /// Name of a register number, without the table's prefix.
+    pub register: &'a dyn Fn(u32) -> Option<String>,
+    /// Text of a branch target, given its distance from the instruction.
+    pub target: &'a dyn Fn(i64) -> String,
+}
+
+impl Syntax {
+    /// Checks the table against its ISA. `docs/syntax.md` lists the rules.
+    pub fn validate(&self, isa: &ISA) -> Result<(), String> {
+        self.resolve(isa).map(drop)
+    }
+
+    /// Validates the table and works out every layout.
+    pub fn resolve<'a>(&'a self, isa: &'a ISA) -> Result<ResolvedSyntax<'a>, String> {
+        if self.comment.is_empty() {
+            return Err("the comment marker is empty".into());
+        }
+        self.check_literal(&self.register_prefix)?;
+        self.check_literal(&self.immediate_prefix)?;
+
+        let mut names = HashSet::new();
+        let mut forms = vec![];
+        for form in &self.forms {
+            let in_form = |e| format!("{}: {e}", form.name);
+            if !names.insert(&form.name) {
+                return Err(in_form("two forms have this name".into()));
+            }
+            forms.push(ResolvedForm::new(self, form, isa).map_err(in_form)?);
+        }
+        let aliases = self
+            .aliases
+            .iter()
+            .map(|alias| {
+                ResolvedAlias::new(self, alias, &forms)
+                    .map_err(|e| format!("alias `{}`: {e}", alias.text))
+            })
+            .collect::<Result<_, _>>()?;
+        let resolved = ResolvedSyntax {
+            syntax: self,
+            forms,
+            aliases,
+            decoder: isa.decode_index(),
+        };
+        resolved.check_coverage(isa)?;
+        resolved.check_ambiguity()?;
+        Ok(resolved)
+    }
+
+    fn check_literal(&self, text: &str) -> Result<(), String> {
+        if text.contains(&self.comment) {
+            return Err(format!("`{text}` contains the comment marker"));
+        }
+        if text.contains(char::is_control) {
+            return Err(format!("{text:?} contains a control character"));
+        }
+        Ok(())
+    }
+
+    /// Splits `text` at its operands. `operands` lists what it must mention,
+    /// each exactly once. A token's index is a position in that list.
+    fn tokens(&self, text: &str, operands: &[(&str, &OperandKind)]) -> Result<Vec<Token>, String> {
+        let mut tokens = vec![];
+        let mut literal = String::new();
+        let mut rest = text;
+        while let Some(at) = rest.find('$') {
+            literal += &rest[..at];
+            rest = &rest[at + 1..];
+            if let Some(tail) = rest.strip_prefix('$') {
+                literal.push('$');
+                rest = tail;
+                continue;
+            }
+            let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
+            let name;
+            (name, rest) = match rest.strip_prefix('{') {
+                Some(tail) => tail.split_once('}').ok_or("`${` is not closed")?,
+                None => rest.split_at(rest.find(|c| !word(c)).unwrap_or(rest.len())),
+            };
+            let index = operands
+                .iter()
+                .position(|(operand, _)| *operand == name)
+                .ok_or_else(|| format!("the text uses `{name}`, which is not an operand"))?;
+            if tokens.contains(&Token::Operand(index)) {
+                return Err(format!("the text uses `{name}` twice"));
+            }
+            if !literal.is_empty() {
+                tokens.push(Token::Literal(std::mem::take(&mut literal)));
+            }
+            tokens.push(Token::Operand(index));
+        }
+        literal += rest;
+        if !literal.is_empty() {
+            tokens.push(Token::Literal(literal));
+        }
+
+        for (index, (name, _)) in operands.iter().enumerate() {
+            if !tokens.contains(&Token::Operand(index)) {
+                return Err(format!("the text does not use operand `{name}`"));
+            }
+        }
+        if !matches!(&tokens[..], [Token::Literal(mnemonic), ..] if !mnemonic.starts_with(' ')) {
+            return Err("the text must start with a mnemonic".into());
+        }
+        // The last operand that could run into the next one.
+        let mut open = None;
+        for token in &tokens {
+            match token {
+                Token::Literal(literal) => {
+                    self.check_literal(literal)?;
+                    open = None;
+                }
+                Token::Operand(index) => match operands[*index] {
+                    (_, OperandKind::Names(names)) => {
+                        // Only an empty name leaves the two next to each other.
+                        open = open.filter(|_| names.iter().any(|(_, text)| text.is_empty()));
+                    }
+                    (name, _) => {
+                        if let Some(before) = open.replace(name) {
+                            return Err(format!("nothing separates `{before}` from `{name}`"));
+                        }
+                    }
+                },
+            }
+        }
+        Ok(tokens)
+    }
+}
+
+impl<'a> ResolvedSyntax<'a> {
+    /// Builds an instruction by the name of its form. Fails if it cannot be
+    /// encoded.
+    pub fn instruction(&self, form: &str, operands: &[i64]) -> Result<AsmInstruction, String> {
+        let index = self
+            .forms
+            .iter()
+            .position(|f| f.form.name == form)
+            .ok_or_else(|| format!("no form is named {form}"))?;
+        self.forms[index].encode(operands)?;
+        Ok(AsmInstruction {
+            form: index,
+            operands: operands.to_vec(),
+        })
+    }
+
+    /// The instruction's bits, in the low bits of the result.
+    pub fn encode(&self, instruction: &AsmInstruction) -> Result<u64, String> {
+        self.forms[instruction.form].encode(&instruction.operands)
+    }
+
+    /// Decodes an instruction of `width` bits. [`ISA::decode`] chooses the
+    /// ISA's form.
+    pub fn decode(&self, bits: u64, width: usize) -> Result<AsmInstruction, String> {
+        let word = word_to_bits(bits.into(), width);
+        let found = self
+            .decoder
+            .find(&word)
+            // Bits above the width would be lost.
+            .filter(|_| u128::from(bits) >> width == 0)
+            .ok_or_else(|| format!("{bits:#x} is not an instruction"))?;
+        let form = self
+            .forms
+            .iter()
+            .position(|f| std::ptr::eq(f.encoding, found.form) && f.has_encoding(bits))
+            .ok_or_else(|| {
+                let (instruction, form) = (&found.instruction.name, &found.form.name);
+                format!("{bits:#x} ({instruction}/{form}) has no assembly syntax")
+            })?;
+        let operands = self.forms[form].decode(bits)?;
+        Ok(AsmInstruction { form, operands })
+    }
+
+    /// Every alias that means exactly this instruction, preferred or not.
+    pub fn aliases_of(
+        &self,
+        instruction: &AsmInstruction,
+    ) -> impl Iterator<Item = &ResolvedAlias<'a>> {
+        self.aliases
+            .iter()
+            .filter(|alias| alias.applies(instruction))
+    }
+
+    /// Prints with the first preferred alias that applies, if any.
+    pub fn format(
+        &self,
+        instruction: &AsmInstruction,
+        names: &OperandNames,
+    ) -> Result<String, String> {
+        let alias = self.aliases_of(instruction).find(|a| a.alias.preferred);
+        let text = alias.map_or(&self.forms[instruction.form].text, |a| &a.text);
+        self.format_as(text, instruction, names)
+    }
+
+    /// Prints with the text of the form or of an alias that applies.
+    pub fn format_as(
+        &self,
+        text: &[Token],
+        instruction: &AsmInstruction,
+        names: &OperandNames,
+    ) -> Result<String, String> {
+        // Rejects values that the instruction cannot hold.
+        self.encode(instruction)?;
+        let operands = &self.forms[instruction.form].operands;
+        text.iter()
+            .map(|token| match token {
+                Token::Literal(literal) => Ok(literal.clone()),
+                Token::Operand(index) => {
+                    let value = instruction.operands[*index];
+                    self.format_operand(operands[*index].operand, value, names)
+                }
+            })
+            .collect()
+    }
+
+    fn format_operand(
+        &self,
+        operand: &Operand,
+        value: i64,
+        names: &OperandNames,
+    ) -> Result<String, String> {
+        let register = |number: u32| {
+            (names.register)(number)
+                .map(|name| format!("{}{name}", self.syntax.register_prefix))
+                .ok_or_else(|| format!("{}: register {number} has no name", operand.name))
+        };
+        let prefix = &self.syntax.immediate_prefix;
+        match &operand.kind {
+            OperandKind::Register => register(value as u32),
+            OperandKind::RegisterList => {
+                let listed = (0..32).filter(|n| value >> n & 1 == 1).map(register);
+                Ok(listed.collect::<Result<Vec<_>, _>>()?.join(LIST_SEPARATOR))
+            }
+            OperandKind::Names(texts) => texts
+                .iter()
+                .find(|(encoded, _)| i64::from(*encoded) == value)
+                .map(|(_, text)| text.clone())
+                .ok_or_else(|| format!("{}: {value} has no name", operand.name)),
+            OperandKind::PcRelative { .. } => Ok((names.target)(value)),
+            OperandKind::SignMagnitude if value == NEGATIVE_ZERO => Ok(format!("{prefix}-0")),
+            OperandKind::Immediate { .. }
+            | OperandKind::SignMagnitude
+            | OperandKind::Rotated { .. } => Ok(format!("{prefix}{value}")),
+        }
+    }
+
+    /// Requires that the forms of each instruction are disjoint, and that they
+    /// and the declared gaps cover every encoding the ISA allows.
+    fn check_coverage(&self, isa: &ISA) -> Result<(), String> {
+        let mut gaps = vec![];
+        for gap in &self.syntax.gaps {
+            let in_gap = |e| format!("gap in {}/{}: {e}", gap.instruction, gap.form);
+            if gap.reason.trim().is_empty() {
+                return Err(in_gap("no reason is given".into()));
+            }
+            let (_, encoding) = find_form(isa, &gap.instruction, &gap.form).map_err(in_gap)?;
+            let fields = fields(encoding).map_err(in_gap)?;
+            let pattern = fix_fields(encoding, &fields, &gap.fixed);
+            gaps.push((encoding, pattern.map_err(in_gap)?));
+        }
+        for instruction in &isa.instructions {
+            let forms: Vec<_> = self
+                .forms
+                .iter()
+                .filter(|f| std::ptr::eq(f.instruction, instruction))
+                .collect();
+            for (i, a) in forms.iter().enumerate() {
+                for b in &forms[i + 1..] {
+                    if let Some(both) = a.shared_encoding(b) {
+                        let (a, b, both) = (&a.form.name, &b.form.name, show(&both.bits));
+                        let name = &instruction.name;
+                        return Err(format!("{name}: {a} and {b} both encode {both}"));
+                    }
+                }
+            }
+            for encoding in &instruction.forms {
+                let at = |e| format!("{}/{}: {e}", instruction.name, encoding.name);
+                let forms: Vec<_> = forms
+                    .iter()
+                    .filter(|f| std::ptr::eq(f.encoding, encoding))
+                    .collect();
+                let mut rest = allowed_encodings(encoding);
+                for form in &forms {
+                    rest = subtract(rest, &form.selection);
+                }
+                for (_, gap) in gaps.iter().filter(|(of, _)| std::ptr::eq(*of, encoding)) {
+                    let gap = from_ref(gap);
+                    // A gap must be real, or it would hide a later mistake.
+                    if let Some(form) = forms.iter().find(|f| common(&f.encodings, gap).is_some()) {
+                        let form = &form.form.name;
+                        return Err(at(format!("a declared gap overlaps {form}")));
+                    }
+                    if common(&rest, gap).is_none() {
+                        return Err(at("a declared gap matches nothing".into()));
+                    }
+                    rest = subtract(rest, gap);
+                }
+                if let Some(missing) = rest.iter().map(|pattern| show(&pattern.bits)).min() {
+                    return Err(at(format!("no assembly syntax for {missing}")));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Requires that no text can mean two instructions, as far as the table
+    /// can tell. It does not know register names, so it compares an operand
+    /// only with operands, and a name such as `r1` with other names.
+    fn check_ambiguity(&self) -> Result<(), String> {
+        let forms = self.forms.iter().map(|form| (form, &form.text));
+        let aliases = self
+            .aliases
+            .iter()
+            .map(|a| (&self.forms[a.target], &a.text));
+        let texts: Vec<_> = forms
+            .chain(aliases)
+            .map(|(form, text)| (form, text, form.alternatives(text)))
+            .collect();
+        for (i, (form, text, alternatives)) in texts.iter().enumerate() {
+            for (j, (other, other_text, other_alternatives)) in texts.iter().enumerate().skip(i) {
+                let sides = [alternatives, other_alternatives].map(|pieces| Spelling {
+                    literal: "",
+                    pieces,
+                    choices: vec![],
+                });
+                let Some(choices) = same_text(sides, i == j) else {
+                    continue;
+                };
+                if form.shares_values(text, other, other_text) {
+                    let example: String = alternatives
+                        .iter()
+                        .zip(&choices)
+                        .map(|(texts, &choice)| texts[choice].as_str())
+                        .collect();
+                    let (a, b) = (&form.form.name, &other.form.name);
+                    return Err(format!("`{example}` is ambiguous between {a} and {b}"));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+const LIST_SEPARATOR: &str = ", ";
+/// Stands for any register in the texts that [`same_text`] compares.
+const REGISTER: &str = "<register>";
+
+/// One of two texts that [`same_text`] compares.
+#[derive(Clone)]
+struct Spelling<'t> {
+    /// What is left of the current piece.
+    literal: &'t str,
+    /// Later pieces, each with alternative spellings.
+    pieces: &'t [Vec<String>],
+    /// The alternative taken for each earlier piece.
+    choices: Vec<usize>,
+}
+
+/// Finds a text that both sides can spell, as the first side's choices. With
+/// `differ`, the sides must choose differently, to compare a text with itself.
+fn same_text(mut sides: [Spelling; 2], differ: bool) -> Option<Vec<usize>> {
+    // One literal starts with the other, so the shorter one is shared.
+    let shared = sides[0].literal.len().min(sides[1].literal.len());
+    for side in &mut sides {
+        side.literal = &side.literal[shared..];
+    }
+    let next = |side: &Spelling| side.literal.is_empty() && !side.pieces.is_empty();
+    if let Some(i) = sides.iter().position(next) {
+        let (alternatives, pieces) = sides[i].pieces.split_first()?;
+        let other = sides[1 - i].literal;
+        let fits = |text: &str| text.starts_with(other) || other.starts_with(text);
+        let choices = alternatives.iter().enumerate();
+        return choices.filter(|(_, t)| fits(t)).find_map(|(choice, text)| {
+            let mut sides = sides.clone();
+            sides[i].literal = text;
+            sides[i].pieces = pieces;
+            sides[i].choices.push(choice);
+            same_text(sides, differ)
+        });
+    }
+    let [a, b] = sides;
+    let ended = a.literal.is_empty() && b.literal.is_empty();
+    (ended && !(differ && a.choices == b.choices)).then_some(a.choices)
+}
+
+impl<'a> ResolvedForm<'a> {
+    fn new(syntax: &Syntax, form: &'a AsmForm, isa: &'a ISA) -> Result<Self, String> {
+        let valid = |c: char| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_';
+        if !form.name.starts_with(|c: char| c.is_ascii_uppercase()) || !form.name.chars().all(valid)
+        {
+            return Err("a name needs upper-case letters, digits and `_`".into());
+        }
+        let (instruction, encoding) = find_form(isa, &form.instruction, &form.form)?;
+        let fields = fields(encoding)?;
+        if let Some((name, _)) = form.fixed.iter().find(|(_, v)| !is_concrete(v)) {
+            return Err(format!("field `{name}` is fixed to more than one value"));
+        }
+        let pattern = fix_fields(encoding, &fields, &form.fixed)?;
+        let operands = form
+            .operands
+            .iter()
+            .map(|operand| {
+                ResolvedOperand::new(syntax, operand, &fields, pattern.len())
+                    .map_err(|e| format!("operand `{}`: {e}", operand.name))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+
+        for (name, (_, range)) in &fields {
+            let fixed = form.fixed.iter().any(|(n, _)| n == name);
+            let used = form.operands.iter().flat_map(|o| &o.fields);
+            match usize::from(fixed) + used.filter(|n| n == name).count() {
+                0 if !pattern.bits[range.clone()].iter().all(Bit::is_concrete) => {
+                    return Err(format!("field `{name}` is neither fixed nor in an operand"));
+                }
+                0 | 1 => {}
+                _ => return Err(format!("field `{name}` is used twice")),
+            }
+        }
+        let named: Vec<_> = form
+            .operands
+            .iter()
+            .map(|o| (o.name.as_str(), &o.kind))
+            .collect();
+        let mut names = HashSet::new();
+        if let Some((name, _)) = named.iter().find(|(name, _)| !names.insert(name)) {
+            return Err(format!("two operands are named `{name}`"));
+        }
+
+        let allowed = allowed_encodings(encoding);
+        if allowed.is_empty() {
+            return Err("the ISA allows none of its encodings".into());
+        }
+        let mut selection = vec![pattern.clone()];
+        for operand in &operands {
+            selection = operand.restrict(&allowed, selection)?;
+        }
+        let mut encodings = intersect(&allowed, &selection);
+        if encodings.is_empty() {
+            return Err("the ISA allows none of its encodings".into());
+        }
+        // The order must not depend on the set above.
+        encodings.sort_by_cached_key(|encoding| show(&encoding.bits));
+        Ok(Self {
+            form,
+            instruction,
+            encoding,
+            text: syntax.tokens(&form.text, &named)?,
+            operands,
+            pattern,
+            encodings,
+            selection,
+        })
+    }
+
+    /// The bits of an instruction with these operand values, in the low bits
+    /// of the result.
+    pub fn encode(&self, values: &[i64]) -> Result<u64, String> {
+        let at = |e| format!("{}: {e}", self.form.name);
+        if values.len() != self.operands.len() {
+            let (want, got) = (self.operands.len(), values.len());
+            return Err(at(format!("{want} operands expected, {got} given")));
+        }
+        let mut bits = self
+            .pattern
+            .bits
+            .iter()
+            .fold(0, |bits: u64, bit| bits << 1 | u64::from(*bit == Bit::High));
+        for (operand, &value) in self.operands.iter().zip(values) {
+            // Replace constant bits too, so that a conflict is found below.
+            bits &= !operand.insert(u64::MAX);
+            bits |= operand.insert(operand.encode(value).map_err(at)?);
+        }
+        if !self.has_encoding(bits) {
+            return Err(at(format!("the ISA does not allow {bits:#x}")));
+        }
+        Ok(bits)
+    }
+
+    /// Operand values of an instruction of this form.
+    pub fn decode(&self, bits: u64) -> Result<Vec<i64>, String> {
+        let at = |e| format!("{}: {e}", self.form.name);
+        if !self.has_encoding(bits) {
+            return Err(at(format!("{bits:#x} is not an encoding of this form")));
+        }
+        self.operands
+            .iter()
+            .map(|operand| operand.decode(operand.extract(bits)).map_err(at))
+            .collect()
+    }
+
+    fn has_encoding(&self, bits: u64) -> bool {
+        let width = self.pattern.len();
+        let word = BitPattern::new(word_to_bits(bits.into(), width));
+        u128::from(bits) >> width == 0 && self.encodings.iter().any(|e| e.covers(&word))
+    }
+
+    /// An encoding that both forms have.
+    fn shared_encoding(&self, other: &Self) -> Option<BitPattern> {
+        common(&self.selection, &other.selection)?;
+        common(&self.encodings, &other.encodings)
+    }
+
+    /// Spellings of each token. A placeholder stands for any register or
+    /// number, and a register list has one spelling for each length.
+    fn alternatives(&self, text: &[Token]) -> Vec<Vec<String>> {
+        text.iter()
+            .map(|token| match token {
+                Token::Literal(literal) => vec![literal.clone()],
+                Token::Operand(index) => match &self.operands[*index].operand.kind {
+                    OperandKind::Names(names) => names.iter().map(|(_, n)| n.clone()).collect(),
+                    OperandKind::Register => vec![REGISTER.into()],
+                    OperandKind::RegisterList => (0..=self.operands[*index].bits.len())
+                        .map(|length| vec![REGISTER; length].join(LIST_SEPARATOR))
+                        .collect(),
+                    OperandKind::Immediate { .. }
+                    | OperandKind::PcRelative { .. }
+                    | OperandKind::SignMagnitude
+                    | OperandKind::Rotated { .. } => vec!["<number>".into()],
+                },
+            })
+            .collect()
+    }
+
+    /// Whether two forms with the same shape of text can have equal operands.
+    /// Only operands with the same layout are compared. Others are assumed to
+    /// share a value.
+    fn shares_values(&self, text: &[Token], other: &Self, other_text: &[Token]) -> bool {
+        let (ours, theirs) = (self.unnamed(text), other.unnamed(other_text));
+        let is_list = |o: &&ResolvedOperand| o.operand.kind == OperandKind::RegisterList;
+        // A list can stand opposite several operands, so none can be paired.
+        if !ours.iter().map(is_list).eq(theirs.iter().map(is_list)) {
+            return true;
+        }
+        let raw = |form: &Self, operand: &ResolvedOperand| -> Vec<_> {
+            let last = form.pattern.len() - 1;
+            let value = |e: &BitPattern| operand.bits.iter().map(|b| e.bits[last - b]).collect();
+            let patterns: HashSet<_> = form.encodings.iter().map(value).collect();
+            patterns.into_iter().map(BitPattern::new).collect()
+        };
+        ours.iter()
+            .zip(&theirs)
+            .all(|(a, b)| !a.same_layout(b) || common(&raw(self, a), &raw(other, b)).is_some())
+    }
+
+    /// Operands whose names the table does not know, in the order of `text`.
+    fn unnamed(&self, text: &[Token]) -> Vec<&ResolvedOperand<'a>> {
+        text.iter()
+            .filter_map(|token| match token {
+                Token::Operand(index) => Some(&self.operands[*index]),
+                Token::Literal(_) => None,
+            })
+            .filter(|operand| !matches!(operand.operand.kind, OperandKind::Names(_)))
+            .collect()
+    }
+}
+
+impl<'a> ResolvedOperand<'a> {
+    fn new(
+        syntax: &Syntax,
+        operand: &'a Operand,
+        fields: &Fields,
+        instruction_width: usize,
+    ) -> Result<Self, String> {
+        let mut bits = vec![];
+        let mut first_width = 0;
+        for name in &operand.fields {
+            let (field, range) = fields
+                .get(name.as_str())
+                .ok_or_else(|| format!("the ISA has no field `{name}`"))?;
+            let is_register = field.is_register_read || field.is_register_write;
+            if is_register != (operand.kind == OperandKind::Register) {
+                let is = if is_register { "is" } else { "is not" };
+                return Err(format!("field `{name}` {is} a register field in the ISA"));
+            }
+            if bits.is_empty() {
+                first_width = range.len();
+            }
+            bits.extend(range.clone().map(|index| instruction_width - 1 - index));
+        }
+        bits.reverse();
+
+        let check = |ok: bool, problem: &str| ok.then_some(()).ok_or(problem.to_owned());
+        let width = bits.len();
+        let zeros = usize::from(operand.low_zeros);
+        check(width > 0, "no fields")?;
+        check(width + zeros <= 32, "wider than 32 bits")?;
+        match &operand.kind {
+            OperandKind::Immediate { .. } | OperandKind::PcRelative { .. } => {}
+            OperandKind::SignMagnitude => check(
+                first_width == 1 && width > 1,
+                "needs a sign field of one bit, then a magnitude",
+            )?,
+            OperandKind::Register
+            | OperandKind::RegisterList
+            | OperandKind::Rotated { .. }
+            | OperandKind::Names(_) => check(zeros == 0, "this kind has no low zeros")?,
+        }
+        if let OperandKind::Rotated { step } = operand.kind {
+            check(first_width < width, "needs a rotation field, then a value")?;
+            let largest = ((1u64 << first_width) - 1) * u64::from(step);
+            check(
+                (1..32).contains(&largest),
+                "rotations must be from 0 to at most 31 bits",
+            )?;
+        }
+        if let OperandKind::Names(names) = &operand.kind {
+            check(!names.is_empty(), "no names")?;
+            let (mut values, mut texts) = (HashSet::new(), HashSet::new());
+            for (value, text) in names {
+                syntax.check_literal(text)?;
+                check(u64::from(*value) >> width == 0, "a value is too wide")?;
+                check(values.insert(value), "a value has two names")?;
+                check(texts.insert(text), "two values have the same name")?;
+            }
+        }
+        Ok(Self {
+            operand,
+            bits,
+            first_width,
+        })
+    }
+
+    /// Fields' bits that stand for `value`.
+    pub fn encode(&self, value: i64) -> Result<u64, String> {
+        let raw = self.propose(value);
+        if self.interpret(raw) == Some(value) {
+            return Ok(raw);
+        }
+        let step = 1i64 << self.operand.low_zeros;
+        let aligned = value.wrapping_sub(self.base()) % step == 0;
+        let problem = match &self.operand.kind {
+            _ if !aligned && self.base() != 0 => {
+                format!("is not {} plus a multiple of {step}", self.base())
+            }
+            _ if !aligned => format!("is not a multiple of {step}"),
+            OperandKind::Names(_) => "has no name".into(),
+            OperandKind::Rotated { .. } => "is not a rotated immediate".into(),
+            _ => "is out of range".into(),
+        };
+        Err(format!("{} {value} {problem}", self.operand.name))
+    }
+
+    /// The value that fields' bits stand for.
+    pub fn decode(&self, raw: u64) -> Result<i64, String> {
+        let name = &self.operand.name;
+        let value = self
+            .interpret(raw)
+            .ok_or_else(|| format!("{name} has no text for {raw:#x}"))?;
+        // Only `Rotated` has several encodings for one value.
+        let canonical = self.propose(value);
+        if canonical != raw {
+            return Err(format!(
+                "{name} {raw:#x} is a non-canonical immediate: {value} is written as {canonical:#x}"
+            ));
+        }
+        Ok(value)
+    }
+
+    /// Puts fields' bits at their places in an instruction.
+    pub fn insert(&self, raw: u64) -> u64 {
+        let place = |(i, bit): (usize, &usize)| (raw >> i & 1) << bit;
+        self.bits.iter().enumerate().map(place).sum()
+    }
+
+    /// Takes the fields' bits out of an instruction.
+    pub fn extract(&self, instruction: u64) -> u64 {
+        let place = |(i, bit): (usize, &usize)| (instruction >> bit & 1) << i;
+        self.bits.iter().enumerate().map(place).sum()
+    }
+
+    /// Distance that fields of zero stand for.
+    fn base(&self) -> i64 {
+        match self.operand.kind {
+            OperandKind::PcRelative { offset } => offset.into(),
+            _ => 0,
+        }
+    }
+
+    /// Width and mask of the fields after the first.
+    fn after_first(&self) -> (usize, u64) {
+        let width = self.bits.len() - self.first_width;
+        (width, (1 << width) - 1)
+    }
+
+    /// Value of any fields' bits, or `None` if they have no name.
+    fn interpret(&self, raw: u64) -> Option<i64> {
+        let (rest, rest_mask) = self.after_first();
+        let zeros = self.operand.low_zeros;
+        let signed = || {
+            let unused = 64 - self.bits.len();
+            ((raw << unused) as i64) >> unused
+        };
+        Some(match &self.operand.kind {
+            OperandKind::Register
+            | OperandKind::RegisterList
+            | OperandKind::Immediate { signed: false } => (raw as i64) << zeros,
+            OperandKind::Immediate { signed: true } | OperandKind::PcRelative { .. } => {
+                (signed() << zeros) + self.base()
+            }
+            OperandKind::SignMagnitude => match (raw >> rest, (raw & rest_mask) as i64) {
+                (0, 0) => NEGATIVE_ZERO,
+                (0, magnitude) => -(magnitude << zeros),
+                (_, magnitude) => magnitude << zeros,
+            },
+            OperandKind::Rotated { step } => {
+                let rotation = (raw >> rest) as u32 * u32::from(*step);
+                ((raw & rest_mask) as u32).rotate_right(rotation).into()
+            }
+            OperandKind::Names(names) => {
+                names.iter().find(|(v, _)| u64::from(*v) == raw)?;
+                raw as i64
+            }
+        })
+    }
+
+    /// The only fields' bits that could stand for `value`. The caller checks
+    /// them with [`Self::interpret`], which finds range and alignment errors.
+    fn propose(&self, value: i64) -> u64 {
+        let (rest, rest_mask) = self.after_first();
+        let zeros = self.operand.low_zeros;
+        let mask = (1 << self.bits.len()) - 1;
+        match &self.operand.kind {
+            OperandKind::SignMagnitude if value == NEGATIVE_ZERO => 0,
+            OperandKind::SignMagnitude => {
+                let sign = u64::from(value >= 0) << rest;
+                sign | value.unsigned_abs() >> zeros & rest_mask
+            }
+            OperandKind::Rotated { step } => (0..1u64 << self.first_width)
+                .map(|n| {
+                    let unrotated = (value as u32).rotate_left(n as u32 * u32::from(*step));
+                    (n, u64::from(unrotated))
+                })
+                .find(|(_, unrotated)| unrotated & !rest_mask == 0)
+                .map_or(0, |(n, unrotated)| n << rest | unrotated),
+            _ => (value.wrapping_sub(self.base()) >> zeros) as u64 & mask,
+        }
+    }
+
+    /// Whether equal raw values always mean the same value.
+    fn same_layout(&self, other: &Self) -> bool {
+        let layout = |o: &Self| (o.bits.len(), o.operand.low_zeros);
+        let splits = matches!(self.operand.kind, OperandKind::Rotated { .. });
+        self.operand.kind == other.operand.kind
+            && layout(self) == layout(other)
+            && (!splits || self.first_width == other.first_width)
+    }
+
+    /// Limits `encodings` to the values that have a name.
+    fn restrict(
+        &self,
+        allowed: &[BitPattern],
+        encodings: Vec<BitPattern>,
+    ) -> Result<Vec<BitPattern>, String> {
+        let OperandKind::Names(names) = &self.operand.kind else {
+            return Ok(encodings);
+        };
+        let any = BitPattern::variable(allowed[0].len());
+        let mut unnamed = vec![any.clone()];
+        for (value, text) in names {
+            let mut pattern = any.clone();
+            self.fix(&mut pattern, (*value).into());
+            if common(allowed, from_ref(&pattern)).is_none() {
+                let name = &self.operand.name;
+                return Err(format!(
+                    "operand `{name}`: the ISA does not allow `{text}` ({value})"
+                ));
+            }
+            unnamed = subtract(unnamed, &[pattern]);
+        }
+        // The ISA often excludes the same values. Leaving those out here keeps
+        // the patterns few and large.
+        unnamed.retain(|pattern| common(allowed, from_ref(pattern)).is_some());
+        Ok(subtract(encodings, &unnamed))
+    }
+
+    /// Sets the operand's bits in a pattern for the whole instruction.
+    fn fix(&self, pattern: &mut BitPattern, raw: u64) {
+        let last = pattern.len() - 1;
+        let word = word_to_bits(self.insert(raw).into(), pattern.len());
+        for bit in &self.bits {
+            pattern.bits[last - bit] = word[last - bit];
+        }
+    }
+}
+
+impl<'a> ResolvedAlias<'a> {
+    fn new(syntax: &Syntax, alias: &'a Alias, forms: &[ResolvedForm]) -> Result<Self, String> {
+        let target = forms
+            .iter()
+            .position(|f| f.form.name == alias.target)
+            .ok_or_else(|| format!("no form is named {}", alias.target))?;
+        let form = &forms[target];
+        if alias.operands.len() != form.operands.len() {
+            let (want, got) = (form.operands.len(), alias.operands.len());
+            return Err(format!("{} has {want} operands, {got} given", alias.target));
+        }
+        // Each name, with the first target operand that uses it.
+        let mut named: Vec<(&str, usize)> = vec![];
+        let mut pattern = form.pattern.clone();
+        for (index, operand) in form.operands.iter().enumerate() {
+            match &alias.operands[index] {
+                AliasOperand::Value(value) => operand.fix(&mut pattern, operand.encode(*value)?),
+                AliasOperand::Named(name) => match named.iter().find(|(n, _)| n == name) {
+                    None => named.push((name, index)),
+                    Some((_, first)) if form.operands[*first].same_layout(operand) => {}
+                    Some(_) => return Err(format!("`{name}` is used for different operands")),
+                },
+            }
+        }
+        if common(&form.encodings, &[pattern]).is_none() {
+            return Err("the ISA allows none of its encodings".into());
+        }
+        let operands: Vec<_> = named
+            .iter()
+            .map(|&(name, index)| (name, &form.operands[index].operand.kind))
+            .collect();
+        let mut text = syntax.tokens(&alias.text, &operands)?;
+        for token in &mut text {
+            if let Token::Operand(index) = token {
+                *index = named[*index].1;
+            }
+        }
+        Ok(Self {
+            alias,
+            target,
+            text,
+        })
+    }
+
+    /// Whether the alias can spell this instruction.
+    pub fn applies(&self, instruction: &AsmInstruction) -> bool {
+        let mut named = HashMap::new();
+        self.target == instruction.form
+            && self
+                .alias
+                .operands
+                .iter()
+                .zip(&instruction.operands)
+                .all(|(operand, value)| match operand {
+                    AliasOperand::Value(fixed) => fixed == value,
+                    AliasOperand::Named(name) => {
+                        named.insert(name, value).unwrap_or(value) == value
+                    }
+                })
+    }
+}
+
+fn find_form<'a>(
+    isa: &'a ISA,
+    instruction: &str,
+    form: &str,
+) -> Result<(&'a Instruction, &'a InstructionForm), String> {
+    let mut found = isa
+        .instructions
+        .iter()
+        .filter(|i| i.name == instruction)
+        .flat_map(|i| i.forms.iter().map(move |f| (i, f)))
+        .filter(|(_, f)| f.name == form);
+    match (found.next(), found.next()) {
+        (Some(found), None) => Ok(found),
+        (None, _) => Err(format!("the ISA has no form {instruction}/{form}")),
+        _ => Err(format!("the ISA has two forms {instruction}/{form}")),
+    }
+}
+
+/// Named fields, with their bit indexes from the most significant bit.
+type Fields<'a> = BTreeMap<&'a str, (&'a InstructionField, Range<usize>)>;
+
+fn fields(encoding: &InstructionForm) -> Result<Fields<'_>, String> {
+    if encoding.width() > 64 {
+        return Err("instructions wider than 64 bits are not supported".into());
+    }
+    let mut fields = BTreeMap::new();
+    let mut start = 0;
+    for field in &encoding.fields {
+        let range = start..start + field.width();
+        start = range.end;
+        match &field.name {
+            Some(name) if fields.insert(name.as_str(), (field, range)).is_some() => {
+                return Err(format!("the ISA has two fields named `{name}`"));
+            }
+            None if !is_concrete(&field.pattern) => {
+                return Err("the ISA has an unnamed field with free bits".into());
+            }
+            _ => {}
+        }
+    }
+    Ok(fields)
+}
+
+/// The form's constant bits with some fields limited to a pattern.
+fn fix_fields(
+    encoding: &InstructionForm,
+    fields: &Fields,
+    fixed: &[(FieldName, BitPattern)],
+) -> Result<BitPattern, String> {
+    let constant = encoding.fields.iter().flat_map(|f| f.pattern.bits.clone());
+    let mut pattern = BitPattern::new(constant.collect());
+    let mut names = HashSet::new();
+    for (name, value) in fixed {
+        let (field, range) = fields
+            .get(name.as_str())
+            .ok_or_else(|| format!("the ISA has no field `{name}` to fix"))?;
+        if !names.insert(name) {
+            return Err(format!("field `{name}` is fixed twice"));
+        }
+        if !field.pattern.covers(value) {
+            let (want, got) = (show(&field.pattern.bits), show(&value.bits));
+            return Err(format!("field `{name}` is {want}, so it cannot be {got}"));
+        }
+        pattern.bits[range.clone()].copy_from_slice(&value.bits);
+    }
+    Ok(pattern)
+}
+
+/// Patterns of every encoding that the form's predicate allows, sorted.
+fn allowed_encodings(encoding: &InstructionForm) -> Vec<BitPattern> {
+    let patterns = encoding.matching_patterns().into_iter();
+    patterns.map(BitPattern::new).collect()
+}
+
+/// What is left of `from` without `remove`.
+fn subtract(from: Vec<BitPattern>, remove: &[BitPattern]) -> Vec<BitPattern> {
+    remove.iter().fold(from, |rest, pattern| {
+        rest.iter().flat_map(|r| r.cube_subtract(pattern)).collect()
+    })
+}
+
+/// The part that each pair of patterns shares, for pairs that share one.
+fn overlaps(a: &[BitPattern], b: &[BitPattern]) -> impl Iterator<Item = BitPattern> {
+    a.iter()
+        .flat_map(move |a| b.iter().map(move |b| (a, b)))
+        .filter_map(|(a, b)| common_pattern(&a.bits, &b.bits))
+        .map(BitPattern::new)
+}
+
+fn common(a: &[BitPattern], b: &[BitPattern]) -> Option<BitPattern> {
+    overlaps(a, b).next()
+}
+
+fn intersect(a: &[BitPattern], b: &[BitPattern]) -> Vec<BitPattern> {
+    let unique: HashSet<_> = overlaps(a, b).collect();
+    unique.into_iter().collect()
+}
+
+fn is_concrete(pattern: &BitPattern) -> bool {
+    pattern.bits.iter().all(Bit::is_concrete)
 }

@@ -2,7 +2,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use crate::{
-    bit::{Bit, BitPattern},
+    bit::{Bit, BitPattern, common_pattern, show},
     isa_specification::{
         DecodeIndex, DecodedInstruction, ISA, Instruction, InstructionForm, Predicate,
     },
@@ -89,17 +89,6 @@ pub fn word_to_bits(word: u128, width: usize) -> Vec<Bit> {
             } else {
                 Bit::Low
             }
-        })
-        .collect()
-}
-
-/// Text accepted by [`BitPattern::parse`].
-fn show(bits: &[Bit]) -> String {
-    bits.iter()
-        .map(|bit| match bit {
-            Bit::Low => '0',
-            Bit::High => '1',
-            Bit::Var | Bit::Test => 'x',
         })
         .collect()
 }
@@ -284,7 +273,8 @@ impl Machine {
         let mut earlier: Vec<(&Instruction, &InstructionForm, Vec<Vec<Bit>>)> = Vec::new();
         for instruction in &self.isa.instructions {
             for form in &instruction.forms {
-                let stored: Vec<_> = matching_patterns(form)
+                let stored: Vec<_> = form
+                    .matching_patterns()
                     .iter()
                     .map(|bits| order.swap_stored_order(bits))
                     .collect();
@@ -345,7 +335,7 @@ fn check_no_test_bits(pattern: &BitPattern) -> Result<(), String> {
     Ok(())
 }
 
-/// Rejects conditions on which decoding and [`matching_patterns`] could
+/// Rejects conditions on which decoding and [`InstructionForm::matching_patterns`] could
 /// disagree: they must name one field or bit that exists, and compare it with
 /// values of its own width.
 fn check_condition(form: &InstructionForm, condition: &Predicate) -> Result<(), String> {
@@ -395,48 +385,6 @@ fn check_condition(form: &InstructionForm, condition: &Predicate) -> Result<(), 
             check_values(field_name, values)
         }
     }
-}
-
-/// Patterns that together match exactly the encodings of `form`, in a fixed
-/// order. A condition constrains each field on its own, so the patterns are the
-/// product of the choices for each field.
-///
-/// `InstructionForm::fields_to_encodings` answers a narrower question. It needs
-/// the used values of each field, and refuses unnamed fields with free bits.
-fn matching_patterns(form: &InstructionForm) -> Vec<Vec<Bit>> {
-    let mut patterns = vec![Vec::new()];
-    let mut start = 0;
-    for field in &form.fields {
-        let name = field.name.as_deref().unwrap_or_default();
-        let mut choices = form.constrain_variable_bits(&field.pattern, start, name);
-        // The choices come from a hash set.
-        choices.sort_by_cached_key(|choice| show(&choice.bits));
-        patterns = patterns
-            .iter()
-            .flat_map(|prefix| {
-                choices
-                    .iter()
-                    .map(move |choice| [prefix.as_slice(), &choice.bits].concat())
-            })
-            .collect();
-        start += field.width();
-    }
-    patterns
-}
-
-/// The encodings that match both patterns, if any. The shorter pattern is
-/// compared with the start of the longer one.
-fn common_pattern(a: &[Bit], b: &[Bit]) -> Option<Vec<Bit>> {
-    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
-    let mut common = long.to_vec();
-    for (bit, other) in common.iter_mut().zip(short) {
-        if !bit.is_concrete() {
-            *bit = *other;
-        } else if other.is_concrete() && bit != other {
-            return None;
-        }
-    }
-    Some(common)
 }
 
 #[derive(Clone, Debug, Error, PartialEq, Eq)]

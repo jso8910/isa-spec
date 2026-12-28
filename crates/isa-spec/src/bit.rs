@@ -298,6 +298,32 @@ impl BitPattern {
     }
 }
 
+/// Text accepted by [`BitPattern::parse`].
+pub(crate) fn show(bits: &[Bit]) -> String {
+    bits.iter()
+        .map(|bit| match bit {
+            Bit::Low => '0',
+            Bit::High => '1',
+            Bit::Var | Bit::Test => 'x',
+        })
+        .collect()
+}
+
+/// The encodings that match both patterns, if any. The shorter pattern is
+/// compared with the start of the longer one.
+pub(crate) fn common_pattern(a: &[Bit], b: &[Bit]) -> Option<Vec<Bit>> {
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    let mut common = long.to_vec();
+    for (bit, other) in common.iter_mut().zip(short) {
+        if !bit.is_concrete() {
+            *bit = *other;
+        } else if other.is_concrete() && bit != other {
+            return None;
+        }
+    }
+    Some(common)
+}
+
 /// Lookup table implementation for boolean functions involving the Bit enum
 #[derive(Debug, PartialEq, Eq, Hash, Clone)]
 pub struct LookupTable {
