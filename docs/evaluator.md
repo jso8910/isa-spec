@@ -31,7 +31,8 @@ while state.registers[&pc].value != exit {
 | `PreparedInstruction::writes`, `writes_into` | Compute a `WriteSet` from the pre-state without changing it. `writes_into` reuses buffers. |
 | `WriteSet::{registers, memory, pc, commit}` | Inspect the simultaneous writes or apply them |
 | `PreparedInstruction::execute` | Compute and commit. Return the value written to the PC, if any. |
-| `PreparedInstruction::for_machine` | `new` with the byte order and alignment rule of a `Machine` |
+| `PreparedInstruction::for_machine` | `new` with the byte order, alignment rule and delay slots of a `Machine` |
+| `PreparedInstruction::delay_slots` | Delay slots of a decoded instruction |
 | `PreparedInstruction::with_data_endianness` | Choose the byte order alone |
 | `PcConvention::step` | `execute` with a PC read offset and a fallthrough rule, for one decoded instruction |
 | `Runner::{new, step, in_delay_slot}` | Fetch, decode and run a `Machine`'s program, with delay slots |
@@ -100,39 +101,45 @@ definitions assume PC+8, and 0 for RISC-V. Without a PC write, `step` adds
 
 ### Delay slots
 
-With `delay_slots` = 1, the instruction after a control transfer runs before the
-transfer takes effect. More than one slot is refused.
+`delay_slots` is the number of instructions after a control transfer that run
+before it takes effect. `delay_slot_exceptions` gives another number for the
+instructions it names. Zero, one and two are supported. For example, OpenRISC
+1000 jumps have one slot but `l.rfe` has none, and a Lanai branch has one but a
+load into the PC has two.
+
+`PreparedInstruction::delay_slots` gives the number for a decoded instruction.
+It is zero if the encoding is not a control transfer, so an exception for a load
+affects only loads into the PC.
 
 - A control transfer is an instruction whose encoding names the PC as a
   destination, or which writes the PC. A conditional branch is one even when it
-  is not taken or never can be, and the instruction after it is still in a delay
-  slot. Define branches separately from other instructions, because a guard on
+  is not taken or never can be, and the instructions after it are still in delay
+  slots. Define branches separately from other instructions, because a guard on
   the opcode does not tell them apart here.
-- The condition and target are computed before the slot runs. The transfer's
-  other writes, such as a link register, commit before the slot too, so the slot
+- The condition and target are computed before the slots run. The transfer's
+  other writes, such as a link register, commit before the slots too, so a slot
   sees them and may replace them.
-- A control transfer in a delay slot is an error, taken or not.
-- Between the two steps, the PC register holds the slot's address and
-  `Runner::in_delay_slot` is true.
+- A control transfer in any delay slot is an error, taken or not.
+- Until the last slot has run, the PC register holds the address of the next slot
+  and `Runner::in_delay_slot` is true.
+- An instruction that computes its destination register from state, finds the PC
+  and would have slots is an error, because its encoding does not show them.
 
 Nothing adjusts a return address. A call's effect computes it from the PC that
-it reads. To return after the slot, it must give its own address plus the sizes
-of the call and of the slot. With 4-byte instructions that is
+it reads. To return after the slots, it must give its own address plus the sizes
+of the call and of its slots. With 4-byte instructions and one slot that is
 PC - `pc_read_offset` + 8. This matches `l.jal` in the OpenRISC 1000 manual,
 which links the address of the delay slot plus 4.
-
-Every transfer of such a machine has a slot. An instruction that transfers
-control at once, such as the OpenRISC `l.rfe`, cannot be described.
 
 ## Validation
 
 `Machine::validate` checks the machine name, instruction sizes and alignment,
-delay slots, register identifiers and widths, unique names and form conditions. It then
-compares every pair of forms and refuses two that can match the same bytes,
-including a shorter instruction that is a prefix of a longer one. The error
-names both forms and gives a pattern that they share. Whether one instruction is
-a prefix of another depends on `instruction_endianness`. It does not check the
-assembly syntax or the effects.
+delay slots and the names of their exceptions, register identifiers and widths,
+unique names and form conditions. It then compares every pair of forms and
+refuses two that can match the same bytes, including a shorter instruction that
+is a prefix of a longer one. The error names both forms and gives a pattern that
+they share. Whether one instruction is a prefix of another depends on
+`instruction_endianness`. It does not check the assembly syntax or the effects.
 
 ## Division
 

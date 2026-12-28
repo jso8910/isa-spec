@@ -117,6 +117,7 @@ fn machine_is_valid_and_pc_reads_are_offset() {
         instruction_alignment: 4,
         pc_read_offset: 8,
         delay_slots: 0,
+        delay_slot_exceptions: vec![],
         strict_alignment: false,
         syntax: Syntax::default(),
     };

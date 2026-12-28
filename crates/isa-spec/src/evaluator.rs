@@ -171,6 +171,8 @@ pub struct PreparedInstruction {
     effects: Vec<Effect>,
     pc: BitWord,
     is_control_transfer: bool,
+    /// Delay slots that this instruction has if it transfers control.
+    transfer_slots: u8,
     memory: MemoryRules,
 }
 
@@ -188,8 +190,8 @@ impl PreparedInstruction {
     /// effect they rule out is not part of the decoded instruction and is not
     /// checked, so one definition can serve encodings of different widths.
     ///
-    /// Memory is little-endian and has no alignment rule. Use
-    /// [`Self::for_machine`] to take both from a [`Machine`].
+    /// Memory is little-endian and has no alignment rule, and there are no delay
+    /// slots. Use [`Self::for_machine`] to take these from a [`Machine`].
     pub fn new(instruction: &DecodedInstruction, isa: &ISA) -> Result<Self> {
         let definition = isa
             .instructions
@@ -257,15 +259,18 @@ impl PreparedInstruction {
             effects,
             pc,
             is_control_transfer,
+            transfer_slots: 0,
             memory: MemoryRules::default(),
         })
     }
 
-    /// Like [`Self::new`], with the machine's byte order and alignment rule.
+    /// Like [`Self::new`], with the machine's byte order, alignment rule and
+    /// delay slots.
     pub fn for_machine(instruction: &DecodedInstruction, machine: &Machine) -> Result<Self> {
         let mut prepared =
             Self::new(instruction, &machine.isa)?.with_data_endianness(machine.data_endianness);
         prepared.memory.strict_alignment = machine.strict_alignment;
+        prepared.transfer_slots = machine.transfer_slots(&instruction.name);
         Ok(prepared)
     }
 
@@ -282,6 +287,16 @@ impl PreparedInstruction {
     /// apart only in its guards, is a control transfer for every encoding.
     pub fn is_control_transfer(&self) -> bool {
         self.is_control_transfer
+    }
+
+    /// How many instructions after this one run before its transfer takes effect.
+    /// It is 0 unless [`Self::is_control_transfer`] holds.
+    pub fn delay_slots(&self) -> u8 {
+        if self.is_control_transfer {
+            self.transfer_slots
+        } else {
+            0
+        }
     }
 
     /// Computes every write from `state` without changing it.
@@ -449,6 +464,10 @@ pub enum StepError {
     Decode { address: u128, error: DecodeError },
     #[error("at {address:#x}: {instruction} is a control transfer in a delay slot")]
     TransferInDelaySlot { address: u128, instruction: String },
+    /// The instruction would have delay slots, but its encoding does not show
+    /// that it transfers control.
+    #[error("at {address:#x}: {instruction} computed the PC as its destination register")]
+    ComputedTransfer { address: u128, instruction: String },
     #[error(transparent)]
     Eval(#[from] EvalError),
 }
@@ -459,15 +478,15 @@ pub struct Step<'a> {
     pub address: u128,
     pub instruction: &'a DecodedInstruction,
     /// The value it wrote to the PC, or `None` if it did not transfer control.
-    /// With a delay slot, this takes effect after the next instruction.
+    /// This takes effect after the instruction's delay slots.
     pub target: Option<u128>,
 }
 
 /// Runs the program in a state's memory, one instruction at a time.
 ///
-/// See `docs/evaluator.md` for the meaning of the PC and of the delay slot.
+/// See `docs/evaluator.md` for the meaning of the PC and of delay slots.
 /// Use one runner per program run, because it remembers a transfer that is
-/// waiting for its delay slot.
+/// waiting for its delay slots.
 #[derive(Clone, Debug)]
 pub struct Runner<'a> {
     machine: &'a Machine,
@@ -475,14 +494,15 @@ pub struct Runner<'a> {
     /// Instructions already prepared, by the bytes fetched for them. Every step
     /// still fetches, so a program may modify itself.
     prepared: HashMap<Vec<u8>, (DecodedInstruction, PreparedInstruction)>,
-    /// Set when the next instruction is in a delay slot.
-    delay_slot: Option<DelaySlot>,
+    transfer: Transfer,
 }
 
-#[derive(Clone, Copy, Debug)]
-struct DelaySlot {
-    /// Where execution continues after the slot, or `None` to fall through
-    /// because the transfer was not taken.
+/// What the last instruction outside a delay slot does to the PC.
+#[derive(Clone, Copy, Debug, Default)]
+struct Transfer {
+    /// Delay slots still to run before it takes effect.
+    slots: u8,
+    /// Where execution then continues, or `None` to fall through.
     target: Option<u128>,
 }
 
@@ -494,14 +514,14 @@ impl<'a> Runner<'a> {
             machine,
             decoder: machine.decoder()?,
             prepared: HashMap::new(),
-            delay_slot: None,
+            transfer: Transfer::default(),
         })
     }
 
     /// Whether the next instruction is in a delay slot. The PC register then
     /// holds the slot's address, not the target of the transfer.
     pub fn in_delay_slot(&self) -> bool {
-        self.delay_slot.is_some()
+        self.transfer.slots > 0
     }
 
     /// Runs the instruction at the address in the PC register, then sets that
@@ -526,24 +546,38 @@ impl<'a> Runner<'a> {
             instruction_bytes: (decoded.bits.len() / 8) as u32,
         };
         let (writes, fallthrough) = convention.writes(prepared, state)?;
-        // The slot after a transfer that was not taken is still a delay slot.
-        let transfer = prepared.is_control_transfer() || writes.pc.is_some();
-        let (next, delay_slot) = match self.delay_slot {
-            Some(_) if transfer => {
+        let names_pc = prepared.is_control_transfer();
+        // An instruction without slots is a transfer that takes effect at once,
+        // to the fallthrough address if it did not write the PC.
+        let transfer = if self.transfer.slots > 0 {
+            if names_pc || writes.pc.is_some() {
                 return Err(StepError::TransferInDelaySlot {
                     address: address.value,
                     instruction: decoded.name.clone(),
                 });
             }
-            Some(DelaySlot { target }) => (target, None),
-            None if transfer && machine.delay_slots == 1 => {
-                (None, Some(DelaySlot { target: writes.pc }))
+            Transfer {
+                slots: self.transfer.slots - 1,
+                ..self.transfer
             }
-            None => (writes.pc, None),
+        } else {
+            if !names_pc && writes.pc.is_some() && prepared.transfer_slots > 0 {
+                return Err(StepError::ComputedTransfer {
+                    address: address.value,
+                    instruction: decoded.name.clone(),
+                });
+            }
+            Transfer {
+                slots: prepared.delay_slots(),
+                target: writes.pc,
+            }
         };
-        let next = next.unwrap_or(fallthrough.value);
+        let next = transfer
+            .target
+            .filter(|_| transfer.slots == 0)
+            .unwrap_or(fallthrough.value);
         commit_and_continue(&writes, state, pc, next, fallthrough.width);
-        self.delay_slot = delay_slot;
+        self.transfer = transfer;
         Ok(Step {
             address: address.value,
             instruction: decoded,

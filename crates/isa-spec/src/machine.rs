@@ -13,6 +13,8 @@ use thiserror::Error;
 
 /// Longest instruction that [`Machine::validate`] accepts.
 const MAX_INSTRUCTION_BITS: usize = 64;
+/// Most delay slots that [`Machine::validate`] accepts.
+const MAX_DELAY_SLOTS: u8 = 2;
 
 /// The order in which the bytes of a value are stored.
 ///
@@ -119,6 +121,9 @@ pub struct Machine {
     pub pc_read_offset: u32,
     /// Instructions after a control transfer that run before it takes effect.
     pub delay_slots: u8,
+    /// ISA instructions whose control transfers have another number of slots.
+    /// An encoding that is not a control transfer has none in any case.
+    pub delay_slot_exceptions: Vec<(String, u8)>,
     /// A load or store must be aligned to its own size.
     pub strict_alignment: bool,
     pub syntax: Syntax,
@@ -143,12 +148,7 @@ impl Machine {
                 "machine name {name:?} must be lower-case letters and digits, starting with a letter"
             ));
         }
-        if self.delay_slots > 1 {
-            return Err(format!(
-                "{} delay slots are not supported, only 0 or 1",
-                self.delay_slots
-            ));
-        }
+        self.check_delay_slots()?;
         let alignment = self.instruction_alignment;
         if !alignment.is_power_of_two() {
             return Err(format!(
@@ -216,6 +216,37 @@ impl Machine {
             sizes.insert(width / 8);
         }
         Ok(sizes)
+    }
+
+    fn check_delay_slots(&self) -> Result<(), String> {
+        let exceptions = &self.delay_slot_exceptions;
+        for (name, _) in exceptions {
+            if !self.isa.instructions.iter().any(|i| i.name == *name) {
+                return Err(format!(
+                    "delay slot exception for unknown instruction {name}"
+                ));
+            }
+        }
+        check_unique(
+            "delay slot exception for instruction",
+            exceptions.iter().map(|(name, _)| name),
+        )?;
+        let counts = exceptions.iter().map(|(_, slots)| *slots);
+        match counts.chain([self.delay_slots]).max() {
+            Some(slots) if slots > MAX_DELAY_SLOTS => Err(format!(
+                "{slots} delay slots are not supported, only up to {MAX_DELAY_SLOTS}"
+            )),
+            _ => Ok(()),
+        }
+    }
+
+    /// Slots after `instruction` if it is encoded as a control transfer.
+    /// `PreparedInstruction::delay_slots` answers for a decoded instruction.
+    pub(crate) fn transfer_slots(&self, instruction: &str) -> u8 {
+        self.delay_slot_exceptions
+            .iter()
+            .find(|(name, _)| name == instruction)
+            .map_or(self.delay_slots, |(_, slots)| *slots)
     }
 
     /// The SP must be listed. The PC may be listed, as when it is also a general

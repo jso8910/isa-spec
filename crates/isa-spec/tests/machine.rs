@@ -4,7 +4,7 @@
 //! give its size, so no instruction is a prefix of another in either byte order.
 use isa_spec::{
     bit::{Bit, BitPattern},
-    evaluator::{EvalError, Fault, Runner, Step, StepError},
+    evaluator::{EvalError, Fault, PreparedInstruction, Runner, Step, StepError},
     instruction_semantics::*,
     isa_specification::*,
     machine::{DecodeError, Endianness, Machine, word_to_bits},
@@ -119,6 +119,7 @@ fn toy(endianness: Endianness, pc_read_offset: u32, delay_slots: u8, link: u32) 
         instruction_alignment: 2,
         pc_read_offset,
         delay_slots,
+        delay_slot_exceptions: vec![],
         strict_alignment: true,
         syntax: Syntax::default(),
     }
@@ -211,7 +212,9 @@ fn instruction_bits_convert_to_stored_bytes() {
 #[test]
 fn validation_names_the_problem() {
     for order in ORDERS {
-        assert_eq!(toy(order, 0, 1, 4).validate(), Ok(()));
+        for slots in 0..=2 {
+            assert_eq!(toy(order, 0, slots, 4).validate(), Ok(()));
+        }
     }
     let rejected = |expected: &str, change: &dyn Fn(&mut Machine)| {
         let mut machine = toy(Endianness::Big, 0, 0, 4);
@@ -223,7 +226,16 @@ fn validation_names_the_problem() {
     for name in ["", "1a", "aB", "a_b", "é"] {
         rejected("machine name", &|m| m.name = name.into());
     }
-    rejected("2 delay slots", &|m| m.delay_slots = 2);
+    rejected("3 delay slots", &|m| m.delay_slots = 3);
+    for (expected, names, slots) in [
+        ("3 delay slots", &["call"][..], 3),
+        ("unknown instruction jump", &["call", "jump"], 1),
+        ("duplicate delay slot exception", &["call", "call"], 1),
+    ] {
+        rejected(expected, &|m| {
+            m.delay_slot_exceptions = names.iter().map(|&n| (n.into(), slots)).collect();
+        });
+    }
     for alignment in [0, 3] {
         rejected("not a power of two", &|m| {
             m.instruction_alignment = alignment
@@ -424,62 +436,118 @@ fn programs_run_from_memory() {
     }
 }
 
-/// The slot runs once before a transfer takes effect, sees the values that the
-/// transfer wrote, and runs even if the branch is not taken.
+/// Slots run once before a transfer takes effect, see the values that the
+/// transfer wrote, and run even if the branch is not taken. The count is the
+/// machine's own or one given for each instruction.
 #[test]
-fn one_delay_slot_runs_before_the_target() {
+fn delay_slots_run_before_the_target() {
     let program = [
-        ("call", 0, 10),          // 0, slot at 4, link 6, to 10
-        ("addi", LINK, 1),        // 4
-        ("addi", 1, 1),           // 6
-        ("addi", 1, 1),           // 8
-        ("branch_nonzero", 2, 6), // 10, not taken
-        ("addi", 2, 5),           // 12
-        ("branch_nonzero", 2, 6), // 14, to 20
-        ("addi", 2, 5),           // 16
-        ("addi", 1, 1),           // 18
-        ("addi", 3, 1),           // 20
+        ("call", 0, 12),           // 0, slots at 4 and 6, to 12
+        ("addi", LINK, 1),         // 4
+        ("load_half", 4, 0),       // 6
+        ("addi", 1, 1),            // 10
+        ("branch_nonzero", 2, 12), // 12, not taken, slots at 14 and 16
+        ("addi", 2, 5),            // 14
+        ("load_half", 4, 0),       // 16
+        ("branch_nonzero", 2, 10), // 20, to 30, slots at 22 and 24
+        ("addi", 2, 5),            // 22
+        ("load_half", 4, 0),       // 24
+        ("addi", 1, 1),            // 28
+        ("addi", 3, 1),            // 30
     ];
-    for order in ORDERS {
-        for offset in [0, 4] {
-            let machine = toy(order, offset, 1, 6);
-            let mut state = load(&machine, &program);
-            assert_eq!(
-                run(&machine, &mut state),
-                (vec![0, 4, 10, 12, 14, 16, 20], None)
-            );
-            assert_eq!(state.registers[&LINK.into()].value, START + 7);
-            assert_eq!([1, 2, 3].map(|r| state.registers[&r].value), [0, 10, 1]);
-
-            let machine = toy(order, offset, 0, 4);
-            let mut state = load(&machine, &program);
-            assert_eq!(run(&machine, &mut state).0, [0, 10, 12, 14, 20]);
-            assert_eq!(state.registers[&LINK.into()].value, START + 4);
+    // For each count: the trace, the distance from the call to its return
+    // address, and what the slots leave in the link register and in register 2.
+    let expected: [(&[u128], u32, u128, u128); 3] = [
+        (&[0, 12, 14, 16, 20, 30], 4, 4, 5),
+        (&[0, 4, 12, 14, 16, 20, 22, 30], 6, 7, 10),
+        (&[0, 4, 6, 12, 14, 16, 20, 22, 24, 30], 10, 11, 10),
+    ];
+    for (slots, (trace, link, linked, r2)) in (0..).zip(expected) {
+        for (order, offset) in ORDERS.into_iter().flat_map(|o| [(o, 0), (o, 4)]) {
+            let default = toy(order, offset, slots, link);
+            let mut named = toy(order, offset, (slots + 1) % 3, link);
+            named.delay_slot_exceptions =
+                ["call", "branch_nonzero"].map(|n| (n.into(), slots)).into();
+            for machine in [default, named] {
+                let mut state = load(&machine, &program);
+                assert_eq!(run(&machine, &mut state), (trace.to_vec(), None));
+                assert_eq!(state.registers[&LINK.into()].value, START + linked);
+                assert_eq!([1, 2, 3].map(|r| state.registers[&r].value), [0, r2, 1]);
+            }
         }
     }
 
-    // Between the two steps, the PC register holds the address of the slot.
-    let machine = toy(Endianness::Big, 0, 1, 6);
+    // Until the slots have run, the PC register holds the address of the next.
+    let machine = toy(Endianness::Big, 0, 2, 10);
     let mut state = load(&machine, &program);
     let mut runner = Runner::new(&machine).unwrap();
-    let step = runner.step(&mut state).unwrap();
-    assert_eq!(step.instruction.name, "call");
-    assert_eq!(step.target, Some(START + 10));
-    assert!(runner.in_delay_slot());
-    assert_eq!(state.registers[&PC.into()].value, START + 4);
-    assert_eq!(runner.step(&mut state).unwrap().target, None);
-    assert!(!runner.in_delay_slot());
-    assert_eq!(state.registers[&PC.into()].value, START + 10);
+    for (name, target, next) in [
+        ("call", Some(START + 12), 4),
+        ("addi", None, 6),
+        ("load_half", None, 12),
+    ] {
+        let step = runner.step(&mut state).unwrap();
+        assert_eq!(
+            (step.instruction.name.as_str(), step.target),
+            (name, target)
+        );
+        assert_eq!(state.registers[&PC.into()].value, START + next);
+        assert_eq!(runner.in_delay_slot(), next != 12);
+    }
+}
+
+/// One machine can mix counts. Only the encodings of an instruction that name
+/// the PC have slots, so `addi` has two when it writes the PC and none otherwise.
+#[test]
+fn instructions_can_have_their_own_delay_slots() {
+    let mut machine = toy(Endianness::Big, 0, 1, 4);
+    machine.delay_slot_exceptions = vec![("addi".into(), 2), ("call".into(), 0)];
+    let decoder = machine.decoder().unwrap();
+    for (instruction, slots) in [
+        (("addi", PC, 0), 2),
+        (("addi", 1, 0), 0),
+        (("call", 0, 0), 0),
+        (("branch_nonzero", 1, 0), 1),
+        (("store", 1, 0), 0),
+    ] {
+        let bits = encode(&machine, instruction);
+        let stored = machine.instruction_endianness.bytes_from_bits(&bits);
+        let decoded = decoder.decode(&stored.unwrap()).unwrap();
+        let prepared = PreparedInstruction::for_machine(&decoded, &machine).unwrap();
+        assert_eq!(prepared.delay_slots(), slots, "{instruction:?}");
+    }
+    let program = [
+        ("addi", PC, 10),         // 0, to 10, slots at 2 and 4
+        ("addi", 1, 1),           // 2
+        ("load_half", 2, 0),      // 4
+        ("addi", 1, 16),          // 8
+        ("call", 0, 6),           // 10, to 16, no slot
+        ("addi", 1, 16),          // 14
+        ("branch_nonzero", 1, 6), // 16, to 22, slot at 18
+        ("addi", 3, 1),           // 18
+        ("addi", 1, 16),          // 20
+        ("addi", 3, 1),           // 22
+    ];
+    let mut state = load(&machine, &program);
+    let trace = vec![0, 2, 4, 10, 16, 18, 22];
+    assert_eq!(run(&machine, &mut state), (trace, None));
+    assert_eq!([1, 3].map(|r| state.registers[&r].value), [1, 2]);
 }
 
 #[test]
 fn a_transfer_in_a_delay_slot_is_an_error() {
     // Neither branch is taken: the encoding alone makes it an error. That holds
     // even if the encoding rules the branch out, as a condition "never" does.
-    let program = [("branch_nonzero", 1, 4), ("branch_nonzero", 1, 4)];
+    let branch = ("branch_nonzero", 1, 4);
     for never in [false, true] {
-        let with_slots = |delay_slots| {
-            let mut machine = toy(Endianness::Big, 0, delay_slots, 6);
+        // The second branch is in the last slot, or just after it.
+        for (slots, program) in [
+            (0, vec![branch, branch]),
+            (1, vec![branch, branch]),
+            (1, vec![branch, ("addi", 2, 1), branch]),
+            (2, vec![branch, ("addi", 2, 1), branch]),
+        ] {
+            let mut machine = toy(Endianness::Big, 0, slots, 6);
             if never {
                 let Effect::WriteRegister { guard, .. } =
                     &mut machine.isa.instructions[1].effects[0]
@@ -488,20 +556,40 @@ fn a_transfer_in_a_delay_slot_is_an_error() {
                 };
                 *guard = bool_const(false);
             }
-            machine
-        };
-        let machine = with_slots(1);
-        let mut state = load(&machine, &program);
-        let error = StepError::TransferInDelaySlot {
-            address: START + 2,
-            instruction: "branch_nonzero".into(),
-        };
-        assert_eq!(run(&machine, &mut state), (vec![0], Some(error)));
-        assert_eq!(state.registers[&PC.into()].value, START + 2);
+            let mut state = load(&machine, &program);
+            let last = program.len() - 1;
+            let in_slot = last <= slots.into();
+            let error = in_slot.then(|| StepError::TransferInDelaySlot {
+                address: START + 2 * last as u128,
+                instruction: branch.0.into(),
+            });
+            let ran = program.len() - usize::from(in_slot);
+            let trace = (0..ran as u128).map(|i| 2 * i).collect();
+            assert_eq!(run(&machine, &mut state), (trace, error));
+        }
+    }
+}
 
-        let machine = with_slots(0);
-        let mut state = load(&machine, &program);
-        assert_eq!(run(&machine, &mut state), (vec![0, 2], None));
+/// A destination that depends on state hides a transfer until it runs, so its
+/// slots cannot be known from the encoding.
+#[test]
+fn a_computed_transfer_must_not_have_delay_slots() {
+    for slots in 0..=2 {
+        let mut machine = toy(Endianness::Little, 0, slots, 4);
+        let destination = add(extract(read(1), 3, 0), constant(PC.into(), 4));
+        machine.isa.instructions[2].effects =
+            vec![Effect::write_register(destination, constant(START + 4, 32))];
+        let mut state = load(&machine, &[("store", 0, 0), ("addi", 1, 1)]);
+        let expected = if slots == 0 {
+            (vec![0], None)
+        } else {
+            let error = StepError::ComputedTransfer {
+                address: START,
+                instruction: "store".into(),
+            };
+            (vec![], Some(error))
+        };
+        assert_eq!(run(&machine, &mut state), expected);
     }
 }
 
