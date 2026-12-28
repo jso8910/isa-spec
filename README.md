@@ -4,9 +4,9 @@ Executable instruction-set specifications in Rust. One description of each instr
 
 | Crate | Contents |
 |---|---|
-| `isa-spec` | Bit patterns, encodings, instruction effects, evaluator, access analysis and Z3 checker. Independent of any ISA. |
+| `isa-spec` | Bit patterns, encodings, assembly syntax, instruction effects, evaluator, access analysis and Z3 checker. Independent of any ISA. |
 | `isa-abi` | Application binary interfaces: register roles, C type sizes, argument passing and ELF relocations. Independent of any ISA. |
-| `isa-riscv` | RV32IM, plus core-defined CSRs, traps and MRET. The ILP32 ABI. |
+| `isa-riscv` | RV32IM and its assembly syntax, plus core-defined CSRs, traps and MRET. The ILP32 ABI. |
 | `isa-arm` | ARM7TDMI ARM state, plus core-defined modes, SWI and undefined traps. The AAPCS32 base ABI. |
 
 ## Use
@@ -42,6 +42,7 @@ cargo test
 - LLVM's encodings of all 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands.
 - The machine-mode profile gets the same treatment: the six Zicsr instructions on every default CSR, ECALL, EBREAK, MRET and the illegal-instruction trap, from random states.
 - The ILP32 and AAPCS32 definitions agree with Clang and LLD 23.1.7. See [the ABI guide](docs/abi.md).
+- The RV32IM assembly syntax agrees with `llvm-mc` 23.1.7 on encodings and text. See [the syntax guide](docs/syntax.md).
 - The ARM decode index agrees with a linear scan, and every form is reached.
 
 ## Limits
@@ -52,4 +53,4 @@ cargo test
 - The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
 - RISC-V alignment rules are not modelled. See `isa-riscv/src/definitions.rs` for the full conventions.
 
-See [the evaluator](docs/evaluator.md), [the ABI guide](docs/abi.md) and [attribution](docs/attribution.md).
+See [the evaluator](docs/evaluator.md), [the ABI guide](docs/abi.md), [the syntax guide](docs/syntax.md) and [attribution](docs/attribution.md).
