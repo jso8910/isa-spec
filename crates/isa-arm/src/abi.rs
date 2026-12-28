@@ -8,8 +8,8 @@ use isa_abi::{
     Abi,
     call::{CallingConvention, EvenRegister},
     data::{DataModel, Layout},
-    elf::{AddendStorage, Bits, Elf, Formula, Patch, Relocation},
-    registers::{Preservation, RegisterRole, Registers},
+    elf::{AddendStorage, Bits, ByteOrder, Elf, Formula, Patch, Range, Relocation},
+    registers::{Preservation, RegisterRole, Registers, ReturnAddress},
 };
 
 use crate::definitions::{REG_C, REG_LR, REG_N, REG_V, REG_Z, flag, gpr};
@@ -52,35 +52,26 @@ fn registers() -> Registers {
     Registers {
         roles: core.chain(flags).collect(),
         stack_pointer: gpr(13),
-        return_address: gpr(REG_LR.0),
+        return_address: ReturnAddress::Register(gpr(REG_LR.0)),
         frame_pointer: gpr(11),
         zero: None,
     }
 }
 
 fn relocations() -> Vec<Relocation> {
-    let relocation = |name: &str, number, formula, bits| Relocation {
+    // A signed word offset. The addend includes the PC's 8-byte lead.
+    let branch = |name: &str, number| Relocation {
         name: format!("R_ARM_{name}"),
         number,
-        formula,
-        signed_bits: None,
-        alignment: 1,
-        patches: vec![Patch {
-            offset: 0,
-            rounding: 0,
-            bits: vec![bits],
-        }],
-    };
-    let word = Bits::new(0, 0, 32);
-    // A signed word offset. The addend includes the PC's 8-byte lead.
-    let branch = |name, number| Relocation {
-        signed_bits: Some(26),
+        formula: Formula::PcRelative,
+        byte_order: ByteOrder::Instruction,
+        range: Range::Signed(26),
         alignment: 4,
-        ..relocation(name, number, Formula::PcRelative, Bits::new(2, 0, 24))
+        patches: vec![Patch::new(0, 4, vec![Bits::new(2, 0, 24)])],
     };
     vec![
-        relocation("ABS32", 2, Formula::Absolute, word),
-        relocation("REL32", 3, Formula::PcRelative, word),
+        Relocation::data("R_ARM_ABS32", 2, Formula::Absolute, 4),
+        Relocation::data("R_ARM_REL32", 3, Formula::PcRelative, 4),
         // Unconditional BL.
         branch("CALL", 28),
         // B, and conditional BL.
