@@ -256,8 +256,9 @@ pub struct ResolvedOperand<'a> {
     /// from the least significant bit. `low_zeros` bits are not stored, so
     /// they are not in the raw value.
     pub bits: Vec<usize>,
-    /// Width of the first field.
-    first_width: usize,
+    /// Width of the first field, which `SignMagnitude` and the rotations treat
+    /// apart from the rest.
+    pub first_width: usize,
 }
 
 #[derive(Clone, Debug)]
