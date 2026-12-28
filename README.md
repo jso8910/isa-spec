@@ -53,6 +53,6 @@ cargo test
 - Custom CSRs are covered only by configuration tests here. Memory access faults, interrupts and lower privilege modes are not in the RISC-V specification.
 - Delay slots, mixed instruction sizes and big-endian memory are tested on toy ISAs only.
 - The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
-- RISC-V alignment rules are not modelled. See `isa-riscv/src/definitions.rs` for the full conventions.
+- The RISC-V effects have no alignment rule. `isa_riscv::machine()` requires aligned loads and stores, because the manual leaves misaligned ones to the environment. See `isa-riscv/src/definitions.rs` for the full conventions.
 
 See [the evaluator](docs/evaluator.md), [the ABI guide](docs/abi.md), [the syntax guide](docs/syntax.md) and [attribution](docs/attribution.md).

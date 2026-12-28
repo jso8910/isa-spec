@@ -221,7 +221,10 @@ fn rotated_immediates() {
     ];
     let invalid = [0x101, -1, 1 << 32].map(|v| (v, "is not a rotated immediate"));
     // 4 rotated right by 30 bits is 16, which needs no rotation.
-    let undecodable = [(0xf04, "0xf04 means 16, which has another encoding")];
+    let undecodable = [(
+        0xf04,
+        "0xf04 is a non-canonical immediate: 16 is written as 0x10",
+    )];
     let kind = Rotated { step: 2 };
     check_kind(kind, &[4, 8], 0, &valid, &invalid, &undecodable);
 }

@@ -7,7 +7,8 @@ use std::time::Duration;
 use isa_riscv::definitions::{REG_PC, decode_word, gpr, isa};
 use isa_spec::{
     decoded_program::Program,
-    evaluator::Runner,
+    evaluator::{EvalError, Fault, Runner, StepError},
+    machine::Machine,
     semantic_matching::{BitWord, Equivalence, MachineState, Z3EquivalenceManager},
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
@@ -186,12 +187,39 @@ fn llvm_encodings_decode_to_every_instruction() {
     }
 }
 
+/// Random registers, except x6 = `a` and x7 = `b`. The memory near `a` is random
+/// and `word` is at the PC.
+fn initial_state(rng: &mut StdRng, word: u32, a: u32, b: u32) -> MachineState {
+    let mut state = MachineState::default();
+    for r in 1..32 {
+        let value = match r {
+            6 => a,
+            7 => b,
+            _ => rng.random(),
+        };
+        state.registers.insert(r, BitWord::new(value.into(), 32));
+    }
+    state
+        .registers
+        .insert(REG_PC.0.into(), BitWord::new(PC.into(), 32));
+    let data = (-4..12).map(|offset| (a.wrapping_add_signed(offset), rng.random()));
+    for (at, byte) in data.chain((PC..).zip(word.to_le_bytes())) {
+        state
+            .memory
+            .insert((at.into(), 8), BitWord::new(byte.into(), 8));
+    }
+    state
+}
+
 /// Runs each instruction from memory, as a little-endian machine without delay
-/// slots. The specification does not model misaligned accesses, so they are
-/// allowed here.
+/// slots. Misaligned accesses are allowed here, to test the effects at every
+/// address.
 #[test]
 fn effects_match_the_manual() {
-    let machine = isa_riscv::machine();
+    let machine = Machine {
+        strict_alignment: false,
+        ..isa_riscv::machine()
+    };
     // This also checks that no encodings overlap.
     let mut runner = Runner::new(&machine).unwrap();
     let mut rng = StdRng::seed_from_u64(1);
@@ -210,28 +238,35 @@ fn effects_match_the_manual() {
     operands.extend((0..200).map(|_| (rng.random(), rng.random())));
     for (name, word) in WORDS {
         for &(a, b) in &operands {
-            let mut state = MachineState::default();
-            for r in 1..32 {
-                let value = match r {
-                    6 => a,
-                    7 => b,
-                    _ => rng.random(),
-                };
-                state.registers.insert(r, BitWord::new(value.into(), 32));
-            }
-            state
-                .registers
-                .insert(REG_PC.0.into(), BitWord::new(PC.into(), 32));
-            let data = (-4..12).map(|offset| (a.wrapping_add_signed(offset), rng.random()));
-            for (at, byte) in data.chain((PC..).zip(word.to_le_bytes())) {
-                state
-                    .memory
-                    .insert((at.into(), 8), BitWord::new(byte.into(), 8));
-            }
+            let mut state = initial_state(&mut rng, word, a, b);
             let want = expected(name, &state, a, b);
             let step = runner.step(&mut state).expect(name);
             assert_eq!(step.instruction.name, name);
             assert_eq!(state, want, "{name} a={a:08x} b={b:08x}");
+        }
+    }
+}
+
+#[test]
+fn the_machine_requires_aligned_data() {
+    let machine = isa_riscv::machine();
+    let mut rng = StdRng::seed_from_u64(1);
+    // Size in bytes. The offsets in `WORDS` are multiples of it.
+    let sizes = [("lb", 1), ("lh", 2), ("lw", 4), ("lbu", 1), ("lhu", 2)];
+    for (name, size) in sizes.into_iter().chain([("sb", 1), ("sh", 2), ("sw", 4)]) {
+        let (_, word) = WORDS.into_iter().find(|w| w.0 == name).unwrap();
+        for base in 0x1000..0x1004 {
+            let mut state = initial_state(&mut rng, word, base, 0);
+            let result = Runner::new(&machine).unwrap().step(&mut state).map(drop);
+            let misaligned = matches!(
+                result,
+                Err(StepError::Eval(EvalError::Memory {
+                    fault: Fault::Misaligned,
+                    ..
+                }))
+            );
+            assert_eq!(misaligned, base % size != 0, "{name} {base:#x}");
+            assert_eq!(result.is_ok(), !misaligned, "{name} {base:#x}");
         }
     }
 }

@@ -17,11 +17,9 @@ use std::{
 };
 
 use crate::{
-    bit::{Bit, BitPattern},
+    bit::{Bit, BitPattern, common_pattern, show},
     instruction_semantics::FieldName,
-    isa_specification::{
-        DecodeIndex, FieldUses, ISA, Instruction, InstructionField, InstructionForm, MergeMode,
-    },
+    isa_specification::{DecodeIndex, ISA, Instruction, InstructionField, InstructionForm},
     machine::word_to_bits,
 };
 
@@ -537,7 +535,7 @@ impl<'a> ResolvedSyntax<'a> {
             for (i, a) in forms.iter().enumerate() {
                 for b in &forms[i + 1..] {
                     if let Some(both) = a.shared_encoding(b) {
-                        let (a, b, both) = (&a.form.name, &b.form.name, show(&both));
+                        let (a, b, both) = (&a.form.name, &b.form.name, show(&both.bits));
                         let name = &instruction.name;
                         return Err(format!("{name}: {a} and {b} both encode {both}"));
                     }
@@ -549,7 +547,7 @@ impl<'a> ResolvedSyntax<'a> {
                     .iter()
                     .filter(|f| std::ptr::eq(f.encoding, encoding))
                     .collect();
-                let mut rest = allowed_encodings(encoding).map_err(at)?;
+                let mut rest = allowed_encodings(encoding);
                 for form in &forms {
                     rest = subtract(rest, &form.selection);
                 }
@@ -565,7 +563,7 @@ impl<'a> ResolvedSyntax<'a> {
                     }
                     rest = subtract(rest, gap);
                 }
-                if let Some(missing) = rest.iter().map(show).min() {
+                if let Some(missing) = rest.iter().map(|pattern| show(&pattern.bits)).min() {
                     return Err(at(format!("no assembly syntax for {missing}")));
                 }
             }
@@ -696,7 +694,7 @@ impl<'a> ResolvedForm<'a> {
             return Err(format!("two operands are named `{name}`"));
         }
 
-        let allowed = allowed_encodings(encoding)?;
+        let allowed = allowed_encodings(encoding);
         if allowed.is_empty() {
             return Err("the ISA allows none of its encodings".into());
         }
@@ -708,7 +706,8 @@ impl<'a> ResolvedForm<'a> {
         if encodings.is_empty() {
             return Err("the ISA allows none of its encodings".into());
         }
-        sort(&mut encodings);
+        // The order must not depend on the set above.
+        encodings.sort_by_cached_key(|encoding| show(&encoding.bits));
         Ok(Self {
             form,
             instruction,
@@ -915,9 +914,11 @@ impl<'a> ResolvedOperand<'a> {
         let value = self
             .interpret(raw)
             .ok_or_else(|| format!("{name} has no text for {raw:#x}"))?;
-        if self.propose(value) != raw {
+        // Only `Rotated` has several encodings for one value.
+        let canonical = self.propose(value);
+        if canonical != raw {
             return Err(format!(
-                "{name} {raw:#x} means {value}, which has another encoding"
+                "{name} {raw:#x} is a non-canonical immediate: {value} is written as {canonical:#x}"
             ));
         }
         Ok(value)
@@ -1172,7 +1173,7 @@ fn fix_fields(
             return Err(format!("field `{name}` is fixed twice"));
         }
         if !field.pattern.covers(value) {
-            let (want, got) = (show(&field.pattern), show(value));
+            let (want, got) = (show(&field.pattern.bits), show(&value.bits));
             return Err(format!("field `{name}` is {want}, so it cannot be {got}"));
         }
         pattern.bits[range.clone()].copy_from_slice(&value.bits);
@@ -1181,27 +1182,9 @@ fn fix_fields(
 }
 
 /// Patterns of every encoding that the form's predicate allows, sorted.
-fn allowed_encodings(encoding: &InstructionForm) -> Result<Vec<BitPattern>, String> {
-    let any = |(name, (field, _)): (&str, (&InstructionField, Range<usize>))| {
-        let (name, pattern, len) = (name.to_owned(), field.pattern.clone(), field.width());
-        let uses = match field.merge_mode {
-            MergeMode::VariableBits => FieldUses::VariableBits {
-                name: name.clone(),
-                pattern: Some(pattern),
-                len,
-            },
-            MergeMode::Uses => FieldUses::Uses {
-                name: name.clone(),
-                patterns: HashSet::from([pattern]),
-                len,
-            },
-        };
-        (name, uses)
-    };
-    let values = fields(encoding)?.into_iter().map(any).collect();
-    let mut encodings = encoding.fields_to_encodings(&values);
-    sort(&mut encodings);
-    Ok(encodings)
+fn allowed_encodings(encoding: &InstructionForm) -> Vec<BitPattern> {
+    let patterns = encoding.matching_patterns().into_iter();
+    patterns.map(BitPattern::new).collect()
 }
 
 /// What is left of `from` without `remove`.
@@ -1215,16 +1198,8 @@ fn subtract(from: Vec<BitPattern>, remove: &[BitPattern]) -> Vec<BitPattern> {
 fn overlaps(a: &[BitPattern], b: &[BitPattern]) -> impl Iterator<Item = BitPattern> {
     a.iter()
         .flat_map(move |a| b.iter().map(move |b| (a, b)))
-        .filter(|(a, b)| {
-            // Most pairs are disjoint, and this is much faster than subtracting.
-            let mut bits = a.bits.iter().zip(&b.bits);
-            bits.all(|(a, b)| a == b || !a.is_concrete() || !b.is_concrete())
-        })
-        .filter_map(|(a, b)| {
-            // Removing what is outside `b` leaves one pattern, or none.
-            let outside: Vec<_> = a.cube_subtract(b).into_iter().collect();
-            subtract(vec![a.clone()], &outside).pop()
-        })
+        .filter_map(|(a, b)| common_pattern(&a.bits, &b.bits))
+        .map(BitPattern::new)
 }
 
 fn common(a: &[BitPattern], b: &[BitPattern]) -> Option<BitPattern> {
@@ -1236,20 +1211,6 @@ fn intersect(a: &[BitPattern], b: &[BitPattern]) -> Vec<BitPattern> {
     unique.into_iter().collect()
 }
 
-/// Sets have no stable order, so results that a user can see are sorted.
-fn sort(patterns: &mut [BitPattern]) {
-    patterns.sort_by_cached_key(show);
-}
-
 fn is_concrete(pattern: &BitPattern) -> bool {
     pattern.bits.iter().all(Bit::is_concrete)
-}
-
-fn show(pattern: &BitPattern) -> String {
-    let digit = |bit: &Bit| match bit {
-        Bit::Low => '0',
-        Bit::High => '1',
-        Bit::Var | Bit::Test => 'x',
-    };
-    pattern.bits.iter().map(digit).collect()
 }

@@ -19,9 +19,8 @@ pub fn machine() -> Machine {
         pc_read_offset: 0,
         delay_slots: 0,
         delay_slot_exceptions: vec![],
-        // The manual leaves misaligned access to the environment. This assumes
-        // that it works, as the effects in `definitions` do.
-        strict_alignment: false,
+        // The manual leaves misaligned access to the environment, so this cannot rely on it.
+        strict_alignment: true,
         syntax: syntax::syntax(),
     }
 }
