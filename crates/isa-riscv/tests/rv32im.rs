@@ -14,7 +14,7 @@ use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 /// From `llvm-mc -triple=riscv32 -mattr=+m -M no-aliases`, LLVM 23.1.7. The
 /// destination is x5 (x1 for jal and jalr) and the sources are x6 and x7.
-const WORDS: [(&str, u32); 46] = [
+const WORDS: [(&str, u32); 47] = [
     ("lui", 0x1234_52b7),
     ("auipc", 0x1234_5297),
     ("jal", 0x0010_00ef),
@@ -53,6 +53,7 @@ const WORDS: [(&str, u32); 46] = [
     ("or", 0x0073_62b3),
     ("and", 0x0073_72b3),
     ("fence", 0x0330_000f),
+    ("fence_tso", 0x8330_000f),
     ("mul", 0x0273_02b3),
     ("mulh", 0x0273_12b3),
     ("mulhsu", 0x0273_22b3),
@@ -122,7 +123,7 @@ fn expected(name: &str, state: &MachineState, a: u32, b: u32) -> MachineState {
             store = Some((a.wrapping_add(4), 4));
             None
         }
-        "fence" => None,
+        "fence" | "fence_tso" => None,
         "addi" => Some(a.wrapping_sub(5)),
         "slti" => Some((sa < imm).into()),
         "sltiu" => Some((a < imm as u32).into()),
@@ -179,7 +180,7 @@ fn llvm_encodings_decode_to_every_instruction() {
     for (name, word) in WORDS {
         assert_eq!(decode_word(&isa, word).expect(name).name, name);
     }
-    let named = |name: &str| WORDS.iter().any(|w| w.0 == name) || name == "fence_tso";
+    let named = |name: &str| WORDS.iter().any(|w| w.0 == name);
     for instruction in &isa.instructions {
         assert!(named(&instruction.name), "{} untested", instruction.name);
     }

@@ -38,7 +38,7 @@ cargo test
 ## What is checked
 
 - The evaluator agrees with Z3 on every expression operator, at several widths.
-- LLVM's encodings of 46 of the 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands. FENCE.TSO is not covered.
+- LLVM's encodings of all 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands.
 - The ARM decode index agrees with a linear scan, and every form is reached.
 
 ## Limits
