@@ -9,7 +9,7 @@ pub enum Endianness {
 
 /// An [`ISA`] with the facts its effects do not state. The effects stay the
 /// only source of behavior.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Machine {
     /// Lower-case letters and digits. Names the generated target.
     pub name: String,
