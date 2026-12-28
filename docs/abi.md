@@ -4,7 +4,7 @@ An ISA specification says what instructions do. An ABI says how separately compi
 
 | Part | Contents |
 |---|---|
-| `registers` | Assembly names and aliases. Whether each register is reserved, caller-saved or callee-saved. The stack pointer, return address (a register or a stack offset on entry), frame pointer and zero register. |
+| `registers` | Assembly names and aliases. Whether each register is reserved, caller-saved or callee-saved. The stack pointer, return address (a register or a stack offset on entry), frame pointer and registers with a hard-wired value. |
 | `data` | Sizes and alignments of C types, and the signedness of `char` and `wchar_t` |
 | `stack_alignment` | Alignment at every call |
 | `call` | Argument and result registers, and the few rules that differ between ABIs |

@@ -41,7 +41,7 @@ fn registers() -> Registers {
         stack_pointer: gpr(REG_SP.0),
         return_address: ReturnAddress::Register(gpr(1)),
         frame_pointer: gpr(8),
-        zero: Some(gpr(0)),
+        constants: vec![(gpr(0), 0)],
     }
 }
 

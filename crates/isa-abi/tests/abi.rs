@@ -486,6 +486,16 @@ fn inconsistent_abis_are_rejected() {
     reject("allocatable stack pointer", &|a| {
         a.registers.roles[2].preservation = Preservation::Caller;
     });
+    reject("allocatable constant register", &|a| {
+        a.registers
+            .constants
+            .push((a.registers.roles[5].register, 1));
+    });
+    reject("two constant values", &|a| {
+        a.registers
+            .constants
+            .push((a.registers.roles[0].register, 1));
+    });
     reject("callee-saved return address", &|a| {
         a.registers.roles[1].preservation = Preservation::Callee;
     });

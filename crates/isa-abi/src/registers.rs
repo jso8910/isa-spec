@@ -44,8 +44,8 @@ pub struct Registers {
     pub return_address: ReturnAddress,
     /// Used only by functions that need one.
     pub frame_pointer: ArchitecturalRegister,
-    /// Always reads as zero and ignores writes, if the ISA has one.
-    pub zero: Option<ArchitecturalRegister>,
+    /// Registers that always read as this value and ignore writes.
+    pub constants: Vec<(ArchitecturalRegister, u32)>,
 }
 
 impl Registers {
@@ -64,6 +64,18 @@ impl Registers {
         self.roles
             .iter()
             .filter(move |r| r.preservation == preservation)
+    }
+
+    /// The value that a register always has, if it is one of `constants`.
+    pub fn constant(&self, register: ArchitecturalRegister) -> Option<u32> {
+        let mut constants = self.constants.iter();
+        constants.find(|(r, _)| *r == register).map(|(_, v)| *v)
+    }
+
+    /// The register that always reads as zero, if there is one.
+    pub fn zero(&self) -> Option<ArchitecturalRegister> {
+        let mut constants = self.constants.iter();
+        constants.find(|(_, value)| *value == 0).map(|(r, _)| *r)
     }
 
     pub(crate) fn validate(&self, isa: &ISA) -> Result<(), String> {
@@ -96,8 +108,18 @@ impl Registers {
             expect(ra, Preservation::Caller, "return address")?;
         }
         expect(self.frame_pointer, Preservation::Callee, "frame pointer")?;
-        if let Some(zero) = self.zero {
-            expect(zero, Preservation::Reserved, "zero register")?;
+        for (index, (register, value)) in self.constants.iter().enumerate() {
+            expect(
+                *register,
+                Preservation::Reserved,
+                &format!("register that is always {value:#x}"),
+            )?;
+            if self.constants[..index].iter().any(|(r, _)| r == register) {
+                return Err(format!(
+                    "register {} has two constant values",
+                    register.identifier
+                ));
+            }
         }
         // Some ISAs list the PC among the general registers.
         match self.get(isa.pc) {
