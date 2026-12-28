@@ -435,7 +435,7 @@ fn or1k_abi_rules_and_big_endian_relocations() {
     assert_eq!(abi.stack_alignment, 4);
     assert_eq!(abi.call.red_zone, 128);
     assert_eq!(abi.elf.machine, 92);
-    assert_eq!(abi.registers.zero, None);
+    assert_eq!(abi.registers.zero(), None);
 
     // Table 17-4. It also lists r9 as preserved, but every call overwrites it.
     let named = |preservation| -> Vec<_> {

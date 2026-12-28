@@ -14,7 +14,7 @@
 //!   `lr`).
 //! - Manual section 4.4 specifies that `r0` is initialized and kept zero by
 //!   software convention rather than hard-wired to ignore writes, so `r0` is
-//!   `Preservation::Reserved` with `Registers::zero = None`.
+//!   `Preservation::Reserved` with no entry in `Registers::constants`.
 //! - Manual table 17-1 omits `long double`, `wchar_t`, and `max_align_t`;
 //!   32-bit OpenRISC toolchains use 8-byte / 4-byte-aligned `long double`
 //!   (same as `double`), 4-byte signed `wchar_t`, and `max_align = 4`.
@@ -78,7 +78,7 @@ fn registers() -> Registers {
         return_address: ReturnAddress::Register(gpr(REG_LR.0)),
         frame_pointer: gpr(REG_FP.0),
         // Section 4.4: r0 is zero by convention and is not hard-wired to ignore writes.
-        zero: None,
+        constants: vec![],
     }
 }
 

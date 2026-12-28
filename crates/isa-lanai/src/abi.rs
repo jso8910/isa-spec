@@ -80,7 +80,7 @@ fn registers() -> Registers {
         stack_pointer: gpr(REG_SP.0),
         return_address: ReturnAddress::Stack { offset: 0 },
         frame_pointer: gpr(REG_FP.0),
-        zero: Some(gpr(0)),
+        constants: vec![(gpr(0), 0), (gpr(1), u32::MAX)],
     }
 }
 
