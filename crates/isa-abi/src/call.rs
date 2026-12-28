@@ -95,7 +95,9 @@ impl Value {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Location {
     Register(ArchitecturalRegister),
-    /// Byte offset from the stack pointer on entry to the callee.
+    /// Byte offset from the stack pointer before the call. On entry to the
+    /// callee, [`ReturnAddress::pushed_bytes`](crate::registers::ReturnAddress::pushed_bytes)
+    /// come before it.
     Stack(u32),
 }
 

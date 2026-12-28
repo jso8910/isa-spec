@@ -489,6 +489,16 @@ fn spilled_aggregates_become_pointers() {
 }
 
 #[test]
+fn stack_arguments_are_above_a_pushed_return_address() {
+    let cases = [(-8, 0), (-4, 0), (0, 4), (8, 12)];
+    for (offset, pushed) in cases {
+        assert_eq!(ReturnAddress::Stack { offset }.pushed_bytes(), pushed);
+    }
+    let register = isa_riscv::abi::ilp32().registers.return_address;
+    assert_eq!(register.pushed_bytes(), 0);
+}
+
+#[test]
 fn stack_return_address_requires_word_alignment() {
     let isa = isa_riscv::definitions::isa();
     for offset in [-8, -4, 0, 4, 16] {

@@ -35,6 +35,17 @@ pub enum ReturnAddress {
     Stack { offset: i32 },
 }
 
+impl ReturnAddress {
+    /// Bytes that a call pushes and the return pops. Stack arguments are above
+    /// them on entry.
+    pub fn pushed_bytes(self) -> u32 {
+        match self {
+            Self::Register(_) => 0,
+            Self::Stack { offset } => u32::try_from(offset + 4).unwrap_or(0),
+        }
+    }
+}
+
 /// Roles of every register in the base ISA, including condition flags.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Registers {
