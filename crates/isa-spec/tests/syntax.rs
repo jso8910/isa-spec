@@ -351,6 +351,9 @@ fn layouts_give_instruction_bits() {
     assert_eq!(form.operands[0].bits, [2, 3, 4]);
     assert_eq!(form.operands[1].bits, [5, 6, 0, 1]);
     assert_eq!(form.encode(&[5, 0b1001_0]), Ok(0b1_01_101_10));
+    assert_eq!(form.decode(0b1_01_101_10), Ok(vec![5, 0b1001_0]));
+    let error = form.decode(0b1_1_01_101_10).unwrap_err();
+    assert_eq!(error, "OP: 0x1b6 is not an encoding of this form");
 }
 
 /// An operand's field can have constant bits, which limit its values.
@@ -666,7 +669,7 @@ fn bad_coverage_is_rejected() {
             },
         ),
         (
-            "branch/base: no assembly syntax for 1001xxxxxxxx",
+            "branch/base: no assembly syntax for 10x1xxxxxxxx",
             &|_, s| s.gaps.clear(),
         ),
         ("branch/base: a declared gap overlaps BRANCH", &|_, s| {

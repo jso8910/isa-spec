@@ -224,6 +224,9 @@ pub struct ResolvedForm<'a> {
     /// Every encoding of this form that the ISA allows, sorted. Patterns may
     /// overlap each other but never those of another form of the instruction.
     pub encodings: Vec<BitPattern>,
+    /// What the table alone selects. `encodings` is the part that the ISA
+    /// allows. This has far fewer patterns, so comparing it first is faster.
+    selection: Vec<BitPattern>,
 }
 
 #[derive(Clone, Debug)]
@@ -548,7 +551,7 @@ impl<'a> ResolvedSyntax<'a> {
                     .collect();
                 let mut rest = allowed_encodings(encoding).map_err(at)?;
                 for form in &forms {
-                    rest = subtract(rest, &form.encodings);
+                    rest = subtract(rest, &form.selection);
                 }
                 for (_, gap) in gaps.iter().filter(|(of, _)| std::ptr::eq(*of, encoding)) {
                     let gap = from_ref(gap);
@@ -626,18 +629,18 @@ struct Spelling<'t> {
 /// Finds a text that both sides can spell, as the first side's choices. With
 /// `differ`, the sides must choose differently, to compare a text with itself.
 fn same_text(mut sides: [Spelling; 2], differ: bool) -> Option<Vec<usize>> {
-    let [a, b] = sides.each_ref().map(|side| side.literal.as_bytes());
-    let shared = a.len().min(b.len());
-    if a[..shared] != b[..shared] {
-        return None;
-    }
+    // One literal starts with the other, so the shorter one is shared.
+    let shared = sides[0].literal.len().min(sides[1].literal.len());
     for side in &mut sides {
         side.literal = &side.literal[shared..];
     }
     let next = |side: &Spelling| side.literal.is_empty() && !side.pieces.is_empty();
     if let Some(i) = sides.iter().position(next) {
         let (alternatives, pieces) = sides[i].pieces.split_first()?;
-        return alternatives.iter().enumerate().find_map(|(choice, text)| {
+        let other = sides[1 - i].literal;
+        let fits = |text: &str| text.starts_with(other) || other.starts_with(text);
+        let choices = alternatives.iter().enumerate();
+        return choices.filter(|(_, t)| fits(t)).find_map(|(choice, text)| {
             let mut sides = sides.clone();
             sides[i].literal = text;
             sides[i].pieces = pieces;
@@ -694,11 +697,14 @@ impl<'a> ResolvedForm<'a> {
         }
 
         let allowed = allowed_encodings(encoding)?;
-        let mut encodings = vec![pattern.clone()];
-        for operand in &operands {
-            encodings = operand.restrict(&allowed, encodings)?;
+        if allowed.is_empty() {
+            return Err("the ISA allows none of its encodings".into());
         }
-        let mut encodings = intersect(&allowed, &encodings);
+        let mut selection = vec![pattern.clone()];
+        for operand in &operands {
+            selection = operand.restrict(&allowed, selection)?;
+        }
+        let mut encodings = intersect(&allowed, &selection);
         if encodings.is_empty() {
             return Err("the ISA allows none of its encodings".into());
         }
@@ -711,6 +717,7 @@ impl<'a> ResolvedForm<'a> {
             operands,
             pattern,
             encodings,
+            selection,
         })
     }
 
@@ -758,8 +765,7 @@ impl<'a> ResolvedForm<'a> {
 
     /// An encoding that both forms have.
     fn shared_encoding(&self, other: &Self) -> Option<BitPattern> {
-        // Most forms already differ in a constant bit, which is quick to find.
-        common(from_ref(&self.pattern), from_ref(&other.pattern))?;
+        common(&self.selection, &other.selection)?;
         common(&self.encodings, &other.encodings)
     }
 
@@ -1015,9 +1021,10 @@ impl<'a> ResolvedOperand<'a> {
         let OperandKind::Names(names) = &self.operand.kind else {
             return Ok(encodings);
         };
-        let mut named = HashSet::new();
+        let any = BitPattern::variable(allowed[0].len());
+        let mut unnamed = vec![any.clone()];
         for (value, text) in names {
-            let mut pattern = BitPattern::variable(encodings[0].len());
+            let mut pattern = any.clone();
             self.fix(&mut pattern, (*value).into());
             if common(allowed, from_ref(&pattern)).is_none() {
                 let name = &self.operand.name;
@@ -1025,22 +1032,12 @@ impl<'a> ResolvedOperand<'a> {
                     "operand `{name}`: the ISA does not allow `{text}` ({value})"
                 ));
             }
-            named.insert(pattern);
+            unnamed = subtract(unnamed, &[pattern]);
         }
-        // Names are unique, so this many leave no value out.
-        if named.len() == 1 << self.bits.len() {
-            return Ok(encodings);
-        }
-        // Merging keeps later comparisons short.
-        let uses = FieldUses::Uses {
-            name: self.operand.name.clone(),
-            len: encodings[0].len(),
-            patterns: named,
-        };
-        let FieldUses::Uses { patterns, .. } = uses.merge() else {
-            unreachable!("merging keeps the variant");
-        };
-        Ok(intersect(&encodings, &Vec::from_iter(patterns)))
+        // The ISA often excludes the same values. Leaving those out here keeps
+        // the patterns few and large.
+        unnamed.retain(|pattern| common(allowed, from_ref(pattern)).is_some());
+        Ok(subtract(encodings, &unnamed))
     }
 
     /// Sets the operand's bits in a pattern for the whole instruction.
@@ -1218,6 +1215,11 @@ fn subtract(from: Vec<BitPattern>, remove: &[BitPattern]) -> Vec<BitPattern> {
 fn overlaps(a: &[BitPattern], b: &[BitPattern]) -> impl Iterator<Item = BitPattern> {
     a.iter()
         .flat_map(move |a| b.iter().map(move |b| (a, b)))
+        .filter(|(a, b)| {
+            // Most pairs are disjoint, and this is much faster than subtracting.
+            let mut bits = a.bits.iter().zip(&b.bits);
+            bits.all(|(a, b)| a == b || !a.is_concrete() || !b.is_concrete())
+        })
         .filter_map(|(a, b)| {
             // Removing what is outside `b` leaves one pattern, or none.
             let outside: Vec<_> = a.cube_subtract(b).into_iter().collect();
@@ -1230,16 +1232,8 @@ fn common(a: &[BitPattern], b: &[BitPattern]) -> Option<BitPattern> {
 }
 
 fn intersect(a: &[BitPattern], b: &[BitPattern]) -> Vec<BitPattern> {
-    let mut shared = HashSet::new();
-    for a in a {
-        // Keeping whole patterns avoids many small ones that overlap.
-        if b.iter().any(|b| b.covers(a)) {
-            shared.insert(a.clone());
-        } else {
-            shared.extend(overlaps(from_ref(a), b));
-        }
-    }
-    shared.into_iter().collect()
+    let unique: HashSet<_> = overlaps(a, b).collect();
+    unique.into_iter().collect()
 }
 
 /// Sets have no stable order, so results that a user can see are sorted.
