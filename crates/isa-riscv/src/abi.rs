@@ -92,6 +92,7 @@ fn relocations() -> Vec<Relocation> {
             1
         },
         patches,
+        operator: None,
     };
     vec![
         Relocation::data("R_RISCV_32", 1, Absolute, 4),
@@ -111,24 +112,27 @@ fn relocations() -> Vec<Relocation> {
             PcRelative,
             Range::Wrapping,
             vec![u_type(0)],
-        ),
+        )
+        .operator("%pcrel_hi"),
         relocation(
             "PCREL_LO12_I",
             24,
             SameAsHighPart,
             Range::Wrapping,
             vec![i_type(0)],
-        ),
+        )
+        .operator("%pcrel_lo"),
         relocation(
             "PCREL_LO12_S",
             25,
             SameAsHighPart,
             Range::Wrapping,
             vec![s_type()],
-        ),
-        relocation("HI20", 26, Absolute, Range::Wrapping, vec![u_type(0)]),
-        relocation("LO12_I", 27, Absolute, Range::Wrapping, vec![i_type(0)]),
-        relocation("LO12_S", 28, Absolute, Range::Wrapping, vec![s_type()]),
+        )
+        .operator("%pcrel_lo"),
+        relocation("HI20", 26, Absolute, Range::Wrapping, vec![u_type(0)]).operator("%hi"),
+        relocation("LO12_I", 27, Absolute, Range::Wrapping, vec![i_type(0)]).operator("%lo"),
+        relocation("LO12_S", 28, Absolute, Range::Wrapping, vec![s_type()]).operator("%lo"),
     ]
 }
 

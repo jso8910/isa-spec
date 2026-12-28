@@ -68,6 +68,7 @@ fn relocations() -> Vec<Relocation> {
         range: Range::Signed(26),
         alignment: 4,
         patches: vec![Patch::new(0, 4, vec![Bits::new(2, 0, 24)])],
+        operator: None,
     };
     vec![
         Relocation::data("R_ARM_ABS32", 2, Formula::Absolute, 4),
