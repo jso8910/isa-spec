@@ -93,6 +93,10 @@ impl Abi {
                 )?;
             }
         }
+        check(
+            call.red_zone.is_multiple_of(self.stack_alignment),
+            "the red zone must be a multiple of the stack alignment",
+        )?;
         let direct = call.max_direct_scalar.max(call.max_direct_aggregate);
         check(
             direct <= word * call.results.len() as u32,

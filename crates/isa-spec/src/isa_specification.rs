@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::instruction_semantics::{Effect, Expr, FieldName, ValueName};
+use crate::machine::word_to_bits;
 
 use super::bit::{Bit, BitPattern};
 
@@ -422,6 +423,11 @@ impl Instruction {
         self
     }
 
+    pub fn effects(mut self, effects: impl IntoIterator<Item = Effect>) -> Self {
+        self.effects.extend(effects);
+        self
+    }
+
     /// Attempt to match the given bits to this instruction, returning a DecodedInstruction if successful
     /// This works by checking that all static bits (non-variable) match, and then extracting the variable bits into fields
     /// If there are multiple forms that match, this will fail (return None) to avoid ambiguity.
@@ -558,6 +564,19 @@ impl DecodedInstruction {
 pub struct DerivedValue {
     pub name: ValueName,
     pub value: Expr,
+}
+
+/// Constructs a derived value bound by an [`InstructionForm`].
+pub fn dv(name: &str, value: Expr) -> DerivedValue {
+    DerivedValue {
+        name: ValueName(name.to_owned()),
+        value,
+    }
+}
+
+/// Decodes a 32-bit word. Bit 31 is the first bit of each form.
+pub fn decode_word(isa: &ISA, word: u32) -> Option<DecodedInstruction> {
+    isa.decode(&word_to_bits(word.into(), 32))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

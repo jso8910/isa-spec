@@ -159,9 +159,13 @@ pub fn ilp32() -> Abi {
             arguments,
             even_register: EvenRegister::VariadicOnly,
             by_reference_above: Some(8),
+            aggregates_by_reference: false,
+            split_arguments: true,
+            variadic_on_stack: false,
             max_stack_argument_alignment: 16,
             max_direct_scalar: 8,
             max_direct_aggregate: 8,
+            red_zone: 0,
         },
         elf: Elf {
             machine: 243,

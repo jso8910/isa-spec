@@ -7,7 +7,9 @@ Compiles small C functions and reads argument locations from the assembly.
 Unrecognized output is an error, never skipped. Needs clang, ld.lld and the
 llvm-* tools. Line formats are described in crates/isa-abi/tests/abi.rs.
 """
-import pathlib, random, re, subprocess, sys, tempfile
+import pathlib, random, re, sys, tempfile
+
+from fixture_util import REPO_ROOT, run, tool_version, write_records
 
 TARGETS = {
     "ilp32": ["--target=riscv32-unknown-elf", "-march=rv32im", "-mabi=ilp32"],
@@ -19,10 +21,6 @@ SIZE = {"i8": 1, "u8": 1, "i16": 2, "u16": 2, "i32": 4, "i64": 8}
 # Structures by size and alignment. Words are read only from aligned ones.
 STRUCTS = ["s1a1", "s3a1", "s5a1", "s6a2", "s4a4", "s8a4", "s12a4", "s20a4", "s8a8", "s16a8", "s24a8"]
 ELEMENT = {1: "char", 2: "short", 4: "int", 8: "long long"}
-
-
-def run(*command, **kw):
-    return subprocess.run(command, check=True, capture_output=True, text=True, **kw).stdout
 
 
 def shape(t):
@@ -249,17 +247,20 @@ def relocations(target, scratch, rng):
 
 def main():
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
-                       pathlib.Path(__file__).parent.parent / "crates/isa-abi/tests/data")
-    version = run("clang", "--version").splitlines()[0]
+                       REPO_ROOT / "crates/isa-abi/tests/data")
+    version = tool_version("clang")
     for target, flags in TARGETS.items():
         rng = random.Random(7)
         with tempfile.TemporaryDirectory() as scratch:
             scratch = pathlib.Path(scratch)
-            lines = [f"# {version}, {' '.join(flags)}. Written by scripts/abi-fixtures.py.",
-                     *facts(target, scratch), *saved(target), *results(target),
-                     *arguments(target, rng), *calls(target, rng), *relocations(target, scratch, rng)]
-        (out / f"{target}.txt").write_text("\n".join(lines) + "\n")
-        print(target, len(lines) - 1, "records")
+            records = [*facts(target, scratch), *saved(target), *results(target),
+                       *arguments(target, rng), *calls(target, rng), *relocations(target, scratch, rng)]
+        count = write_records(
+            out / f"{target}.txt",
+            f"{version}, {' '.join(flags)}. Written by scripts/abi-fixtures.py.",
+            records,
+        )
+        print(target, count, "records")
 
 
 main()

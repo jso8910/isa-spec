@@ -3,18 +3,18 @@
 
 use isa_spec::bit::Bit;
 use isa_spec::instruction_semantics::{
-    Effect, Expr, Register, ValueName, add, add_carry_out, add_overflow, and_expr,
-    arithmetic_shift_right, bool_const, concat, constant, count_ones, derived_value, equal,
-    extract, field_is, fixed_register, immediate_field, logical_shift_right, mul as mul_expr,
-    not_expr, or_expr, read_fixed_register, read_memory, read_register, read_register_field,
-    register_field, rotate_right, select, shift_left, sign_extend, sub, sub_carry_out,
-    sub_overflow, unsigned_less_than, xor_expr, zero_extend,
+    Effect, Expr, Register, add, add_carry_out, add_overflow, and_expr, arithmetic_shift_right,
+    bool_const, concat, constant, count_ones, derived_value, equal, extract, field_is,
+    fixed_register, immediate_field, logical_shift_right, mul as mul_expr, not_expr, or_expr,
+    read_fixed_register, read_memory, read_register, read_register_field, register_field,
+    rotate_right, select, shift_left, sign_extend, sub, sub_carry_out, sub_overflow,
+    unsigned_less_than, xor_expr, zero_extend,
 };
+pub use isa_spec::isa_specification::decode_word;
 use isa_spec::isa_specification::{
-    ArchitecturalRegister, DecodedInstruction, DerivedValue, ISA, Instruction, InstructionField,
-    InstructionForm, Predicate, StackDirection, StackPointer, and, bit_eq, c, field_eq, field_in,
+    ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, Predicate,
+    StackDirection, StackPointer, and, bit_eq, c, dv, field_eq, field_in,
 };
-use isa_spec::machine::word_to_bits;
 pub const REG_N: Register = Register(16);
 pub const REG_Z: Register = Register(17);
 pub const REG_C: Register = Register(18);
@@ -108,21 +108,11 @@ const ENC_HWTFR_REG_MARKER: &str = "00001";
 const ENC_BLOCK_TRANSFER_CLASS: &str = "100";
 const ENC_BRANCH_CLASS: &str = "101";
 
-fn dv(name: &str, value: Expr) -> DerivedValue {
-    DerivedValue {
-        name: ValueName(name.to_owned()),
-        value,
-    }
-}
-
 fn with_effects(
-    mut instruction: Instruction,
+    instruction: Instruction,
     effects: impl IntoIterator<Item = Effect>,
 ) -> Instruction {
-    for effect in effects {
-        instruction = instruction.effect(effect);
-    }
-    instruction
+    instruction.effects(effects)
 }
 
 fn reg(register: u8) -> Expr {
@@ -2296,8 +2286,4 @@ pub fn isa() -> ISA {
         },
         pc: gpr(15),
     }
-}
-
-pub fn decode_word(isa: &ISA, word: u32) -> Option<DecodedInstruction> {
-    isa.decode(&word_to_bits(word.into(), 32))
 }

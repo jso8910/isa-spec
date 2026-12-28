@@ -33,17 +33,17 @@ use crate::core_profile::{
 };
 use isa_spec::core_definition::{CoreDefinition, Trap, named_constant};
 use isa_spec::instruction_semantics::{
-    Effect, Expr, Register, ValueName, add, and_expr, arithmetic_shift_right, concat, constant,
-    equal, extract, field_is, fixed_register, immediate_field, logical_shift_right, mul, not_expr,
+    Effect, Expr, Register, add, and_expr, arithmetic_shift_right, concat, constant, equal,
+    extract, field_is, fixed_register, immediate_field, logical_shift_right, mul, not_expr,
     or_expr, read_fixed_register, read_memory, read_register_field, register_field,
     riscv_signed_divide, riscv_signed_remainder, select, shift_left, sign_extend, signed_less_than,
     sub, unsigned_divide, unsigned_less_than, unsigned_remainder, xor_expr, zero_extend,
 };
+pub use isa_spec::isa_specification::decode_word;
 use isa_spec::isa_specification::{
-    ArchitecturalRegister, DecodedInstruction, DerivedValue, ISA, Instruction, InstructionField,
-    InstructionForm, StackDirection, StackPointer, c,
+    ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, StackDirection,
+    StackPointer, c, dv,
 };
-use isa_spec::machine::word_to_bits;
 
 /// GPR identifiers are the 5-bit register fields of the encoding.
 const GPR_IDENTIFIER_WIDTH: u16 = 5;
@@ -81,13 +81,6 @@ const OPCODE_SYSTEM: &str = "1110011";
 const FUNCT7_BASE: &str = "0000000";
 const FUNCT7_ALT: &str = "0100000";
 const FUNCT7_MULDIV: &str = "0000001";
-
-fn dv(name: &str, value: Expr) -> DerivedValue {
-    DerivedValue {
-        name: ValueName(name.to_owned()),
-        value,
-    }
-}
 
 fn derived(name: &str) -> Expr {
     isa_spec::instruction_semantics::derived_value(name)
@@ -149,9 +142,7 @@ fn write_pc_if(guard: Expr, value: Expr) -> Effect {
 }
 
 fn instruction(name: &str, form: InstructionForm, effects: Vec<Effect>) -> Instruction {
-    effects
-        .into_iter()
-        .fold(Instruction::new(name, 32).form(form), Instruction::effect)
+    Instruction::new(name, 32).form(form).effects(effects)
 }
 
 /// Sign-extended I-type immediate, bits 31:20.
@@ -716,9 +707,4 @@ pub fn core_isa(core: &Core) -> ISA {
     core_definition(core)
         .apply(isa())
         .expect("CSR identifiers lie outside the GPRs and PC")
-}
-
-/// Decodes a 32-bit word. Bit 31 is the first bit of each form.
-pub fn decode_word(isa: &ISA, word: u32) -> Option<DecodedInstruction> {
-    isa.decode(&word_to_bits(word.into(), 32))
 }
