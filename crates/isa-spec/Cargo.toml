@@ -1,0 +1,19 @@
+[package]
+name = "isa-spec"
+description = "Instruction encodings and effects, with an evaluator, effect analysis and Z3 equivalence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+regex.workspace = true
+rhai.workspace = true
+thiserror.workspace = true
+z3.workspace = true
+
+[dev-dependencies]
+rand.workspace = true
