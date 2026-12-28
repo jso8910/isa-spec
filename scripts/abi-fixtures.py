@@ -14,6 +14,7 @@ from fixtures import ROOT, run, write
 TARGETS = {
     "ilp32": ["--target=riscv32-unknown-elf", "-march=rv32im", "-mabi=ilp32"],
     "aapcs32": ["--target=arm-none-eabi", "-mcpu=arm7tdmi", "-marm", "-mfloat-abi=soft"],
+    "lanai": ["--target=lanai"],
 }
 SCALARS = {"i8": "signed char", "u8": "unsigned char", "i16": "short", "u16": "unsigned short",
            "i32": "int", "i64": "long long"}
@@ -44,9 +45,10 @@ def compile_c(target, source, *flags):
 
 
 def functions(asm):
-    """Instructions of each function, without labels or directives."""
+    """Instructions of each function, without labels, directives or comments."""
     bodies, name = {}, None
     for line in asm.splitlines():
+        line = re.sub(r"\s*!.*", "", line)
         label = re.fullmatch(r"(\w+):", line)
         if label:
             name = bodies.setdefault(label[1], [])
@@ -55,29 +57,43 @@ def functions(asm):
     return bodies
 
 
+# How functions return and where, their stack pointer, and moves and loads.
+READS = {
+    "ilp32": (["ret"], "a0", "sp", r"mv (?P<to>\w+), (?P<from>\w+)",
+              r"l[bhw]u? (?P<to>\w+), (?P<offset>-?\d+)\((?P<base>\w+)\)"),
+    "aapcs32": (["bx lr"], "r0", "sp", r"mov (?P<to>\w+), (?P<from>\w+)",
+                r"ldrs?[bh]? (?P<to>\w+), \[(?P<base>\w+)(?:, #(?P<offset>-?\d+))?\]"),
+    # The frame pointer is the stack pointer before the call pushed the return
+    # address.
+    "lanai": (["ld -4[%fp], %pc", "add %fp, 0x0, %sp", "ld -8[%fp], %fp"], "rv", "fp",
+              r"or %(?P<from>\w+), 0x0, %(?P<to>\w+)",
+              r"u?ld(?:\.[bh])? (?P<offset>-?\d+)\[%(?P<base>\w+)\], %(?P<to>\w+)"),
+}
+LANAI_FRAME = ["st %fp, [--%sp]", "add %sp, 0x8, %fp", "sub %sp, 0x8, %sp"]
+
+
 def location(target, body, word):
     """Where a function that returns one argument word found it."""
-    ret, first = ("ret", "a0") if target == "ilp32" else ("bx lr", "r0")
-    assert body[-1] == ret, body
-    body = body[:-1]
-    if target == "ilp32":
-        move, load = rf"mv {first}, (\w+)", r"l[bhw]u? (\w+), (-?\d+)\((\w+)\)"
-        loads = [m and (m[1], int(m[2]), m[3]) for m in (re.fullmatch(load, i) for i in body)]
-    else:
-        move, load = rf"mov {first}, (\w+)", r"ldrs?[bh]? (\w+), \[(\w+)(?:, #(-?\d+))?\]"
-        loads = [m and (m[1], int(m[3] or 0), m[2]) for m in (re.fullmatch(load, i) for i in body)]
+    ret, first, sp, move, load = READS[target]
+    if target == "lanai":
+        assert body[:3] == LANAI_FRAME, body
+        body = body[3:]
+    assert body[-len(ret):] == ret, body
+    body = body[:-len(ret)]
     if not body:
         return f"reg {first}"
-    if len(body) == 1 and (m := re.fullmatch(move, body[0])):
-        return f"reg {m[1]}"
+    if len(body) == 1 and (m := re.fullmatch(move, body[0])) and m["to"] == first:
+        return f"reg {m['from']}"
+    loads = [re.fullmatch(load, i) for i in body]
     assert all(loads), body
-    if len(loads) == 1 and loads[0][2] == "sp":
+    loads = [(m["to"], int(m["offset"] or 0), m["base"]) for m in loads]
+    if len(loads) == 1 and loads[0][2] == sp:
         return f"stack {loads[0][1]}"
     # A word loaded through a pointer argument.
-    assert target == "ilp32" and loads[-1][1] == 4 * word, body
+    assert target != "aapcs32" and loads[-1][1] == 4 * word, body
     if len(loads) == 1:
         return f"ref reg {loads[0][2]}"
-    assert len(loads) == 2 and loads[0][2] == "sp" and loads[0][0] == loads[1][2], body
+    assert len(loads) == 2 and loads[0][2] == sp and loads[0][0] == loads[1][2], body
     return f"ref stack {loads[0][1]}"
 
 
@@ -87,10 +103,14 @@ def arguments(target, rng):
         types = [rng.choice([*SCALARS, "i32", "i64", *STRUCTS]) for _ in range(rng.randint(1, 12))]
         for index, t in enumerate(types):
             size, align = shape(t)
-            if t not in SIZE and align < 4:
+            # Lanai functions extend narrow numbers from registers again, so the
+            # location is not all of the function.
+            if align < 4 and (t not in SIZE or target == "lanai"):
                 continue
             for word in range(max(1, size // 4)):
-                value = f"(int)(x{index} >> {32 * word})" if t in SIZE else f"((int *)&x{index})[{word}]"
+                # Words are counted in the order of their addresses.
+                shift = 32 * (max(1, size // 4) - 1 - word if target == "lanai" else word)
+                value = f"(int)(x{index} >> {shift})" if t in SIZE else f"((int *)&x{index})[{word}]"
                 parameters = ", ".join(f"{ctype(p)} x{i}" for i, p in enumerate(types))
                 source += f"int f{len(cases)}({parameters}) {{ return {value}; }}\n"
                 cases.append((types, index, word))
@@ -182,8 +202,9 @@ def facts(target, scratch):
     path = scratch / "empty.o"
     run("clang", *TARGETS[target], "-c", "-x", "c", "-o", path, "-", input="int x;")
     header = path.read_bytes()
-    yield f"fact machine | {int.from_bytes(header[18:20], 'little')}"
-    yield f"fact flags | {int.from_bytes(header[36:40], 'little')}"
+    order = "big" if target == "lanai" else "little"
+    yield f"fact machine | {int.from_bytes(header[18:20], order)}"
+    yield f"fact flags | {int.from_bytes(header[36:40], order)}"
 
 
 ASSEMBLY = {
@@ -251,8 +272,11 @@ def main():
         rng = random.Random(7)
         with tempfile.TemporaryDirectory() as scratch:
             scratch = pathlib.Path(scratch)
-            records = [*facts(target, scratch), *saved(target), *results(target),
-                       *arguments(target, rng), *calls(target, rng), *relocations(target, scratch, rng)]
+            records = [*facts(target, scratch), *results(target), *arguments(target, rng)]
+            # LLD has no Lanai target, and isa-lanai explains how variadic calls
+            # differ. Every function there saves only its frame pointer.
+            if target != "lanai":
+                records += [*saved(target), *calls(target, rng), *relocations(target, scratch, rng)]
         write(out / f"{target}.txt", "clang", flags, __file__, records)
 
 

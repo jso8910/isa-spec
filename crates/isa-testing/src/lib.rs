@@ -11,13 +11,13 @@ use rand::{RngExt, SeedableRng, rngs::StdRng};
 /// Compares a table with records from `scripts/syntax-fixtures.py`, which
 /// describes their format. They must cover every form and every alias.
 ///
-/// `known_difference` corrects text that the other tool prints for a reason
-/// that the caller explains.
+/// `known_difference` corrects what the other tool prints for a word, for a
+/// reason that the caller explains.
 pub fn check_records(
     syntax: &ResolvedSyntax,
     names: &OperandNames,
     records: &str,
-    known_difference: impl Fn(&str) -> String,
+    known_difference: impl Fn(u64, &str) -> String,
 ) {
     let mut untested: HashSet<_> = syntax.forms.iter().map(|f| &f.form.name).collect();
     let mut unused: HashSet<_> = syntax.aliases.iter().map(|a| &a.alias.text).collect();
@@ -35,7 +35,7 @@ pub fn check_records(
         if let [plain] = plain {
             assert_eq!(ours, *plain, "{line}");
         }
-        let printed = known_difference(printed);
+        let printed = known_difference(bits, printed);
         assert_eq!(
             syntax.format(&instruction, names).unwrap(),
             printed,

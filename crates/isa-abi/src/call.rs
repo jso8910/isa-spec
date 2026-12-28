@@ -1,7 +1,7 @@
 //! Where arguments and results live at a call.
 //!
 //! One algorithm covers the RISC-V integer convention, the Arm base standard,
-//! and the OpenRISC 1000 ABI. They differ only in the fields of
+//! and the OpenRISC 1000 and Lanai ABIs. They differ only in the fields of
 //! [`CallingConvention`].
 use isa_spec::isa_specification::ArchitecturalRegister;
 
@@ -27,6 +27,10 @@ pub struct CallingConvention {
     pub by_reference_above: Option<u32>,
     /// Pass every non-empty aggregate argument by pointer, regardless of size.
     pub aggregates_by_reference: bool,
+    /// Pass an aggregate argument by pointer if it does not fit in the registers
+    /// that are left. The pointer goes on the stack, and so do all later
+    /// arguments. Has no effect with `aggregates_by_reference`.
+    pub spilled_aggregates_by_reference: bool,
     /// Whether an argument may start in the last registers and continue on the
     /// stack. Otherwise it goes on the stack, and so do all later ones.
     pub split_arguments: bool,
@@ -95,7 +99,7 @@ pub enum Location {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Passing {
-    /// Successive words of the value, lowest address or significance first.
+    /// Successive words of the value, in the order they have in memory.
     /// Empty for a zero-sized value, which C ignores.
     Direct(Vec<Location>),
     /// The word holding a pointer to the value.
@@ -185,12 +189,18 @@ impl Abi {
         let arguments = arguments
             .iter()
             .map(|value| {
+                let call = &self.call;
+                let size = value.layout.size;
+                let free = call.arguments.len() - cursor.register.min(call.arguments.len());
+                let spilled = value.kind == Kind::Aggregate
+                    && call.spilled_aggregates_by_reference
+                    && size.div_ceil(word.size) as usize > free;
+                if spilled {
+                    cursor.register = call.arguments.len();
+                }
                 let by_reference = match value.kind {
-                    Kind::Aggregate if self.call.aggregates_by_reference => value.layout.size > 0,
-                    _ => self
-                        .call
-                        .by_reference_above
-                        .is_some_and(|limit| value.layout.size > limit),
+                    Kind::Aggregate if call.aggregates_by_reference => size > 0,
+                    _ => spilled || call.by_reference_above.is_some_and(|limit| size > limit),
                 };
                 if by_reference {
                     Passing::Indirect(cursor.place(word, value.variadic)[0])

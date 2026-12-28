@@ -30,7 +30,8 @@ pub enum ReturnAddress {
     /// In a caller-saved register, since a call overwrites it. A function
     /// that makes calls must save it to return.
     Register(ArchitecturalRegister),
-    /// In memory at `offset` bytes from the stack pointer on entry.
+    /// In memory at `offset` bytes from the stack pointer on entry. If that is
+    /// not below the stack pointer, the call pushed it and the return pops it.
     Stack { offset: i32 },
 }
 

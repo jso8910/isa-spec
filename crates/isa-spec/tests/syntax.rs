@@ -187,6 +187,19 @@ fn branch_targets() {
 }
 
 #[test]
+fn ones_outside_the_fields() {
+    let problem = "does not have ones outside its fields";
+    let valid = [
+        (0, 0xffff_ff0f, "#4294967055"),
+        (5, 0xffff_ff5f, "#4294967135"),
+        (15, 0xffff_ffff, "#4294967295"),
+    ];
+    let invalid = [0x5f, 0xffff_ff50, 0xffff_f00f, -1, 0x1_ffff_ff5f];
+    let invalid = invalid.map(|value| (value, problem));
+    check_kind(OnesElsewhere, &[1, 3], 4, &valid, &invalid);
+}
+
+#[test]
 fn sign_and_magnitude() {
     let valid = [
         (0x10, 0, "#0"),
@@ -309,14 +322,8 @@ fn load_store() -> (ISA, Syntax) {
         }
     }
     let mut syntax = table(forms);
-    syntax.gaps.push(Gap {
-        instruction: "transfer".into(),
-        form: "base".into(),
-        fixed: [("before", "0"), ("write", "1")]
-            .map(|(field, value)| (field.into(), BitPattern::parse(value)))
-            .into(),
-        reason: "needs a privileged mode".into(),
-    });
+    let gap = Gap::new(("transfer", "base"), "needs a privileged mode");
+    syntax.gaps.push(gap.fix("before", "0").fix("write", "1"));
     (isa, syntax)
 }
 
@@ -447,6 +454,59 @@ fn restricted_registers_separate_forms() {
     let error = syntax.validate(&isa([move_to("jump", Predicate::Always), other]));
     let expected = "`mov <register>, <register>` is ambiguous between MOVE and JUMP";
     assert_eq!(error.unwrap_err(), expected);
+}
+
+/// Two forms may share a text if their numbers always differ. Compares the
+/// table's answer with all values of small operands.
+#[test]
+fn numbers_separate_forms() {
+    let kinds = [
+        Immediate { signed: false },
+        Immediate { signed: true },
+        OnesElsewhere,
+    ];
+    let mut layouts = vec![];
+    for kind in kinds {
+        for (width, low_zeros) in (1..4).flat_map(|w| (0..4).map(move |z| (w, z))) {
+            layouts.push((kind.clone(), width, low_zeros));
+        }
+    }
+    let mut counts = [0, 0];
+    for a in &layouts {
+        for b in &layouts {
+            // The first form leaves out one value.
+            let except = format!("{:0width$b}", 0, width = a.1);
+            let instruction = |name, width| {
+                instruction(name, Predicate::Always, [c(&name[1..]), free("x", width)])
+            };
+            let isa = isa([instruction("i0", a.1), instruction("i1", b.1)]);
+            let form = |name, instruction, (kind, _, zeros): &(OperandKind, usize, u8)| {
+                let x = Operand::new("x", kind.clone(), ["x"]).low_zeros(*zeros);
+                AsmForm::new(name, (instruction, "base"), "op $x", [x])
+            };
+            let mut syntax = table([form("A", "i0", a).except("x", &except), form("B", "i1", b)]);
+            let gap = Gap::new(("i0", "base"), "excepted");
+            syntax.gaps.push(gap.fix("x", &except));
+            let values = |(kind, width, zeros): &(OperandKind, usize, u8), first: i64| {
+                let value = |raw: i64| match kind {
+                    OnesElsewhere => 0xffff_ffff & !(((1 << width) - 1) << zeros) | raw << zeros,
+                    Immediate { signed: true } if raw >> (width - 1) == 1 => {
+                        (raw - (1 << width)) << zeros
+                    }
+                    _ => raw << zeros,
+                };
+                (first..1 << width).map(value).collect::<HashSet<_>>()
+            };
+            let shared = !values(a, 1).is_disjoint(&values(b, 0));
+            let expected = match shared {
+                true => Err("`op <number>` is ambiguous between A and B".into()),
+                false => Ok(()),
+            };
+            assert_eq!(syntax.validate(&isa), expected, "{a:?} {b:?}");
+            counts[usize::from(shared)] += 1;
+        }
+    }
+    assert!(counts.iter().all(|&count| count > 300), "{counts:?}");
 }
 
 #[test]
@@ -618,12 +678,8 @@ fn valid() -> (ISA, Syntax) {
     let branch = AsmForm::new("BRANCH", ("branch", "base"), "b${cond} $to", operands);
     let mut syntax = table([alu("OR", "00"), alu("XOR", "01"), branch.fix("mode", "0")]);
     syntax.aliases = vec![Alias::new("mv $d, $s", "OR", "d s 0")];
-    syntax.gaps = vec![Gap {
-        instruction: "branch".into(),
-        form: "base".into(),
-        fixed: vec![("mode".into(), BitPattern::parse("1"))],
-        reason: "reserved".into(),
-    }];
+    let gap = Gap::new(("branch", "base"), "reserved");
+    syntax.gaps = vec![gap.fix("mode", "1")];
     (isa, syntax)
 }
 
@@ -692,6 +748,15 @@ fn bad_selections_are_rejected() {
         ("OR: field `s` is used twice", &|_, s| {
             s.forms[0].fixed.push(pattern("s", "000"));
         }),
+        ("OR: the ISA has no field `x` to fix", &|_, s| {
+            s.forms[0].except.push(pattern("x", "0"));
+        }),
+        ("OR: no encoding has the excepted 01 in `op`", &|_, s| {
+            s.forms[0].except.push(pattern("op", "01"));
+        }),
+        ("OR: the ISA allows none of its encodings", &|_, s| {
+            s.forms[0].except.push(pattern("imm", "xxx"));
+        }),
         ("OR: the ISA allows none of its encodings", &|_, s| {
             s.forms[0].fixed[0] = pattern("op", "11");
         }),
@@ -719,6 +784,9 @@ fn bad_coverage_is_rejected() {
         ("alu/base: no assembly syntax for 001xxxxxxxxx", &|_, s| {
             _ = s.forms.remove(1)
         }),
+        ("alu/base: no assembly syntax for 000xxx101xxx", &|_, s| {
+            s.forms[0].except.push(pattern("s", "101"));
+        }),
         ("alu: OR and XOR both encode 000xxxxxxxxx", &|_, s| {
             s.forms[1].fixed[0] = pattern("op", "00");
         }),
@@ -744,6 +812,14 @@ fn bad_coverage_is_rejected() {
         ("branch/base: a declared gap matches nothing", &|_, s| {
             s.gaps.push(s.gaps[0].clone());
         }),
+        (
+            "branch/base: no assembly syntax for 1101xxxxxxxx",
+            &|_, s| s.gaps[0].except.push(pattern("cond", "10")),
+        ),
+        (
+            "gap in branch/base: no encoding has the excepted 0 in `mode`",
+            &|_, s| s.gaps[0].except.push(pattern("mode", "0")),
+        ),
         ("gap in branch/base: no reason is given", &|_, s| {
             s.gaps[0].reason = " ".into()
         }),

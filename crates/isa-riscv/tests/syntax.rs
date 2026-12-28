@@ -40,7 +40,7 @@ fn the_machine_is_consistent() {
 fn encodings_and_text_match_llvm() {
     // LLVM names this encoding after the Zicfilp extension, even when the
     // extension is off. The table covers RV32IM only.
-    let correct = |printed: &str| printed.replace("lpad ", "auipc zero, ");
+    let correct = |_, printed: &str| printed.replace("lpad ", "auipc zero, ");
     with_syntax(|syntax, names| check_records(syntax, names, LLVM, correct));
 }
 

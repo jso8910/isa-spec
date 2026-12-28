@@ -9,6 +9,7 @@ Executable instruction-set specifications in Rust. One description of each instr
 | `isa-riscv` | RV32IM and its assembly syntax, plus core-defined CSRs, traps and MRET. The ILP32 ABI. |
 | `isa-arm` | ARM7TDMI ARM state and its assembly syntax, plus core-defined modes, SWI and undefined traps. The AAPCS32 base ABI. |
 | `isa-or1k` | OpenRISC 1000's 32-bit integer instructions (ORBIS32) and their assembly syntax. Big-endian, with a delay slot. Its ABI. |
+| `isa-lanai` | Google's Lanai and its assembly syntax. Big-endian, with condition codes and one or two delay slots. An ABI close to Clang's. |
 | `isa-testing` | Checks of assembly syntax that the tests of several ISAs share. |
 
 ## Use
@@ -47,6 +48,7 @@ cargo test
 - The ILP32 and AAPCS32 definitions agree with Clang and LLD 23.1.7. See [the ABI guide](docs/abi.md).
 - The RV32IM and ARM assembly syntax agree with `llvm-mc` 23.1.7 on encodings and text. See [the syntax guide](docs/syntax.md).
 - OpenRISC's encodings and syntax agree with GNU binutils 2.45.1, for random operands of every instruction. Results, flags, memory and delay slots agree with QEMU 11.2 on 1,387 cases, except for two flags where QEMU contradicts the manual (below).
+- Lanai's encodings and syntax agree with `llvm-mc` 23.1.7 on random operands of every form, and argument passing and type layouts with Clang. Its effects agree with a second reading of the manual, written separately in the tests, on random instructions and states.
 - The ARM decode index agrees with a linear scan, and every form is reached.
 
 ## Limits
@@ -57,6 +59,7 @@ cargo test
 - Mixed instruction sizes and second delay slots are tested on toy ISAs only.
 - OpenRISC: QEMU sets the overflow flag of `l.sub` and the carry flag of `l.mulu` against the manual, so those two flags are checked by arithmetic instead. The result of dividing by zero is undefined in the manual, and QEMU crashes on `i32::MIN / -1`. `definitions.rs` says what is assumed. `unsupported_by_spec()` lists the instructions left out, and `l.adrp` has no assembly syntax.
 - The OpenRISC ABI has no independent check, because no compiler for it was available here. Its relocations are the six that the manual numbers.
+- No Lanai emulator was found, so both readings of its manual could share a mistake. Its relocations are not compared with a linker, because LLD does not support it. Its ABI differs from Clang's in three ways, which `isa-lanai/src/abi.rs` lists. LLVM prints `or %r9, %rca, %pc` as `bt %r9 add %rca`, although it is not an addition.
 - The ARM effects describe aligned loads and stores only, so `isa_arm::machine()` requires them. The core rotates misaligned words instead. The ISA also allows multiplies with registers that the manual forbids. See [the syntax guide](docs/syntax.md#arm7tdmi).
 - The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
 - The RISC-V effects have no alignment rule. `isa_riscv::machine()` requires aligned loads and stores, because the manual leaves misaligned ones to the environment. See `isa-riscv/src/definitions.rs` for the full conventions.

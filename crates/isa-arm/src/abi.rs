@@ -108,6 +108,7 @@ pub fn aapcs32() -> Abi {
             even_register: EvenRegister::Always,
             by_reference_above: None,
             aggregates_by_reference: false,
+            spilled_aggregates_by_reference: false,
             split_arguments: true,
             variadic_on_stack: false,
             max_stack_argument_alignment: 8,

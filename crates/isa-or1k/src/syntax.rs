@@ -87,14 +87,11 @@ pub fn syntax() -> Syntax {
         comment: "#".into(),
         forms: forms(),
         aliases: vec![Alias::new("l.nop", "NOP", "0").preferred()],
-        gaps: vec![Gap {
-            instruction: "l.adrp".into(),
-            form: "base".into(),
-            fixed: vec![],
-            reason: "names a page relative to its own, which no operand kind describes; \
-                     l.movhi and l.ori build any address"
-                .into(),
-        }],
+        gaps: vec![Gap::new(
+            ("l.adrp", "base"),
+            "names a page relative to its own, which no operand kind describes; \
+             l.movhi and l.ori build any address",
+        )],
         ..Default::default()
     }
 }

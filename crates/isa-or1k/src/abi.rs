@@ -165,6 +165,7 @@ pub fn abi() -> Abi {
             by_reference_above: Some(8),
             // Section 17.2.3: structures and unions are always passed by pointer.
             aggregates_by_reference: true,
+            spilled_aggregates_by_reference: false,
             // Section 17.2.3: arguments are never split across registers and stack.
             split_arguments: false,
             // Section 17.2.3: variadic arguments are always passed on the stack.

@@ -26,8 +26,10 @@ use isa_spec::{isa_specification::ISA, machine::Endianness};
 
 const ILP32: &str = include_str!("data/ilp32.txt");
 const AAPCS32: &str = include_str!("data/aapcs32.txt");
+/// Without the kinds of records that `scripts/abi-fixtures.py` cannot get.
+const LANAI: &str = include_str!("data/lanai.txt");
 
-fn targets() -> [(Abi, ISA, &'static str); 2] {
+fn targets() -> [(Abi, ISA, &'static str); 3] {
     [
         (
             isa_riscv::abi::ilp32(),
@@ -39,6 +41,7 @@ fn targets() -> [(Abi, ISA, &'static str); 2] {
             isa_arm::definitions::isa(),
             AAPCS32,
         ),
+        (isa_lanai::abi::abi(), isa_lanai::definitions::isa(), LANAI),
     ]
 }
 
@@ -49,7 +52,8 @@ fn records<'a>(data: &'a str, kind: &str) -> Vec<Vec<&'a str>> {
         .filter_map(|line| line.strip_prefix(kind)?.strip_prefix(' '))
         .map(|line| line.split('|').map(str::trim).collect())
         .collect();
-    assert!(!found.is_empty(), "no {kind} records");
+    let is_missing = ["call", "preserved"].contains(&kind) && data == LANAI;
+    assert_eq!(found.is_empty(), is_missing, "{kind} records");
     found
 }
 
@@ -159,10 +163,10 @@ fn register_preservation_matches_clang() {
 /// From the register tables of both documents. Clang has no query for this.
 #[test]
 fn reserved_registers_match_the_documents() {
-    for ((abi, ..), expected) in targets()
-        .iter()
-        .zip([&["zero", "sp", "gp", "tp"][..], &["sp", "pc"]])
-    {
+    // Lanai's are in `LanaiRegisterInfo::getReservedRegs`.
+    let lanai = &["r0", "r1", "pc", "sp", "rr1", "rr2", "rca"];
+    let expected = [&["zero", "sp", "gp", "tp"][..], &["sp", "pc"], lanai];
+    for ((abi, ..), expected) in targets().iter().zip(expected) {
         let found: Vec<_> = abi.registers.with(Preservation::Reserved).collect();
         let names: Vec<_> = found.iter().map(|r| r.name.as_str()).collect();
         assert_eq!(names, expected, "{}", abi.name);
@@ -213,7 +217,8 @@ fn relocations_match_lld() {
             .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
             .collect()
     };
-    for (abi, _, data) in targets() {
+    // LLD has no Lanai target.
+    for (abi, _, data) in targets().into_iter().filter(|(.., data)| *data != LANAI) {
         let mut untested: Vec<_> = abi.elf.relocations.iter().map(|r| &r.name).collect();
         for record in records(data, "reloc") {
             let (name, value) = record[0].split_once(' ').unwrap();
@@ -415,6 +420,33 @@ fn relocation_ranges_and_error_atomicity() {
             );
         }
     }
+}
+
+/// Lanai's rule, on RISC-V's eight argument registers.
+#[test]
+fn spilled_aggregates_become_pointers() {
+    let mut abi = isa_riscv::abi::ilp32();
+    abi.call.spilled_aggregates_by_reference = true;
+    abi.call.split_arguments = false;
+    let word = Value::scalar(Layout::natural(4));
+    let pair = Value::aggregate(Layout { size: 8, align: 4 });
+    let empty = Value::aggregate(Layout { size: 0, align: 1 });
+    let assign = |words: usize, value| {
+        let arguments = [vec![word; words], vec![value, word]].concat();
+        let assigned = abi.assign(None, &arguments);
+        (assigned.arguments[words..].to_vec(), assigned.stack_size)
+    };
+    let register = |index: usize| Location::Register(abi.call.arguments[index]);
+    let stack = |offset| Passing::Direct(vec![Location::Stack(offset)]);
+    let direct = Passing::Direct(vec![register(6), register(7)]);
+    assert_eq!(assign(6, pair), (vec![direct, stack(0)], 4));
+    let pointer = Passing::Indirect(Location::Stack(0));
+    // The last register stays unused, for the next argument too.
+    assert_eq!(assign(7, pair), (vec![pointer, stack(4)], 8));
+    assert_eq!(
+        assign(8, empty),
+        (vec![Passing::Direct(vec![]), stack(0)], 4)
+    );
 }
 
 #[test]

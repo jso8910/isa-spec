@@ -5,6 +5,7 @@ members = [
     "crates/isa-riscv",
     "crates/isa-arm",
     "crates/isa-or1k",
+    "crates/isa-lanai",
     "crates/isa-testing",
 ]
 resolver = "3"

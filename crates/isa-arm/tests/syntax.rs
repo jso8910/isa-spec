@@ -39,7 +39,7 @@ fn the_machine_is_consistent() {
 
 #[test]
 fn encodings_and_text_match_llvm() {
-    with_names(|names| check_records(&SYNTAX, names, LLVM, str::to_owned));
+    with_names(|names| check_records(&SYNTAX, names, LLVM, |_, text| text.to_owned()));
 }
 
 #[test]
