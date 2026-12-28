@@ -125,7 +125,81 @@ def arm_templates():
     yield "nop", ""
 
 
+LANAI_REGISTERS = "%r3 %sp %fp %r6 %r7 %rv %r9 %rr1 %rr2 %rca %r18 %r31".split()
+LANAI_CONDITIONS = "ugt ule ult uge ne eq vc vs pl mi ge lt gt le".split()
+
+
+def lanai_constant(other_half):
+    """A constant in either half of a word."""
+    half = number(0, 0xFFFF)
+    return lambda rng: str(rng.choice([int(half(rng)) << 16 | other_half, other_half << 16 | int(half(rng))]))
+
+
+def lanai_templates():
+    alu = "add addc sub subb or xor"
+    both = lambda names: " ".join(f"{name} {name}.f" for name in names.split())
+    for register in ["{r}", "%r0", "%r1", "%pc"]:
+        yield both(alu), f"{{r}}, {{k}}, {register}"
+        yield both(alu), f"{register}, {{k}}, {{r}}"
+        yield both("and"), f"{{r}}, {{a}}, {register}"
+        yield both("sh sha"), f"{{r}}, {{s}}, {register}"
+        yield both(alu + " and sh sha"), f"{{r}}, {{r}}, {register}"
+        yield both(alu + " and sh sha"), f"{register}, {{r}}, {{r}}"
+        yield "sel.t sel.f sel.{c} sel.{c}", f"{{r}}, {{r}}, {register}"
+        yield "popc leadz trailz", f"{{r}}, {register}"
+        yield "st sf s{c} s{c}", register
+        yield "mov", f"{{l}}, {register}"
+    for op in f"{alu} and sh sha".split():
+        yield f"{op}.{{c}} {op}.f.{{c}}", "{r}, {r}, {r}"
+    yield "mov", "{o}, {r}"
+    yield "mov", "{r}, {r}"
+    yield "mov", "{r}, %pc"
+    yield "bt", "{r}"
+    yield "nop", ""
+    yield " ".join(f"b{c}" for c in ["t", "f", *LANAI_CONDITIONS]), "{b}"
+
+    # The index, or the offset, is not zero. Without one, LLVM writes no update.
+    indexed = ["[{r} %s {n}]", "[*{r} %s {n}]", "[{r}* %s {n}]", "[{r} %s %%r0]"]
+    for sizes, offset, operations in [
+            ("", "{i}", ["{x}", "{y}"]), (".h", "{j}", ["{x}"]), (".b", "{j}", ["{x}"])]:
+        addresses = [mode % operation for mode in indexed for operation in operations]
+        addresses += [f"{offset}[{{r}}]", f"{offset}[*{{r}}]", f"{offset}[{{r}}*]", "0[{r}]"]
+        addresses += ["[++{r}]", "[--{r}]", "[{r}++]", "[{r}--]"]
+        for address in addresses:
+            # LLVM writes `uld` with a constant offset as `ld`.
+            loads = f"ld{sizes}" if not sizes and "x" not in address and "y" not in address else f"ld{sizes} uld{sizes}"
+            yield loads, address + ", {r}"
+            yield loads, address + ", %pc"
+            yield f"st{sizes}", "{r}, " + address
+    yield "ld", "[{w}], {r}"
+    yield "ld", "[{w}], %pc"
+    yield "st", "{r}, [{w}]"
+
+
+def nonzero(draw):
+    return lambda rng: next(text for text in iter(lambda: draw(rng), None) if text != "0")
+
+
 TARGETS = {
+    "isa-lanai": {
+        "flags": ["-triple=lanai"],
+        "print_flags": [[]],
+        "big_endian": True,
+        "operands": {
+            "r": choice(LANAI_REGISTERS), "n": choice([*LANAI_REGISTERS, "%r1", "%pc"]),
+            "c": choice(LANAI_CONDITIONS), "k": lanai_constant(0), "a": lanai_constant(0xFFFF),
+            # `and %r1, 0xffff...` is a `mov`.
+            "o": lambda rng: str(0xFFFF0000 | rng.randrange(1 << 16)),
+            # LLVM uses `add` or `and` instead if a half is all zeros or ones.
+            "l": lambda rng: str(rng.randrange(1, 32) << 16 | rng.randrange(1, 0xFFFF)),
+            "s": number(-31, 31), "b": number(0, (1 << 25) - 1, 4),
+            "i": nonzero(number(-(1 << 15), (1 << 15) - 1)), "j": nonzero(number(-512, 511)),
+            "w": number(0, (1 << 21) - 1, 4),
+            "x": choice("add addc sub subb and or xor".split()), "y": choice(["sh", "sha"]),
+        },
+        "templates": list(lanai_templates()),
+        "samples": 3,
+    },
     "isa-riscv": {
         "flags": ["-triple=riscv32", "-mattr=+m"],
         "print_flags": [[], ["-M", "no-aliases"]],

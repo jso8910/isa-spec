@@ -27,10 +27,7 @@
 //! `_COND` forms take the condition as their last operand. The others always
 //! run. Only `b` has one form for each condition, such as `BEQ`, so that each
 //! has one inverse.
-use isa_spec::{
-    bit::BitPattern,
-    syntax::{Alias, AliasOperand, AsmForm, Gap, Operand, OperandKind, Syntax},
-};
+use isa_spec::syntax::{Alias, AliasOperand, AsmForm, Gap, Operand, OperandKind, Syntax};
 
 /// In the order of their encodings. 14 is "always" and 15 is reserved.
 const CONDITIONS: [&str; 14] = [
@@ -555,34 +552,18 @@ fn aliases(forms: &[AsmForm]) -> Vec<Alias> {
 }
 
 fn gaps() -> Vec<Gap> {
-    let gap = |instruction: &str, form: &str, fixed: &[(&str, &str)], reason: &str| Gap {
-        instruction: instruction.into(),
-        form: form.into(),
-        fixed: fixed
-            .iter()
-            .map(|(field, value)| ((*field).into(), BitPattern::parse(value)))
-            .collect(),
-        reason: reason.into(),
-    };
-    let mut gaps = vec![];
-    // Together, every value but zero.
-    for rn in ["1xxx", "01xx", "001x", "0001"] {
-        gaps.push(gap(
-            "multiply_ops_mul",
-            "base",
-            &[("do_mul_accum", "0"), ("rn_addr", rn)],
-            "mul ignores Rn, and the manual says to set it to zero",
-        ));
-    }
+    let reason = "mul ignores Rn, and the manual says to set it to zero";
+    let mut gaps = vec![
+        Gap::new(("multiply_ops_mul", "base"), reason)
+            .fix("do_mul_accum", "0")
+            .except("rn_addr", "0000"),
+    ];
     for instruction in ["hwtfr_load_ops", "hwtfr_store_ops", "branch_ops_hwtfr"] {
         for form in ["immediate_offset", "register_offset"] {
-            gaps.push(gap(
-                instruction,
-                form,
-                &[("is_pre_idx", "0"), ("do_writeback", "1")],
-                "the manual forbids the write-back bit with a post-indexed halfword, \
-                 which updates the base anyway",
-            ));
+            let reason = "the manual forbids the write-back bit with a post-indexed halfword, \
+                          which updates the base anyway";
+            let gap = Gap::new((instruction, form), reason);
+            gaps.push(gap.fix("is_pre_idx", "0").fix("do_writeback", "1"));
         }
     }
     gaps

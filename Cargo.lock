@@ -165,12 +165,23 @@ name = "isa-abi"
 version = "0.1.0"
 dependencies = [
  "isa-arm",
+ "isa-lanai",
  "isa-riscv",
  "isa-spec",
 ]
 
 [[package]]
 name = "isa-arm"
+version = "0.1.0"
+dependencies = [
+ "isa-abi",
+ "isa-spec",
+ "isa-testing",
+ "rand",
+]
+
+[[package]]
+name = "isa-lanai"
 version = "0.1.0"
 dependencies = [
  "isa-abi",

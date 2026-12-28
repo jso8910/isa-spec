@@ -44,6 +44,8 @@ pub struct Gap {
     pub form: String,
     /// Restricts the gap to some values. `x` matches either bit.
     pub fixed: Vec<(FieldName, BitPattern)>,
+    /// Encodings with one of these values are not in the gap.
+    pub except: Vec<(FieldName, BitPattern)>,
     pub reason: String,
 }
 
@@ -57,6 +59,9 @@ pub struct AsmForm {
     /// Fields that select this form, each with one value. A named field with
     /// free bits that is neither fixed nor used by an operand is an error.
     pub fixed: Vec<(FieldName, BitPattern)>,
+    /// Encodings with one of these values belong to another form or to a gap,
+    /// because their text would mean something else. `x` matches either bit.
+    pub except: Vec<(FieldName, BitPattern)>,
     /// Text with `$name` or `${name}` for each operand, such as
     /// `lw $rd, $offset($base)`. `$$` is a dollar sign.
     pub text: String,
@@ -69,7 +74,7 @@ pub struct AsmForm {
 pub struct Operand {
     pub name: String,
     /// The value is the concatenation of these fields, most significant first,
-    /// followed by `low_zeros` zero bits.
+    /// followed by `low_zeros` zero bits, or ones for `OnesElsewhere`.
     pub fields: Vec<FieldName>,
     pub low_zeros: u8,
     pub kind: OperandKind,
@@ -81,6 +86,8 @@ pub enum OperandKind {
     Register,
     /// A number, printed after the low zeros are included.
     Immediate { signed: bool },
+    /// An unsigned 32-bit number with ones in every bit outside the fields.
+    OnesElsewhere,
     /// A signed distance from the instruction's own address plus `offset`.
     /// Assembly shows the target, usually a label. The operand's value is the
     /// whole distance from the instruction to the target, so it includes
@@ -134,6 +141,33 @@ pub enum AliasOperand {
 /// `-0`, because its encoding differs from that of plain zero.
 pub const NEGATIVE_ZERO: i64 = i64::MIN;
 
+fn field_value(field: &str, value: &str) -> (FieldName, BitPattern) {
+    (field.into(), BitPattern::parse(value))
+}
+
+impl Gap {
+    /// `(instruction, form)` names the ISA encoding.
+    pub fn new((instruction, form): (&str, &str), reason: &str) -> Self {
+        Self {
+            instruction: instruction.into(),
+            form: form.into(),
+            fixed: vec![],
+            except: vec![],
+            reason: reason.into(),
+        }
+    }
+
+    pub fn fix(mut self, field: &str, value: &str) -> Self {
+        self.fixed.push(field_value(field, value));
+        self
+    }
+
+    pub fn except(mut self, field: &str, value: &str) -> Self {
+        self.except.push(field_value(field, value));
+        self
+    }
+}
+
 impl AsmForm {
     pub fn new(
         name: impl Into<String>,
@@ -146,6 +180,7 @@ impl AsmForm {
             instruction: instruction.into(),
             form: form.into(),
             fixed: vec![],
+            except: vec![],
             text: text.into(),
             operands: operands.into_iter().collect(),
             side_effects: false,
@@ -154,6 +189,11 @@ impl AsmForm {
 
     pub fn fix(mut self, field: &str, value: &str) -> Self {
         self.fixed.push((field.into(), BitPattern::parse(value)));
+        self
+    }
+
+    pub fn except(mut self, field: &str, value: &str) -> Self {
+        self.except.push(field_value(field, value));
         self
     }
 
@@ -531,6 +571,7 @@ impl<'a> ResolvedSyntax<'a> {
             OperandKind::PcRelative { .. } => Ok((names.target)(value)),
             OperandKind::SignMagnitude if value == NEGATIVE_ZERO => Ok(format!("{prefix}-0")),
             OperandKind::Immediate { .. }
+            | OperandKind::OnesElsewhere
             | OperandKind::SignMagnitude
             | OperandKind::Rotated { .. } => Ok(format!("{prefix}{value}")),
             OperandKind::ExplicitRotation { step } => {
@@ -554,8 +595,9 @@ impl<'a> ResolvedSyntax<'a> {
             }
             let (_, encoding) = find_form(isa, &gap.instruction, &gap.form).map_err(in_gap)?;
             let fields = fields(encoding).map_err(in_gap)?;
-            let pattern = fix_fields(encoding, &fields, &gap.fixed);
-            gaps.push((encoding, pattern.map_err(in_gap)?));
+            let pattern = fix_fields(encoding, &fields, &gap.fixed).map_err(in_gap)?;
+            let patterns = leave_out(encoding, &fields, vec![pattern], &gap.except);
+            gaps.push((encoding, patterns.map_err(in_gap)?));
         }
         for instruction in &isa.instructions {
             let forms: Vec<_> = self
@@ -583,7 +625,6 @@ impl<'a> ResolvedSyntax<'a> {
                     rest = subtract(rest, &form.selection);
                 }
                 for (_, gap) in gaps.iter().filter(|(of, _)| std::ptr::eq(*of, encoding)) {
-                    let gap = from_ref(gap);
                     // A gap must be real, or it would hide a later mistake.
                     if let Some(form) = forms.iter().find(|f| common(&f.encodings, gap).is_some()) {
                         let form = &form.form.name;
@@ -735,6 +776,7 @@ impl<'a> ResolvedForm<'a> {
         for operand in &operands {
             selection = operand.restrict(&allowed, selection)?;
         }
+        let selection = leave_out(encoding, &fields, selection, &form.except)?;
         let mut encodings = intersect(&allowed, &selection);
         if encodings.is_empty() {
             return Err("the ISA allows none of its encodings".into());
@@ -820,6 +862,7 @@ impl<'a> ResolvedForm<'a> {
                         .map(|length| vec![REGISTER; length].join(LIST_SEPARATOR))
                         .collect(),
                     OperandKind::Immediate { .. }
+                    | OperandKind::OnesElsewhere
                     | OperandKind::PcRelative { .. }
                     | OperandKind::SignMagnitude
                     | OperandKind::Rotated { .. } => vec!["<number>".into()],
@@ -832,8 +875,8 @@ impl<'a> ResolvedForm<'a> {
     }
 
     /// Whether two forms with the same shape of text can have equal operands.
-    /// Only operands with the same layout are compared. Others are assumed to
-    /// share a value.
+    /// Operands with different layouts are assumed to share a value unless both
+    /// have [`ResolvedOperand::value_bits`].
     fn shares_values(&self, text: &[Token], other: &Self, other_text: &[Token]) -> bool {
         let (ours, theirs) = (self.unnamed(text), other.unnamed(other_text));
         let is_list = |o: &&ResolvedOperand| o.operand.kind == OperandKind::RegisterList;
@@ -847,9 +890,19 @@ impl<'a> ResolvedForm<'a> {
             let patterns: HashSet<_> = form.encodings.iter().map(value).collect();
             patterns.into_iter().map(BitPattern::new).collect()
         };
-        ours.iter()
-            .zip(&theirs)
-            .all(|(a, b)| !a.same_layout(b) || common(&raw(self, a), &raw(other, b)).is_some())
+        ours.iter().zip(&theirs).all(|(a, b)| {
+            if a.same_layout(b) {
+                return common(&raw(self, a), &raw(other, b)).is_some();
+            }
+            let (Some(a_bits), Some(b_bits)) = (a.value_bits(), b.value_bits()) else {
+                return true;
+            };
+            let theirs = raw(other, b);
+            raw(self, a).iter().any(|a| {
+                let ours = (&a_bits[..], a);
+                theirs.iter().any(|b| can_be_equal(ours, (&b_bits, b)))
+            })
+        })
     }
 
     /// Operands whose names the table does not know, in the order of `text`.
@@ -895,7 +948,9 @@ impl<'a> ResolvedOperand<'a> {
         check(width > 0, "no fields")?;
         check(width + zeros <= 32, "wider than 32 bits")?;
         match &operand.kind {
-            OperandKind::Immediate { .. } | OperandKind::PcRelative { .. } => {}
+            OperandKind::Immediate { .. }
+            | OperandKind::OnesElsewhere
+            | OperandKind::PcRelative { .. } => {}
             OperandKind::SignMagnitude => check(
                 first_width == 1 && width > 1,
                 "needs a sign field of one bit, then a magnitude",
@@ -942,6 +997,7 @@ impl<'a> ResolvedOperand<'a> {
         let step = 1i64 << self.operand.low_zeros;
         let aligned = value.wrapping_sub(self.base()) % step == 0;
         let problem = match &self.operand.kind {
+            OperandKind::OnesElsewhere => "does not have ones outside its fields".into(),
             _ if !aligned && self.base() != 0 => {
                 format!("is not {} plus a multiple of {step}", self.base())
             }
@@ -978,6 +1034,24 @@ impl<'a> ResolvedOperand<'a> {
             OperandKind::PcRelative { offset } => offset.into(),
             _ => 0,
         }
+    }
+
+    /// Every bit of the value, least significant first, if each is a constant or
+    /// a copy of a field's bit.
+    fn value_bits(&self) -> Option<Vec<ValueBit>> {
+        let (signed, outside) = match self.operand.kind {
+            OperandKind::Immediate { signed } => (signed, false),
+            OperandKind::OnesElsewhere => (false, true),
+            _ => return None,
+        };
+        let width = self.bits.len();
+        let zeros = usize::from(self.operand.low_zeros);
+        let bit = |at: usize| match at.checked_sub(zeros) {
+            Some(raw) if raw < width => ValueBit::Field(raw),
+            Some(_) if signed => ValueBit::Field(width - 1),
+            _ => ValueBit::Constant(outside && at < 32),
+        };
+        Some((0..64).map(bit).collect())
     }
 
     /// Width of the fields after the first.
@@ -1035,6 +1109,10 @@ impl<'a> ResolvedOperand<'a> {
             | OperandKind::Immediate { signed: false } => (raw as i64) << zeros,
             OperandKind::Immediate { signed: true } | OperandKind::PcRelative { .. } => {
                 (signed() << zeros) + self.base()
+            }
+            OperandKind::OnesElsewhere => {
+                let fields = ((1u64 << self.bits.len()) - 1) << zeros;
+                (u64::from(u32::MAX) & !fields | raw << zeros) as i64
             }
             OperandKind::SignMagnitude => match self.split(raw) {
                 (0, 0) => NEGATIVE_ZERO,
@@ -1283,10 +1361,59 @@ fn fix_fields(
     Ok(pattern)
 }
 
+/// What is left of `selection` without the encodings that have an excepted value.
+fn leave_out(
+    encoding: &InstructionForm,
+    fields: &Fields,
+    selection: Vec<BitPattern>,
+    except: &[(FieldName, BitPattern)],
+) -> Result<Vec<BitPattern>, String> {
+    except.iter().try_fold(selection, |rest, exception| {
+        let excluded = [fix_fields(encoding, fields, from_ref(exception))?];
+        if common(&rest, &excluded).is_none() {
+            let (name, value) = exception;
+            let value = show(&value.bits);
+            return Err(format!("no encoding has the excepted {value} in `{name}`"));
+        }
+        Ok(subtract(rest, &excluded))
+    })
+}
+
 /// Patterns of every encoding that the form's predicate allows, sorted.
 fn allowed_encodings(encoding: &InstructionForm) -> Vec<BitPattern> {
     let patterns = encoding.matching_patterns().into_iter();
     patterns.map(BitPattern::new).collect()
+}
+
+/// A bit of an operand's value.
+#[derive(Clone, Copy)]
+enum ValueBit {
+    Constant(bool),
+    /// Index in the raw value.
+    Field(usize),
+}
+
+/// Whether two values can be equal. Each comes with a pattern for its raw bits.
+fn can_be_equal(a: (&[ValueBit], &BitPattern), b: (&[ValueBit], &BitPattern)) -> bool {
+    // Bits that must be equal get the same group. The first two are the
+    // constants 0 and 1, then come the raw bits of both values.
+    let mut groups: Vec<usize> = (0..2 + a.1.len() + b.1.len()).collect();
+    let bit = |(value, raw): (&[ValueBit], &BitPattern), first: usize, at: usize| match value[at] {
+        ValueBit::Constant(bit) => usize::from(bit),
+        ValueBit::Field(index) => match raw.bits[raw.len() - 1 - index] {
+            Bit::Low => 0,
+            Bit::High => 1,
+            _ => first + index,
+        },
+    };
+    for at in 0..a.0.len() {
+        let old = groups[bit(a, 2, at)];
+        let new = groups[bit(b, 2 + a.1.len(), at)];
+        for group in groups.iter_mut().filter(|group| **group == old) {
+            *group = new;
+        }
+    }
+    groups[0] != groups[1]
 }
 
 /// What is left of `from` without `remove`.

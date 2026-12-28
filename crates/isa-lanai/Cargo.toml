@@ -1,0 +1,18 @@
+[package]
+name = "isa-lanai"
+description = "Google Lanai 32-bit ISA specification and ABI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+isa-abi.workspace = true
+isa-spec.workspace = true
+
+[dev-dependencies]
+isa-testing.workspace = true
+rand.workspace = true
