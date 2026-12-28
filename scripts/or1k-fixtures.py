@@ -2,20 +2,20 @@
 """Record OpenRISC 1000 encodings from GNU binutils and execution results from QEMU.
 
 Usage:
-    scripts/or1k-fixtures.py [--mode all|encodings|qemu] [output_dir]
+    scripts/or1k-fixtures.py [output directory]
 
 Needs or1k-elf-as, or1k-elf-ld, or1k-elf-objcopy, or1k-elf-nm, and qemu-or1k.
 Unrecognized tool output is an error, never skipped.
 """
-import argparse
 import dataclasses
 import pathlib
 import random
 import re
 import struct
+import sys
 import tempfile
 
-from fixture_util import REPO_ROOT, run, tool_version, write_records
+from fixtures import ROOT, run, write
 
 TEXT_BASE = 0x00100000
 
@@ -53,14 +53,6 @@ REG_JUMPS = ["l.jr", "l.jalr"]
 # r9 before each branch, to show whether the instruction links.
 LR_IN = 0x13579bdf
 
-EDGES_32 = [
-    0x00000000, 0x00000001, 0x00000002, 0x0000001f, 0x00000020,
-    0x00007fff, 0x00008000, 0x0000ffff, 0x00010000,
-    0x7fffffff, 0x80000000, 0x80000001, 0xffff8000, 0xfffffffe, 0xffffffff,
-]
-EDGES_SIMM16 = [-32768, -2048, -1, 0, 1, 7, 2047, 2048, 32767]
-EDGES_UIMM16 = [0, 1, 0x00ff, 0x7fff, 0x8000, 0xffff]
-
 
 def parse_nm(text):
     """Parse `or1k-elf-nm -n` output strictly into {name: addr}."""
@@ -79,18 +71,18 @@ def defsym_flags():
     return [f"--defsym={name}={addr:#x}" for name, addr in ADRP_SYMBOLS]
 
 
-def assemble_and_link(asm, scratch, tools, stem="prog"):
+def assemble_and_link(asm, scratch, stem="prog"):
     """Assemble, link at TEXT_BASE, and return (elf_path, text_bytes, symbols)."""
     src = scratch / f"{stem}.s"
     obj = scratch / f"{stem}.o"
     elf = scratch / f"{stem}.elf"
     raw = scratch / f"{stem}.bin"
     src.write_text(asm)
-    run(tools["as"], "-o", obj, src)
-    run(tools["ld"], "-static", f"-Ttext={TEXT_BASE:#x}", "-e", "_start",
+    run("or1k-elf-as", "-o", obj, src)
+    run("or1k-elf-ld", "-static", f"-Ttext={TEXT_BASE:#x}", "-e", "_start",
         *defsym_flags(), "-o", elf, obj)
-    run(tools["objcopy"], "-O", "binary", "-j", ".text", elf, raw)
-    symbols = parse_nm(run(tools["nm"], "-n", elf))
+    run("or1k-elf-objcopy", "-O", "binary", "-j", ".text", elf, raw)
+    symbols = parse_nm(run("or1k-elf-nm", "-n", elf))
     if "_text_start" not in symbols:
         raise RuntimeError("_text_start missing from linked ELF")
     return elf, raw.read_bytes(), symbols
@@ -104,10 +96,10 @@ def word_at(text_bytes, text_start, addr):
 
 
 # ---------------------------------------------------------------------------
-# Mode 1: Encodings oracle (or1k-elf-as + or1k-elf-ld + or1k-elf-objcopy)
+# Encodings (or1k-elf-as + or1k-elf-ld + or1k-elf-objcopy)
 # ---------------------------------------------------------------------------
 
-def generate_encodings(scratch, tools, rng):
+def generate_encodings(scratch, rng):
     """Assemble random operands for every ORBIS32 instruction in one pass."""
     reg = lambda: f"r{rng.randrange(32)}"
     reg_no_r9 = lambda: f"r{rng.choice([i for i in range(32) if i != 9])}"
@@ -196,7 +188,7 @@ def generate_encodings(scratch, tools, rng):
     for imm in [0, 1, 0x8000, 0xffff, *(uimm16() for _ in range(4))]:
         emit(f"l.nop {imm}")
 
-    _, text_bytes, symbols = assemble_and_link("\n".join(lines) + "\n", scratch, tools, "enc")
+    _, text_bytes, symbols = assemble_and_link("\n".join(lines) + "\n", scratch, "enc")
     if len(text_bytes) != 4 * idx:
         raise RuntimeError(f"expected {4 * idx} bytes of .text, got {len(text_bytes)}")
 
@@ -208,7 +200,7 @@ def generate_encodings(scratch, tools, rng):
 
 
 # ---------------------------------------------------------------------------
-# Mode 2: Execution oracle (qemu-or1k Linux user mode)
+# Execution (qemu-or1k Linux user mode)
 # ---------------------------------------------------------------------------
 
 def emit_load_u32(reg, val):
@@ -475,7 +467,7 @@ def build_qemu_cases(rng):
     return cases
 
 
-def generate_qemu(scratch, tools, rng):
+def generate_qemu(scratch, rng):
     """Build one static OR1K ELF running all cases, execute under qemu-or1k, and record."""
     cases = build_qemu_cases(rng)
     buf_bytes = 32 * max(len(cases), 2)
@@ -696,8 +688,8 @@ def generate_qemu(scratch, tools, rng):
         f"    .space {buf_bytes}",
     ]
 
-    elf, text_bytes, symbols = assemble_and_link("\n".join(asm) + "\n", scratch, tools, "qemu")
-    stdout = run(tools["qemu"], elf, binary=True)
+    elf, text_bytes, symbols = assemble_and_link("\n".join(asm) + "\n", scratch, "qemu")
+    stdout = run("qemu-or1k", elf, text=False, timeout=60)
     expected_len = 32 * len(cases)
     if len(stdout) != expected_len:
         raise RuntimeError(f"qemu-or1k produced {len(stdout)} bytes, expected {expected_len}")
@@ -743,60 +735,14 @@ def generate_qemu(scratch, tools, rng):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--mode",
-        choices=["all", "encodings", "qemu"],
-        default="all",
-        help="which fixture files to record (default: all)",
-    )
-    parser.add_argument(
-        "output_dir",
-        nargs="?",
-        default=str(REPO_ROOT / "crates/isa-or1k/tests/data"),
-        help="directory for recorded fixture files",
-    )
-    parser.add_argument("--as", dest="as_bin", default="or1k-elf-as")
-    parser.add_argument("--ld", dest="ld_bin", default="or1k-elf-ld")
-    parser.add_argument("--objcopy", dest="objcopy_bin", default="or1k-elf-objcopy")
-    parser.add_argument("--nm", dest="nm_bin", default="or1k-elf-nm")
-    parser.add_argument("--qemu", dest="qemu_bin", default="qemu-or1k")
-    args = parser.parse_args()
-
-    tools = {
-        "as": args.as_bin,
-        "ld": args.ld_bin,
-        "objcopy": args.objcopy_bin,
-        "nm": args.nm_bin,
-        "qemu": args.qemu_bin,
-    }
-    out = pathlib.Path(args.output_dir)
-
-    with tempfile.TemporaryDirectory() as tmp:
-        scratch = pathlib.Path(tmp)
-        if args.mode in ("all", "encodings"):
-            rng = random.Random(1000)
-            as_ver = tool_version(tools["as"])
-            records = generate_encodings(scratch, tools, rng)
-            count = write_records(
-                out / "encodings.txt",
-                f"{as_ver}. Written by scripts/or1k-fixtures.py.",
-                records,
-            )
-            print("encodings", count, "records")
-
-        if args.mode in ("all", "qemu"):
-            rng = random.Random(2000)
-            as_ver = tool_version(tools["as"])
-            qemu_ver = tool_version(tools["qemu"])
-            records = generate_qemu(scratch, tools, rng)
-            count = write_records(
-                out / "qemu.txt",
-                f"{as_ver}; {qemu_ver}. Written by scripts/or1k-fixtures.py.",
-                records,
-            )
-            print("qemu", count, "records")
+    out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "crates/isa-or1k/tests/data"
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as scratch:
+        scratch = pathlib.Path(scratch)
+        encodings = generate_encodings(scratch, random.Random(1000))
+        write(out / "encodings.txt", "or1k-elf-as", [], __file__, encodings)
+        execution = generate_qemu(scratch, random.Random(2000))
+        write(out / "qemu.txt", "qemu-or1k", [], __file__, execution)
 
 
-if __name__ == "__main__":
-    main()
+main()

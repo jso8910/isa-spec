@@ -108,13 +108,6 @@ const ENC_HWTFR_REG_MARKER: &str = "00001";
 const ENC_BLOCK_TRANSFER_CLASS: &str = "100";
 const ENC_BRANCH_CLASS: &str = "101";
 
-fn with_effects(
-    instruction: Instruction,
-    effects: impl IntoIterator<Item = Effect>,
-) -> Instruction {
-    instruction.effects(effects)
-}
-
 fn reg(register: u8) -> Expr {
     fixed_register(Register(register), ARM_REGISTER_IDENTIFIER_WIDTH)
 }
@@ -1520,7 +1513,7 @@ fn dproc_category_reg_op2(
     } else {
         FlagMode::AlwaysClear
     };
-    with_effects(instruction, dproc_effects(flag_mode))
+    instruction.effects(dproc_effects(flag_mode))
 }
 
 fn dproc_category_imm_op2(
@@ -1547,7 +1540,7 @@ fn dproc_category_imm_op2(
     } else {
         FlagMode::AlwaysClear
     };
-    with_effects(instruction, dproc_effects(flag_mode))
+    instruction.effects(dproc_effects(flag_mode))
 }
 
 const DPROC_ARITHMETIC_OPCODES: &[(&str, &str)] = &[
@@ -1712,12 +1705,12 @@ pub fn branch_ops_dproc() -> Instruction {
         }
     }
 
-    with_effects(instruction, dproc_effects(FlagMode::FromField))
+    instruction.effects(dproc_effects(FlagMode::FromField))
 }
 
 pub fn mul() -> Instruction {
-    with_effects(
-        Instruction::new("mul", 32).form(
+    Instruction::new("mul", 32)
+        .form(
             InstructionForm::new("base")
                 .fields([
                     cond(),
@@ -1732,9 +1725,8 @@ pub fn mul() -> Instruction {
                 ])
                 .derived_value(dv("result", mul_result()))
                 .when(cond_valid_predicate()),
-        ),
-        mul_effects(),
-    )
+        )
+        .effects(mul_effects())
 }
 
 pub fn multiply_ops_mul() -> Instruction {
@@ -1744,8 +1736,8 @@ pub fn multiply_ops_mul() -> Instruction {
 }
 
 pub fn mull() -> Instruction {
-    with_effects(
-        Instruction::new("mull", 32).form(
+    Instruction::new("mull", 32)
+        .form(
             InstructionForm::new("base")
                 .fields([
                     cond(),
@@ -1761,9 +1753,8 @@ pub fn mull() -> Instruction {
                 ])
                 .derived_value(dv("result", mull_result()))
                 .when(cond_valid_predicate()),
-        ),
-        mull_effects(),
-    )
+        )
+        .effects(mull_effects())
 }
 
 pub fn multiply_ops_mull() -> Instruction {
@@ -1773,8 +1764,8 @@ pub fn multiply_ops_mull() -> Instruction {
 }
 
 pub fn swp() -> Instruction {
-    with_effects(
-        Instruction::new("swp", 32).form(
+    Instruction::new("swp", 32)
+        .form(
             InstructionForm::new("base")
                 .fields([
                     cond(),
@@ -1796,9 +1787,8 @@ pub fn swp() -> Instruction {
                     ),
                 ))
                 .when(swp_valid_predicate()),
-        ),
-        swp_effects(),
-    )
+        )
+        .effects(swp_effects())
 }
 
 pub fn swap_ops() -> Instruction {
@@ -1808,16 +1798,15 @@ pub fn swap_ops() -> Instruction {
 }
 
 pub fn bx() -> Instruction {
-    with_effects(
-        Instruction::new("bx", 32).form(
+    Instruction::new("bx", 32)
+        .form(
             InstructionForm::new("base")
                 .fields([cond(), c(ENC_BX_FIXED), rn_addr()])
                 .derived_value(dv("target", read_register_field("rn_addr", 32)))
                 .when(cond_valid_predicate())
                 .unrestrictable(),
-        ),
-        bx_effects(),
-    )
+        )
+        .effects(bx_effects())
 }
 
 pub fn branch_ops_bx() -> Instruction {
@@ -1931,30 +1920,28 @@ fn hwtfr_category(
     } else {
         TransferMode::Store
     };
-    with_effects(
-        Instruction::new(name, 32)
-            .form(hwtfr_reg_offset_form(
-                "register_offset",
-                is_load_bits,
-                and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-            ))
-            .form(hwtfr_reg_offset_form(
-                "register_offset_pc_base",
-                is_load_bits,
-                and([extra_predicate.clone(), data_tfr_pc_base_predicate()]),
-            ))
-            .form(hwtfr_imm_offset_form(
-                "immediate_offset",
-                is_load_bits,
-                and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-            ))
-            .form(hwtfr_imm_offset_form(
-                "immediate_offset_pc_base",
-                is_load_bits,
-                and([extra_predicate, data_tfr_pc_base_predicate()]),
-            )),
-        hwtfr_effects(mode),
-    )
+    Instruction::new(name, 32)
+        .form(hwtfr_reg_offset_form(
+            "register_offset",
+            is_load_bits,
+            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
+        ))
+        .form(hwtfr_reg_offset_form(
+            "register_offset_pc_base",
+            is_load_bits,
+            and([extra_predicate.clone(), data_tfr_pc_base_predicate()]),
+        ))
+        .form(hwtfr_imm_offset_form(
+            "immediate_offset",
+            is_load_bits,
+            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
+        ))
+        .form(hwtfr_imm_offset_form(
+            "immediate_offset_pc_base",
+            is_load_bits,
+            and([extra_predicate, data_tfr_pc_base_predicate()]),
+        ))
+        .effects(hwtfr_effects(mode))
 }
 
 pub fn hwtfr_load_ops() -> Instruction {
@@ -2104,26 +2091,24 @@ fn data_tfr_category(
     } else {
         immediate_offset_pc_base
     };
-    with_effects(
-        Instruction::new(name, 32)
-            .form(data_tfr_register_offset_form(
-                "register_offset",
-                is_load_bits,
-                and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-            ))
-            .form(data_tfr_register_offset_form(
-                "register_offset_pc_base",
-                is_load_bits,
-                and([extra_predicate.clone(), data_tfr_pc_base_predicate()]),
-            ))
-            .form(data_tfr_immediate_offset_form(
-                "immediate_offset",
-                is_load_bits,
-                and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-            ))
-            .form(immediate_offset_pc_base),
-        data_transfer_effects(mode),
-    )
+    Instruction::new(name, 32)
+        .form(data_tfr_register_offset_form(
+            "register_offset",
+            is_load_bits,
+            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
+        ))
+        .form(data_tfr_register_offset_form(
+            "register_offset_pc_base",
+            is_load_bits,
+            and([extra_predicate.clone(), data_tfr_pc_base_predicate()]),
+        ))
+        .form(data_tfr_immediate_offset_form(
+            "immediate_offset",
+            is_load_bits,
+            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
+        ))
+        .form(immediate_offset_pc_base)
+        .effects(data_transfer_effects(mode))
 }
 
 pub fn load_ops() -> Instruction {
@@ -2177,7 +2162,7 @@ fn block_tfr_category(
     };
     let instruction =
         Instruction::new(name, 32).form(block_tfr_form(is_load_block_bits, extra_predicate));
-    with_effects(instruction, block_tfr_effects(mode))
+    instruction.effects(block_tfr_effects(mode))
 }
 
 pub fn block_load_ops() -> Instruction {
@@ -2198,17 +2183,16 @@ pub fn branch_ops_block_tfr() -> Instruction {
 }
 
 pub fn b() -> Instruction {
-    with_effects(
-        Instruction::new("b", 32).form(
+    Instruction::new("b", 32)
+        .form(
             InstructionForm::new("base")
                 .fields([cond(), c(ENC_BRANCH_CLASS), do_link(), branch_offset()])
                 .derived_value(dv("target", branch_target()))
                 .derived_value(dv("link_value", sub(true_pc(), constant(4, 32))))
                 .when(cond_valid_predicate())
                 .unrestrictable(),
-        ),
-        branch_effects(),
-    )
+        )
+        .effects(branch_effects())
 }
 
 pub fn branch_ops_b() -> Instruction {

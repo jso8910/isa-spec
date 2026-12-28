@@ -9,7 +9,7 @@ llvm-* tools. Line formats are described in crates/isa-abi/tests/abi.rs.
 """
 import pathlib, random, re, sys, tempfile
 
-from fixture_util import REPO_ROOT, run, tool_version, write_records
+from fixtures import ROOT, run, write
 
 TARGETS = {
     "ilp32": ["--target=riscv32-unknown-elf", "-march=rv32im", "-mabi=ilp32"],
@@ -246,21 +246,14 @@ def relocations(target, scratch, rng):
 
 
 def main():
-    out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
-                       REPO_ROOT / "crates/isa-abi/tests/data")
-    version = tool_version("clang")
+    out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "crates/isa-abi/tests/data"
     for target, flags in TARGETS.items():
         rng = random.Random(7)
         with tempfile.TemporaryDirectory() as scratch:
             scratch = pathlib.Path(scratch)
             records = [*facts(target, scratch), *saved(target), *results(target),
                        *arguments(target, rng), *calls(target, rng), *relocations(target, scratch, rng)]
-        count = write_records(
-            out / f"{target}.txt",
-            f"{version}, {' '.join(flags)}. Written by scripts/abi-fixtures.py.",
-            records,
-        )
-        print(target, count, "records")
+        write(out / f"{target}.txt", "clang", flags, __file__, records)
 
 
 main()

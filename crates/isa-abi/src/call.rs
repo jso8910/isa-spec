@@ -27,19 +27,20 @@ pub struct CallingConvention {
     pub by_reference_above: Option<u32>,
     /// Pass every non-empty aggregate argument by pointer, regardless of size.
     pub aggregates_by_reference: bool,
-    /// Whether an argument that only partially fits the remaining argument
-    /// registers may be split between registers and the stack. When false, it
-    /// goes entirely on the stack and no later argument uses those registers.
+    /// Whether an argument may start in the last registers and continue on the
+    /// stack. Otherwise it goes on the stack, and so do all later ones.
     pub split_arguments: bool,
-    /// Whether variadic arguments always go on the stack even while argument
-    /// registers remain free.
+    /// Whether variadic arguments go on the stack even while registers are free.
     pub variadic_on_stack: bool,
     pub max_stack_argument_alignment: u32,
     /// Largest scalar and aggregate results, in bytes, returned in registers.
     /// The caller passes the address for a larger one as a first argument.
     pub max_direct_scalar: u32,
     pub max_direct_aggregate: u32,
-    /// Bytes below the stack pointer reserved for leaf functions (red zone).
+    /// Whether a function also returns that address, in the first result register.
+    pub returns_result_address: bool,
+    /// Bytes below the stack pointer that signal and exception handlers must
+    /// not touch, so a leaf function can use them without a frame.
     pub red_zone: u32,
 }
 

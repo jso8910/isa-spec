@@ -1,12 +1,10 @@
-//! OpenRISC 1000 (ORBIS32, big-endian) encodings, effects, machine description
-//! and ABI.
+//! OpenRISC 1000 (ORBIS32, big-endian) encodings, effects, assembly syntax,
+//! machine description and ABI.
 pub mod abi;
 pub mod definitions;
+pub mod syntax;
 
-use isa_spec::{
-    machine::{Endianness, Machine},
-    syntax::Syntax,
-};
+use isa_spec::machine::{Endianness, Machine};
 
 /// OpenRISC 1000 32-bit big-endian machine with one branch delay slot.
 ///
@@ -23,6 +21,6 @@ pub fn machine() -> Machine {
         delay_slots: 1,
         delay_slot_exceptions: vec![],
         strict_alignment: true,
-        syntax: Syntax::default(),
+        syntax: syntax::syntax(),
     }
 }

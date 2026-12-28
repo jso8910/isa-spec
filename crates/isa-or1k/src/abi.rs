@@ -171,6 +171,8 @@ pub fn abi() -> Abi {
             // structures and unions return via hidden pointer in r3.
             max_direct_scalar: 8,
             max_direct_aggregate: 0,
+            // Section 17.2.5.
+            returns_result_address: true,
             // Section 17.2.1 & 17.2.2: 128 bytes below SP reserved for leaf functions.
             red_zone: 128,
         },

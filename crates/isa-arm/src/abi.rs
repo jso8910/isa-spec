@@ -112,6 +112,7 @@ pub fn aapcs32() -> Abi {
             max_stack_argument_alignment: 8,
             max_direct_scalar: 8,
             max_direct_aggregate: 4,
+            returns_result_address: false,
             red_zone: 0,
         },
         elf: Elf {

@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::instruction_semantics::{Effect, Expr, FieldName, ValueName};
 use crate::machine::word_to_bits;
 
-use super::bit::{Bit, BitPattern};
+use super::bit::{Bit, BitPattern, show};
 
 #[derive(Debug, Clone)]
 pub struct ISA {
@@ -771,6 +771,33 @@ impl InstructionForm {
         let mut seen = HashSet::new();
         encodings.retain(|encoding| seen.insert(encoding.clone()));
         encodings
+    }
+
+    /// Patterns that together match exactly the encodings of this form, in a fixed
+    /// order. A condition constrains each field on its own, so the patterns are the
+    /// product of the choices for each field.
+    ///
+    /// [`Self::fields_to_encodings`] answers a narrower question. It needs
+    /// the used values of each field, and refuses unnamed fields with free bits.
+    pub(crate) fn matching_patterns(&self) -> Vec<Vec<Bit>> {
+        let mut patterns = vec![Vec::new()];
+        let mut start = 0;
+        for field in &self.fields {
+            let name = field.name.as_deref().unwrap_or_default();
+            let mut choices = self.constrain_variable_bits(&field.pattern, start, name);
+            // The choices come from a hash set.
+            choices.sort_by_cached_key(|choice| show(&choice.bits));
+            patterns = patterns
+                .iter()
+                .flat_map(|prefix| {
+                    choices
+                        .iter()
+                        .map(move |choice| [prefix.as_slice(), &choice.bits].concat())
+                })
+                .collect();
+            start += field.width();
+        }
+        patterns
     }
 
     /// Elaborates variable bits in a BitPattern to satisfy the predicate of InstructionForm::when.

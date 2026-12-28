@@ -165,6 +165,7 @@ pub fn ilp32() -> Abi {
             max_stack_argument_alignment: 16,
             max_direct_scalar: 8,
             max_direct_aggregate: 8,
+            returns_result_address: false,
             red_zone: 0,
         },
         elf: Elf {

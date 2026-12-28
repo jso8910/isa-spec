@@ -17,17 +17,15 @@ use isa_abi::{
 };
 use isa_or1k::{
     abi::abi,
-    definitions::{
-        REG_CY, REG_F, REG_LR, REG_OV, REG_PC, decode_word, gpr, isa, unsupported_by_spec,
-    },
+    definitions::{REG_CY, REG_F, REG_LR, REG_OV, REG_PC, gpr, isa, unsupported_by_spec},
     machine,
 };
 use isa_spec::{
     bit::Bit,
     evaluator::{EvalError, Fault, Runner, StepError},
-    isa_specification::DecodedInstruction,
     machine::{Endianness, word_to_bits},
     semantic_matching::{BitWord, MachineState},
+    syntax::OperandNames,
 };
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
@@ -63,31 +61,6 @@ fn parse_flags(s: &str) -> (u8, u8, u8) {
         _ => panic!("bad flag bit in {s:?}"),
     };
     (bit(bytes[0]), bit(bytes[1]), bit(bytes[2]))
-}
-
-fn parse_reg(token: &str) -> u32 {
-    let n: u32 = token
-        .strip_prefix('r')
-        .unwrap_or_else(|| panic!("expected register, got {token:?}"))
-        .parse()
-        .unwrap_or_else(|err| panic!("bad register {token:?}: {err}"));
-    assert!(n < 32, "register out of range: {token:?}");
-    n
-}
-
-fn parse_int(token: &str) -> i64 {
-    if let Some(hex) = token.strip_prefix("0x") {
-        i64::from_str_radix(hex, 16).unwrap()
-    } else {
-        token.parse().unwrap()
-    }
-}
-
-fn field_u32(decoded: &DecodedInstruction, name: &str) -> u32 {
-    decoded
-        .field_value(name)
-        .unwrap_or_else(|| panic!("{} missing field {name}", decoded.name))
-        .to_int() as u32
 }
 
 fn base_state(pc: u32, flags: (u8, u8, u8)) -> MachineState {
@@ -149,6 +122,7 @@ fn read_be_word(state: &MachineState, addr: u32) -> u32 {
 fn machine_abi_and_unsupported_list_are_valid() {
     let m = machine();
     m.validate().unwrap();
+    m.syntax.validate(&m.isa).unwrap();
     abi().validate(&m.isa).unwrap();
 
     let supported: HashSet<&str> = m.isa.instructions.iter().map(|i| i.name.as_str()).collect();
@@ -182,162 +156,39 @@ fn indexed_decode_matches_linear_scan() {
     assert_eq!(index.decode(&query), isa.decode(&query));
 }
 
+/// GNU binutils assembled each text to its word. The table must give both back.
 #[test]
-fn binutils_encodings_decode_every_instruction() {
-    let m = machine();
-    let decoder = m.decoder().unwrap();
-    let data = data_file("encodings.txt");
-    let mut covered = BTreeSet::new();
-    let mut count = 0usize;
-
-    for line in non_comment_lines(&data) {
-        let (asm, hex) = line
-            .split_once('|')
-            .unwrap_or_else(|| panic!("malformed encoding line: {line:?}"));
-        let asm = asm.trim();
-        let word = parse_hex32(hex.trim());
-
-        let decoded = decode_word(&m.isa, word)
-            .unwrap_or_else(|| panic!("failed to decode {word:08x} for {asm:?}"));
-        assert_eq!(
-            decoder.decode(&word.to_be_bytes()).unwrap(),
-            decoded,
-            "stored big-endian decode mismatch for {asm:?}"
-        );
-
-        let (mnemonic, rest) = asm.split_once(' ').unwrap_or((asm, ""));
-        assert_eq!(decoded.name, mnemonic, "{asm:?} ({word:08x})");
-        check_assembly_operands(mnemonic, rest.trim(), &decoded, asm);
-        covered.insert(decoded.name);
-        count += 1;
+fn encodings_and_text_match_binutils() {
+    let machine = machine();
+    let syntax = machine.syntax.resolve(&machine.isa).unwrap();
+    let registers = abi().registers;
+    let names = OperandNames {
+        register: &|number| Some(registers.get(gpr(number as u8))?.name.clone()),
+        target: &|distance| {
+            format!(
+                ". {} {}",
+                ["+", "-"][usize::from(distance < 0)],
+                distance.abs()
+            )
+        },
+    };
+    let mut untested: BTreeSet<_> = isa().instructions.into_iter().map(|i| i.name).collect();
+    for line in non_comment_lines(&data_file("encodings.txt")) {
+        let (text, word) = line.split_once(" | ").expect(line);
+        let word = parse_hex32(word);
+        let decoded = machine.decoder().unwrap().decode(&word.to_be_bytes());
+        let name = text.split(' ').next().unwrap();
+        assert_eq!(decoded.expect(line).name, name, "{line}");
+        untested.remove(name);
+        // The page-relative `l.adrp` has no syntax. QEMU checks its effect.
+        if name != "l.adrp" {
+            let instruction = syntax.decode(word.into(), 32).expect(line);
+            assert_eq!(syntax.encode(&instruction), Ok(word.into()), "{line}");
+            let plain = &syntax.forms[instruction.form].text;
+            assert_eq!(syntax.format_as(plain, &instruction, &names).unwrap(), text);
+        }
     }
-
-    assert!(count > 0, "no encoding records found");
-    let expected: BTreeSet<String> = m.isa.instructions.iter().map(|i| i.name.clone()).collect();
-    assert_eq!(covered, expected, "untested instructions in encodings.txt");
-}
-
-fn check_assembly_operands(mnemonic: &str, rest: &str, decoded: &DecodedInstruction, full: &str) {
-    let ops: Vec<&str> = rest.split(',').map(str::trim).collect();
-    match mnemonic {
-        "l.add" | "l.addc" | "l.sub" | "l.and" | "l.or" | "l.xor" | "l.cmov" | "l.mul"
-        | "l.mulu" | "l.div" | "l.divu" | "l.sll" | "l.srl" | "l.sra" | "l.ror" => {
-            assert_eq!(ops.len(), 3, "{full}");
-            assert_eq!(field_u32(decoded, "rd"), parse_reg(ops[0]), "{full}");
-            assert_eq!(field_u32(decoded, "ra"), parse_reg(ops[1]), "{full}");
-            assert_eq!(field_u32(decoded, "rb"), parse_reg(ops[2]), "{full}");
-        }
-        "l.slli" | "l.srli" | "l.srai" | "l.rori" => {
-            assert_eq!(ops.len(), 3, "{full}");
-            assert_eq!(field_u32(decoded, "rd"), parse_reg(ops[0]), "{full}");
-            assert_eq!(field_u32(decoded, "ra"), parse_reg(ops[1]), "{full}");
-            assert_eq!(
-                field_u32(decoded, "shamt"),
-                parse_int(ops[2]) as u32 & 0x3f,
-                "{full}"
-            );
-        }
-        "l.addi" | "l.addic" | "l.andi" | "l.ori" | "l.xori" | "l.muli" => {
-            assert_eq!(ops.len(), 3, "{full}");
-            assert_eq!(field_u32(decoded, "rd"), parse_reg(ops[0]), "{full}");
-            assert_eq!(field_u32(decoded, "ra"), parse_reg(ops[1]), "{full}");
-            assert_eq!(
-                field_u32(decoded, "imm"),
-                parse_int(ops[2]) as u32 & 0xffff,
-                "{full}"
-            );
-        }
-        "l.movhi" => {
-            assert_eq!(ops.len(), 2, "{full}");
-            assert_eq!(field_u32(decoded, "rd"), parse_reg(ops[0]), "{full}");
-            assert_eq!(
-                field_u32(decoded, "imm"),
-                parse_int(ops[1]) as u32 & 0xffff,
-                "{full}"
-            );
-        }
-        "l.adrp" => {
-            assert_eq!(ops.len(), 2, "{full}");
-            assert_eq!(field_u32(decoded, "rd"), parse_reg(ops[0]), "{full}");
-        }
-        "l.exths" | "l.extbs" | "l.exthz" | "l.extbz" | "l.extws" | "l.extwz" | "l.ff1"
-        | "l.fl1" => {
-            assert_eq!(ops.len(), 2, "{full}");
-            assert_eq!(field_u32(decoded, "rd"), parse_reg(ops[0]), "{full}");
-            assert_eq!(field_u32(decoded, "ra"), parse_reg(ops[1]), "{full}");
-        }
-        "l.sfeq" | "l.sfne" | "l.sfgtu" | "l.sfgeu" | "l.sfltu" | "l.sfleu" | "l.sfgts"
-        | "l.sfges" | "l.sflts" | "l.sfles" => {
-            assert_eq!(ops.len(), 2, "{full}");
-            assert_eq!(field_u32(decoded, "ra"), parse_reg(ops[0]), "{full}");
-            assert_eq!(field_u32(decoded, "rb"), parse_reg(ops[1]), "{full}");
-        }
-        "l.sfeqi" | "l.sfnei" | "l.sfgtui" | "l.sfgeui" | "l.sfltui" | "l.sfleui" | "l.sfgtsi"
-        | "l.sfgesi" | "l.sfltsi" | "l.sflesi" => {
-            assert_eq!(ops.len(), 2, "{full}");
-            assert_eq!(field_u32(decoded, "ra"), parse_reg(ops[0]), "{full}");
-            assert_eq!(
-                field_u32(decoded, "imm"),
-                parse_int(ops[1]) as u32 & 0xffff,
-                "{full}"
-            );
-        }
-        "l.lwz" | "l.lws" | "l.lbz" | "l.lbs" | "l.lhz" | "l.lhs" => {
-            assert_eq!(ops.len(), 2, "{full}");
-            assert_eq!(field_u32(decoded, "rd"), parse_reg(ops[0]), "{full}");
-            let (off, base) = parse_mem_operand(ops[1]);
-            assert_eq!(field_u32(decoded, "ra"), base, "{full}");
-            assert_eq!(field_u32(decoded, "imm"), off as u32 & 0xffff, "{full}");
-        }
-        "l.sw" | "l.sb" | "l.sh" => {
-            assert_eq!(ops.len(), 2, "{full}");
-            let (off, base) = parse_mem_operand(ops[0]);
-            assert_eq!(field_u32(decoded, "ra"), base, "{full}");
-            assert_eq!(field_u32(decoded, "rb"), parse_reg(ops[1]), "{full}");
-            let combined = (field_u32(decoded, "imm_15_11") << 11) | field_u32(decoded, "imm_10_0");
-            assert_eq!(combined, off as u32 & 0xffff, "{full}");
-        }
-        "l.j" | "l.jal" | "l.bnf" | "l.bf" => {
-            let parts: Vec<&str> = rest.split_whitespace().collect();
-            assert_eq!(parts.len(), 3, "{full}");
-            assert_eq!(parts[0], ".", "{full}");
-            let mag = parse_int(parts[2]);
-            let bytes = match parts[1] {
-                "+" => mag,
-                "-" => -mag,
-                other => panic!("unexpected sign {other:?} in {full}"),
-            };
-            assert_eq!(bytes % 4, 0, "{full}");
-            assert_eq!(
-                field_u32(decoded, "imm"),
-                (bytes / 4) as u32 & 0x03ff_ffff,
-                "{full}"
-            );
-        }
-        "l.jr" | "l.jalr" => {
-            assert_eq!(ops.len(), 1, "{full}");
-            assert_eq!(field_u32(decoded, "rb"), parse_reg(ops[0]), "{full}");
-        }
-        "l.nop" => {
-            assert_eq!(ops.len(), 1, "{full}");
-            assert_eq!(
-                field_u32(decoded, "imm"),
-                parse_int(ops[0]) as u32 & 0xffff,
-                "{full}"
-            );
-        }
-        other => panic!("unhandled mnemonic {other:?} in {full}"),
-    }
-}
-
-fn parse_mem_operand(op: &str) -> (i64, u32) {
-    let (disp, rest) = op
-        .split_once('(')
-        .unwrap_or_else(|| panic!("expected disp(rA), got {op:?}"));
-    let reg = rest
-        .strip_suffix(')')
-        .unwrap_or_else(|| panic!("missing ')' in {op:?}"));
-    (parse_int(disp.trim()), parse_reg(reg.trim()))
+    assert!(untested.is_empty(), "not in encodings.txt: {untested:?}");
 }
 
 #[test]
@@ -586,12 +437,16 @@ fn or1k_abi_rules_and_big_endian_relocations() {
     assert_eq!(abi.elf.machine, 92);
     assert_eq!(abi.registers.zero, None);
 
-    let reserved: Vec<_> = abi
-        .registers
-        .with(Preservation::Reserved)
-        .map(|r| r.name.as_str())
-        .collect();
-    assert_eq!(reserved, ["r0", "r1", "r10"]);
+    // Table 17-4. It also lists r9 as preserved, but every call overwrites it.
+    let named = |preservation| -> Vec<_> {
+        let roles = abi.registers.with(preservation);
+        roles.map(|role| role.name.as_str()).collect()
+    };
+    assert_eq!(named(Preservation::Reserved), ["r0", "r1", "r10"]);
+    let preserved = "r2 r14 r16 r18 r20 r22 r24 r26 r28 r30";
+    assert_eq!(named(Preservation::Callee).join(" "), preserved);
+    // Section 17.2.5: the address of a returned structure is also in r11.
+    assert!(abi.call.returns_result_address);
 
     let i32_t = Value::scalar(Layout::natural(4));
     let i64_t = Value::scalar(Layout { size: 8, align: 4 });
