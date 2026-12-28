@@ -422,6 +422,25 @@ fn relocation_ranges_and_error_atomicity() {
     }
 }
 
+/// An empty structure is ignored, so its alignment does not skip a register.
+#[test]
+fn empty_aggregates_take_no_place() {
+    let abi = isa_arm::abi::aapcs32();
+    let word = Value::scalar(Layout::natural(4));
+    let empty = Value::aggregate(Layout { size: 0, align: 8 });
+    let assigned = abi.assign(None, &[word, empty, word, word, word, empty, word]);
+    let register = |index: usize| Location::Register(abi.call.arguments[index]);
+    let places = [
+        vec![register(0)],
+        vec![],
+        vec![register(1)],
+        vec![register(2)],
+    ];
+    let rest = [vec![register(3)], vec![], vec![Location::Stack(0)]];
+    let expected = places.into_iter().chain(rest).map(Passing::Direct);
+    assert_eq!(assigned.arguments, expected.collect::<Vec<_>>());
+}
+
 /// Lanai's rule, on RISC-V's eight argument registers.
 #[test]
 fn spilled_aggregates_become_pointers() {

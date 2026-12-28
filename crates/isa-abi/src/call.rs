@@ -133,6 +133,9 @@ impl Cursor<'_> {
         let align = layout.align.clamp(word, call.max_stack_argument_alignment);
         let count = layout.size.div_ceil(word) as usize;
         let mut words = Vec::with_capacity(count);
+        if count == 0 {
+            return words;
+        }
         if !(variadic && call.variadic_on_stack) {
             let even = match call.even_register {
                 EvenRegister::Always => true,
