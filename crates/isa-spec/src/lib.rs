@@ -10,4 +10,6 @@ pub mod effect_analysis;
 pub mod evaluator;
 pub mod instruction_semantics;
 pub mod isa_specification;
+pub mod machine;
 pub mod semantic_matching;
+pub mod syntax;
