@@ -58,9 +58,8 @@ pub enum Expr {
     /// Read a bit-vector from memory.
     ///
     /// `address` is the byte address expression. `width` is the number of bits
-    /// loaded from memory, such as 8, 16, 32, or 64. Endianness/alignment
-    /// policies are intentionally left to the ISA specification that builds the
-    /// expression.
+    /// loaded from memory, such as 8, 16, 32, or 64. Byte order and alignment
+    /// rules come from the [`Machine`](crate::machine::Machine).
     ReadMemory { address: Box<Expr>, width: u16 },
 
     /// Wrapping bit-vector addition.
@@ -953,7 +952,13 @@ impl Expr {
         }
     }
 
-    pub(crate) fn visit_children(&self, mut visit: impl FnMut(&Expr)) {
+    /// Calls `visit` on each immediate child, in operand order.
+    ///
+    /// This is a one-level traversal: `visit` decides whether to recurse. An
+    /// expression without children, such as a constant or a field, visits
+    /// nothing. Use it instead of a match on every operator, so that a new
+    /// operator needs no change in the caller.
+    pub fn visit_children(&self, mut visit: impl FnMut(&Expr)) {
         match self {
             Expr::Const { .. } | Expr::Operand(_) | Expr::DerivedValue(_) => {}
             Expr::ReadRegister { register, .. } => visit(register),
@@ -1023,13 +1028,14 @@ impl Expr {
         }
     }
 
-    /// Rebuilds this node after applying `map` to each immediate child.
+    /// Rebuilds this node after applying `map` to each immediate child, in
+    /// operand order. It does not simplify or check widths.
     ///
     /// This is a one-level traversal: `map` decides whether and how to recurse.
     /// Leaf expressions are returned unchanged. Transformations that need
     /// special handling for a node must match that node before calling this
     /// helper.
-    pub(crate) fn map_children(self, mut map: impl FnMut(Expr) -> Expr) -> Self {
+    pub fn map_children(self, mut map: impl FnMut(Expr) -> Expr) -> Self {
         match self {
             Expr::Const { .. } | Expr::Operand(_) | Expr::DerivedValue(_) => self,
             Expr::ReadRegister { register, width } => read_register(map(*register), width),

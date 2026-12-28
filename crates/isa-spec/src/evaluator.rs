@@ -4,14 +4,20 @@
 //! skipped effect. Prepare an instruction once with [`PreparedInstruction::new`],
 //! then run it on any state implementing [`State`]. See `docs/evaluator.md`.
 //!
-//! Memory is little-endian and byte-addressed, and byte addresses wrap at the
-//! width of the address expression, as in the Z3 model.
+//! Memory is byte-addressed, and byte addresses wrap at the width of the address
+//! expression, as in the Z3 model. It is little-endian unless the caller or the
+//! [`Machine`] says otherwise.
+//!
+//! [`Runner`] executes a machine's program from memory. [`PcConvention`] steps a
+//! single instruction that the caller has already decoded.
 
 use crate::{
     instruction_semantics::{Effect, Expr, OperandRef, RegisterRef, constant},
     isa_specification::{DecodedInstruction, ISA},
+    machine::{DecodeError, Endianness, InstructionDecoder, Machine},
     semantic_matching::{BitWord, MachineState, bit_mask},
 };
+use std::collections::HashMap;
 use thiserror::Error;
 
 /// Why a state refuses an access.
@@ -71,8 +77,8 @@ pub trait ReadState {
     fn read_byte(&self, address: u128) -> std::result::Result<u8, Fault>;
     /// Reports whether one byte can be stored. Called before any write commits.
     fn check_store(&self, address: u128) -> std::result::Result<(), Fault>;
-    /// Checks a whole load or store. The semantics leave alignment to the ISA,
-    /// so an adapter that must reject misaligned accesses does it here.
+    /// Checks a whole load or store. [`Machine::strict_alignment`] is enforced
+    /// before this is called, so an adapter needs it only for other rules.
     fn check_access(&self, _address: u128, _bytes: u16) -> std::result::Result<(), Fault> {
         Ok(())
     }
@@ -137,7 +143,7 @@ impl WriteSet {
         &self.registers
     }
 
-    /// `(address, byte)` pairs in effect order, low byte first.
+    /// `(address, byte)` pairs in effect order, each write from its first byte.
     pub fn memory(&self) -> &[(u128, u8)] {
         &self.memory
     }
@@ -164,6 +170,15 @@ impl WriteSet {
 pub struct PreparedInstruction {
     effects: Vec<Effect>,
     pc: BitWord,
+    is_control_transfer: bool,
+    memory: MemoryRules,
+}
+
+/// How loads and stores behave, apart from what the state holds.
+#[derive(Clone, Copy, Debug, Default)]
+struct MemoryRules {
+    endianness: Endianness,
+    strict_alignment: bool,
 }
 
 impl PreparedInstruction {
@@ -172,17 +187,30 @@ impl PreparedInstruction {
     /// Conditions fixed by the encoding are decided here. A `Select` arm or
     /// effect they rule out is not part of the decoded instruction and is not
     /// checked, so one definition can serve encodings of different widths.
+    ///
+    /// Memory is little-endian and has no alignment rule. Use
+    /// [`Self::for_machine`] to take both from a [`Machine`].
     pub fn new(instruction: &DecodedInstruction, isa: &ISA) -> Result<Self> {
         let definition = isa
             .instructions
             .iter()
             .find(|candidate| candidate.name == instruction.name)
             .ok_or_else(|| EvalError::UnknownInstruction(instruction.name.clone()))?;
+        let pc = BitWord::new(isa.pc.identifier.into(), isa.pc.identifier_width.into());
+        let mut is_control_transfer = false;
         let mut effects = Vec::with_capacity(definition.effects.len());
         for effect in &definition.effects {
             let (Effect::WriteRegister { guard, .. } | Effect::WriteMemory { guard, .. }) = effect;
             let guard = resolve(guard.clone(), instruction, 0)?;
             expect_width("guard", 1, check_width(&guard)?)?;
+            // Before a guard that the encoding makes false removes the effect: a
+            // branch that is never taken still has a delay slot.
+            if let Effect::WriteRegister { register, .. } = effect {
+                is_control_transfer |= matches!(
+                    resolve(register.clone(), instruction, 0),
+                    Ok(Expr::Const { value, width }) if BitWord::new(value, width) == pc
+                );
+            }
             if statically_false(&guard) {
                 continue;
             }
@@ -227,8 +255,33 @@ impl PreparedInstruction {
         }
         Ok(Self {
             effects,
-            pc: BitWord::new(isa.pc.identifier.into(), isa.pc.identifier_width.into()),
+            pc,
+            is_control_transfer,
+            memory: MemoryRules::default(),
         })
+    }
+
+    /// Like [`Self::new`], with the machine's byte order and alignment rule.
+    pub fn for_machine(instruction: &DecodedInstruction, machine: &Machine) -> Result<Self> {
+        let mut prepared =
+            Self::new(instruction, &machine.isa)?.with_data_endianness(machine.data_endianness);
+        prepared.memory.strict_alignment = machine.strict_alignment;
+        Ok(prepared)
+    }
+
+    /// Sets the byte order of loads and stores.
+    pub fn with_data_endianness(mut self, endianness: Endianness) -> Self {
+        self.memory.endianness = endianness;
+        self
+    }
+
+    /// Whether the encoding names the PC as a destination, even if the write
+    /// never happens. A destination computed from state is not recognized.
+    ///
+    /// A definition that covers branches and other instructions, and tells them
+    /// apart only in its guards, is a control transfer for every encoding.
+    pub fn is_control_transfer(&self) -> bool {
+        self.is_control_transfer
     }
 
     /// Computes every write from `state` without changing it.
@@ -241,21 +294,33 @@ impl PreparedInstruction {
     /// Like [`Self::writes`], reusing the buffers in `writes`. Its contents are
     /// meaningless after an error.
     pub fn writes_into(&self, state: &impl ReadState, writes: &mut WriteSet) -> Result<()> {
+        self.writes_from(
+            &View {
+                state,
+                memory: self.memory,
+                pc: None,
+            },
+            writes,
+        )
+    }
+
+    fn writes_from(&self, view: &View<'_, impl ReadState>, writes: &mut WriteSet) -> Result<()> {
+        let state = view.state;
         writes.registers.clear();
         writes.memory.clear();
         writes.pc = None;
         for effect in &self.effects {
             let (Effect::WriteRegister { guard, .. } | Effect::WriteMemory { guard, .. }) = effect;
             // A disabled effect has no reads, so a predicated load cannot fault.
-            if eval(guard, state)?.value == 0 {
+            if eval(guard, view)?.value == 0 {
                 continue;
             }
             match effect {
                 Effect::WriteRegister {
                     register, value, ..
                 } => {
-                    let selector = eval(register, state)?;
-                    let value = eval(value, state)?;
+                    let selector = eval(register, view)?;
+                    let value = eval(value, view)?;
                     let width = state
                         .register_width(selector)
                         .map_err(|fault| EvalError::Register { selector, fault })?;
@@ -274,10 +339,11 @@ impl PreparedInstruction {
                     width,
                     ..
                 } => {
-                    let address = eval(address, state)?;
-                    let value = eval(value, state)?;
-                    check_access(state, address, width / 8)?;
-                    for index in 0..width / 8 {
+                    let address = eval(address, view)?;
+                    let value = eval(value, view)?;
+                    view.check_access(address, width / 8)?;
+                    let bytes = usize::from(width / 8);
+                    for index in 0..bytes {
                         let address = byte_address(address, index);
                         state
                             .check_store(address)
@@ -285,7 +351,8 @@ impl PreparedInstruction {
                         if writes.memory.iter().any(|(other, _)| *other == address) {
                             return Err(EvalError::ConflictingMemoryWrite { address });
                         }
-                        let byte = (value.value >> (index * 8)) as u8;
+                        let position = self.memory.endianness.byte_position(index, bytes);
+                        let byte = (value.value >> (8 * position)) as u8;
                         writes.memory.push((address, byte));
                     }
                 }
@@ -306,7 +373,8 @@ impl PreparedInstruction {
     }
 }
 
-/// Supplies the fallthrough rule that the effects do not define.
+/// Supplies the fallthrough rule that the effects do not define, for one
+/// decoded instruction without a delay slot. [`Runner`] builds on it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PcConvention {
     /// Added to the instruction's address when an effect reads the PC.
@@ -334,63 +402,261 @@ impl PcConvention {
         instruction: &PreparedInstruction,
         state: &mut impl State,
     ) -> Result<Option<u128>> {
-        let selector = instruction.pc;
-        let address = read_register_checked(state, selector)?;
-        let offset =
-            |bytes: u32| BitWord::new(address.value.wrapping_add(u128::from(bytes)), address.width);
-        let writes = instruction.writes(&PcView {
-            state,
-            selector,
-            value: offset(self.read_offset),
-        })?;
-        writes.commit(state);
-        if writes.pc.is_none() {
-            state.write_register(selector, offset(self.instruction_bytes));
-        }
+        let (writes, fallthrough) = self.writes(instruction, state)?;
+        let next = writes.pc.unwrap_or(fallthrough.value);
+        commit_and_continue(&writes, state, instruction.pc, next, fallthrough.width);
         Ok(writes.pc)
     }
+
+    /// The writes of `instruction` at the current PC, and the address after it.
+    fn writes(
+        &self,
+        instruction: &PreparedInstruction,
+        state: &impl ReadState,
+    ) -> Result<(WriteSet, BitWord)> {
+        let address = read_register_checked(state, instruction.pc)?;
+        let after =
+            |bytes: u32| BitWord::new(address.value.wrapping_add(bytes.into()), address.width);
+        let mut writes = WriteSet::default();
+        let view = View {
+            state,
+            memory: instruction.memory,
+            pc: Some((instruction.pc, after(self.read_offset))),
+        };
+        instruction.writes_from(&view, &mut writes)?;
+        Ok((writes, after(self.instruction_bytes)))
+    }
 }
 
-/// Overrides PC reads without touching the underlying state.
-struct PcView<'a, S> {
+/// Commits `writes`, then sets the PC to `next`, whatever they wrote to it.
+fn commit_and_continue(
+    writes: &WriteSet,
+    state: &mut impl State,
+    pc: BitWord,
+    next: u128,
+    width: u16,
+) {
+    writes.commit(state);
+    state.write_register(pc, BitWord::new(next, width));
+}
+
+/// Why a [`Runner`] could not run the next instruction.
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
+pub enum StepError {
+    #[error("at {address:#x}: instruction address is not aligned")]
+    MisalignedPc { address: u128 },
+    #[error("at {address:#x}: {error}")]
+    Decode { address: u128, error: DecodeError },
+    #[error("at {address:#x}: {instruction} is a control transfer in a delay slot")]
+    TransferInDelaySlot { address: u128, instruction: String },
+    #[error(transparent)]
+    Eval(#[from] EvalError),
+}
+
+/// One instruction that a [`Runner`] ran.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Step<'a> {
+    pub address: u128,
+    pub instruction: &'a DecodedInstruction,
+    /// The value it wrote to the PC, or `None` if it did not transfer control.
+    /// With a delay slot, this takes effect after the next instruction.
+    pub target: Option<u128>,
+}
+
+/// Runs the program in a state's memory, one instruction at a time.
+///
+/// See `docs/evaluator.md` for the meaning of the PC and of the delay slot.
+/// Use one runner per program run, because it remembers a transfer that is
+/// waiting for its delay slot.
+#[derive(Clone, Debug)]
+pub struct Runner<'a> {
+    machine: &'a Machine,
+    decoder: InstructionDecoder<'a>,
+    /// Instructions already prepared, by the bytes fetched for them. Every step
+    /// still fetches, so a program may modify itself.
+    prepared: HashMap<Vec<u8>, (DecodedInstruction, PreparedInstruction)>,
+    /// Set when the next instruction is in a delay slot.
+    delay_slot: Option<DelaySlot>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct DelaySlot {
+    /// Where execution continues after the slot, or `None` to fall through
+    /// because the transfer was not taken.
+    target: Option<u128>,
+}
+
+impl<'a> Runner<'a> {
+    /// Fails if [`Machine::validate`] does.
+    pub fn new(machine: &'a Machine) -> std::result::Result<Self, String> {
+        machine.validate()?;
+        Ok(Self {
+            machine,
+            decoder: machine.decoder()?,
+            prepared: HashMap::new(),
+            delay_slot: None,
+        })
+    }
+
+    /// Whether the next instruction is in a delay slot. The PC register then
+    /// holds the slot's address, not the target of the transfer.
+    pub fn in_delay_slot(&self) -> bool {
+        self.delay_slot.is_some()
+    }
+
+    /// Runs the instruction at the address in the PC register, then sets that
+    /// register to the address of the next one to run. The state and the runner
+    /// are unchanged on error.
+    pub fn step(&mut self, state: &mut impl State) -> std::result::Result<Step<'_>, StepError> {
+        let machine = self.machine;
+        let pc = machine.isa.pc;
+        let pc = BitWord::new(pc.identifier.into(), pc.identifier_width.into());
+        let address = read_register_checked(state, pc)?;
+        let bytes = self.fetch(state, address)?;
+        if !self.prepared.contains_key(&bytes.stored) {
+            let decoded = self.decode(address.value, &bytes)?;
+            let prepared = PreparedInstruction::for_machine(&decoded, machine)?;
+            self.prepared
+                .insert(bytes.stored.clone(), (decoded, prepared));
+        }
+        let (decoded, prepared) = &self.prepared[&bytes.stored];
+
+        let convention = PcConvention {
+            read_offset: machine.pc_read_offset,
+            instruction_bytes: (decoded.bits.len() / 8) as u32,
+        };
+        let (writes, fallthrough) = convention.writes(prepared, state)?;
+        // The slot after a transfer that was not taken is still a delay slot.
+        let transfer = prepared.is_control_transfer() || writes.pc.is_some();
+        let (next, delay_slot) = match self.delay_slot {
+            Some(_) if transfer => {
+                return Err(StepError::TransferInDelaySlot {
+                    address: address.value,
+                    instruction: decoded.name.clone(),
+                });
+            }
+            Some(DelaySlot { target }) => (target, None),
+            None if transfer && machine.delay_slots == 1 => {
+                (None, Some(DelaySlot { target: writes.pc }))
+            }
+            None => (writes.pc, None),
+        };
+        let next = next.unwrap_or(fallthrough.value);
+        commit_and_continue(&writes, state, pc, next, fallthrough.width);
+        self.delay_slot = delay_slot;
+        Ok(Step {
+            address: address.value,
+            instruction: decoded,
+            target: writes.pc,
+        })
+    }
+
+    /// Reads as many bytes as the longest instruction has, or up to the first
+    /// that cannot be read, since a shorter instruction may end there.
+    fn fetch(
+        &self,
+        state: &impl ReadState,
+        address: BitWord,
+    ) -> std::result::Result<Fetched, StepError> {
+        let alignment = self.machine.instruction_alignment;
+        if !address.value.is_multiple_of(alignment.into()) {
+            return Err(StepError::MisalignedPc {
+                address: address.value,
+            });
+        }
+        let mut fetched = Fetched {
+            stored: Vec::with_capacity(self.decoder.max_bytes()),
+            fault: None,
+        };
+        for index in 0..self.decoder.max_bytes() {
+            match read_byte_checked(state, byte_address(address, index)) {
+                Ok(byte) => fetched.stored.push(byte),
+                Err(fault) => {
+                    fetched.fault = Some(fault);
+                    break;
+                }
+            }
+        }
+        Ok(fetched)
+    }
+
+    /// Bytes that match nothing may be the start of a longer instruction. If the
+    /// fetch was cut short, the fault is the better explanation.
+    fn decode(
+        &self,
+        address: u128,
+        fetched: &Fetched,
+    ) -> std::result::Result<DecodedInstruction, StepError> {
+        self.decoder
+            .decode(&fetched.stored)
+            .map_err(|error| match (&error, &fetched.fault) {
+                (DecodeError::Undefined { .. }, Some(fault)) => fault.clone().into(),
+                _ => StepError::Decode { address, error },
+            })
+    }
+}
+
+struct Fetched {
+    stored: Vec<u8>,
+    /// Why the fetch stopped early.
+    fault: Option<EvalError>,
+}
+
+/// A state as one instruction sees it.
+struct View<'a, S> {
     state: &'a S,
-    selector: BitWord,
-    value: BitWord,
+    memory: MemoryRules,
+    /// The PC's selector and the value that reads of it return, if that is not
+    /// the value in the state.
+    pc: Option<(BitWord, BitWord)>,
 }
 
-impl<S: ReadState> ReadState for PcView<'_, S> {
-    fn read_register(&self, selector: BitWord) -> std::result::Result<BitWord, Fault> {
-        if selector == self.selector {
-            Ok(self.value)
-        } else {
-            self.state.read_register(selector)
+impl<S: ReadState> View<'_, S> {
+    fn read_register(&self, selector: BitWord) -> Result<BitWord> {
+        match self.pc {
+            Some((pc, value)) if pc == selector => Ok(value),
+            _ => read_register_checked(self.state, selector),
         }
     }
 
-    fn register_width(&self, selector: BitWord) -> std::result::Result<u16, Fault> {
-        self.state.register_width(selector)
-    }
-
-    fn read_byte(&self, address: u128) -> std::result::Result<u8, Fault> {
-        self.state.read_byte(address)
-    }
-
-    fn check_store(&self, address: u128) -> std::result::Result<(), Fault> {
-        self.state.check_store(address)
-    }
-
-    fn check_access(&self, address: u128, bytes: u16) -> std::result::Result<(), Fault> {
-        self.state.check_access(address, bytes)
+    fn check_access(&self, address: BitWord, bytes: u16) -> Result<()> {
+        let address = address.value;
+        if self.memory.strict_alignment && !address.is_multiple_of(bytes.into()) {
+            Err(Fault::Misaligned)
+        } else {
+            self.state.check_access(address, bytes)
+        }
+        .map_err(|fault| EvalError::Memory { address, fault })
     }
 }
 
 /// Evaluates one expression that has no instruction fields or derived values.
 ///
 /// Widths are checked over the whole tree. Reads happen only in the `Select`
-/// arm that is taken.
+/// arm that is taken. Memory is little-endian.
 pub fn evaluate(expr: &Expr, state: &impl ReadState) -> Result<BitWord> {
+    evaluate_with_endianness(expr, state, Endianness::Little)
+}
+
+/// [`evaluate`] with a chosen byte order for memory reads.
+pub fn evaluate_with_endianness(
+    expr: &Expr,
+    state: &impl ReadState,
+    endianness: Endianness,
+) -> Result<BitWord> {
     check_width(expr)?;
-    eval(expr, state)
+    let memory = MemoryRules {
+        endianness,
+        ..MemoryRules::default()
+    };
+    eval(
+        expr,
+        &View {
+            state,
+            memory,
+            pc: None,
+        },
+    )
 }
 
 fn expect_width(context: &'static str, expected: u16, actual: u16) -> Result<()> {
@@ -616,8 +882,7 @@ fn resolve(expr: Expr, instruction: &DecodedInstruction, depth: usize) -> Result
     if !foldable {
         return Ok(expr);
     }
-    check_width(&expr)?;
-    let BitWord { value, width } = eval(&expr, &NoState)?;
+    let BitWord { value, width } = evaluate(&expr, &NoState)?;
     Ok(constant(value, width))
 }
 
@@ -686,14 +951,13 @@ impl ReadState for NoState {
     }
 }
 
-fn byte_address(address: BitWord, index: u16) -> u128 {
-    address.value.wrapping_add(index.into()) & bit_mask(address.width)
+fn byte_address(address: BitWord, index: usize) -> u128 {
+    address.value.wrapping_add(index as u128) & bit_mask(address.width)
 }
 
-fn check_access(state: &impl ReadState, address: BitWord, bytes: u16) -> Result<()> {
-    let address = address.value;
+fn read_byte_checked(state: &impl ReadState, address: u128) -> Result<u8> {
     state
-        .check_access(address, bytes)
+        .read_byte(address)
         .map_err(|fault| EvalError::Memory { address, fault })
 }
 
@@ -705,22 +969,22 @@ fn read_register_checked(state: &impl ReadState, selector: BitWord) -> Result<Bi
 
 /// Evaluates a tree that passed `check_width`. Only state values still need a
 /// width check.
-fn eval(expr: &Expr, state: &impl ReadState) -> Result<BitWord> {
+fn eval(expr: &Expr, view: &View<'_, impl ReadState>) -> Result<BitWord> {
     let pair = |lhs: &Expr, rhs: &Expr, op: fn(u128, u128, u16) -> u128| {
-        let lhs = eval(lhs, state)?;
-        let rhs = eval(rhs, state)?;
+        let lhs = eval(lhs, view)?;
+        let rhs = eval(rhs, view)?;
         Ok(BitWord::new(op(lhs.value, rhs.value, lhs.width), lhs.width))
     };
     let compare = |lhs: &Expr, rhs: &Expr, op: fn(u128, u128, u16) -> bool| {
-        let lhs = eval(lhs, state)?;
-        let rhs = eval(rhs, state)?;
+        let lhs = eval(lhs, view)?;
+        let rhs = eval(rhs, view)?;
         Ok(BitWord::bool(op(lhs.value, rhs.value, lhs.width)))
     };
     let flag =
         |lhs: &Expr, rhs: &Expr, flag: &Expr, width: u16, op: fn(u128, u128, u128, u16) -> bool| {
-            let lhs = eval(lhs, state)?.value;
-            let rhs = eval(rhs, state)?.value;
-            let flag = eval(flag, state)?.value;
+            let lhs = eval(lhs, view)?.value;
+            let rhs = eval(rhs, view)?.value;
+            let flag = eval(flag, view)?.value;
             Ok(BitWord::bool(op(lhs, rhs, flag, width)))
         };
     match expr {
@@ -733,20 +997,19 @@ fn eval(expr: &Expr, state: &impl ReadState) -> Result<BitWord> {
             unreachable!("check_width rejects unresolved {expr:?}")
         }
         Expr::ReadRegister { register, width } => {
-            let value = read_register_checked(state, eval(register, state)?)?;
+            let value = view.read_register(eval(register, view)?)?;
             expect_width("register read", *width, value.width)?;
             Ok(value)
         }
         Expr::ReadMemory { address, width } => {
-            let address = eval(address, state)?;
-            check_access(state, address, width / 8)?;
+            let address = eval(address, view)?;
+            view.check_access(address, width / 8)?;
+            let bytes = usize::from(width / 8);
             let mut value = 0;
-            for index in 0..width / 8 {
-                let address = byte_address(address, index);
-                let byte = state
-                    .read_byte(address)
-                    .map_err(|fault| EvalError::Memory { address, fault })?;
-                value |= u128::from(byte) << (index * 8);
+            for index in 0..bytes {
+                let byte = read_byte_checked(view.state, byte_address(address, index))?;
+                let position = view.memory.endianness.byte_position(index, bytes);
+                value |= u128::from(byte) << (8 * position);
             }
             Ok(BitWord::new(value, *width))
         }
@@ -772,22 +1035,22 @@ fn eval(expr: &Expr, state: &impl ReadState) -> Result<BitWord> {
             Expr::signed_value(lhs, width) < Expr::signed_value(rhs, width)
         }),
         Expr::Not(value) => {
-            let value = eval(value, state)?;
+            let value = eval(value, view)?;
             Ok(BitWord::new(!value.value, value.width))
         }
         Expr::CountOnes(value) => {
-            let value = eval(value, state)?;
+            let value = eval(value, view)?;
             Ok(BitWord::new(value.value.count_ones().into(), value.width))
         }
         Expr::Extract { value, high, low } => {
-            let value = eval(value, state)?.value;
+            let value = eval(value, view)?.value;
             Ok(BitWord::new(value >> low, high - low + 1))
         }
         Expr::Concat(values) => {
             let mut bits = 0;
             let mut width = 0;
             for value in values {
-                let value = eval(value, state)?;
+                let value = eval(value, view)?;
                 // A 128-bit chunk must be the only one; avoid shifting by 128.
                 bits = if value.width == 128 {
                     value.value
@@ -799,10 +1062,10 @@ fn eval(expr: &Expr, state: &impl ReadState) -> Result<BitWord> {
             Ok(BitWord::new(bits, width))
         }
         Expr::ZeroExtend { value, to_width } => {
-            Ok(BitWord::new(eval(value, state)?.value, *to_width))
+            Ok(BitWord::new(eval(value, view)?.value, *to_width))
         }
         Expr::SignExtend { value, to_width } => {
-            let value = eval(value, state)?;
+            let value = eval(value, view)?;
             Ok(BitWord::new(
                 Expr::sign_extend_const(value.value, value.width, *to_width),
                 *to_width,
@@ -837,10 +1100,10 @@ fn eval(expr: &Expr, state: &impl ReadState) -> Result<BitWord> {
             when_true,
             when_false,
         } => {
-            if eval(condition, state)?.value == 1 {
-                eval(when_true, state)
+            if eval(condition, view)?.value == 1 {
+                eval(when_true, view)
             } else {
-                eval(when_false, state)
+                eval(when_false, view)
             }
         }
     }
@@ -912,6 +1175,22 @@ mod tests {
 
     fn prepare(effects: Vec<Effect>) -> Result<PreparedInstruction> {
         prepare_form(InstructionForm::new("plain"), "", effects)
+    }
+
+    /// `evaluate` stays little-endian. Writes are listed by ascending address.
+    #[test]
+    fn byte_order_is_chosen_by_the_caller() {
+        let load = read_memory(constant(0x20, 32), 32);
+        let value = |endianness| evaluate_with_endianness(&load, &state(), endianness);
+        assert_eq!(evaluate(&load, &state()), value(Endianness::Little));
+        assert_eq!(value(Endianness::Little).unwrap().value, 0x2322_2120);
+        assert_eq!(value(Endianness::Big).unwrap().value, 0x2021_2223);
+        let store = Effect::write_memory(constant(0x20, 32), constant(0x1234, 16), 16);
+        let store = prepare(vec![store]).unwrap();
+        let bytes = |store: &PreparedInstruction| store.writes(&state()).unwrap().memory;
+        assert_eq!(bytes(&store), [(0x20, 0x34), (0x21, 0x12)]);
+        let store = store.with_data_endianness(Endianness::Big);
+        assert_eq!(bytes(&store), [(0x20, 0x12), (0x21, 0x34)]);
     }
 
     #[test]

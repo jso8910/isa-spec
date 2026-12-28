@@ -12,12 +12,15 @@
 
 Changes from TAILOR: import paths, crate names, comments that named TAILOR files, and formatting. Tests that need TAILOR's interpreters stayed there.
 
+- Claude wrote `Machine` validation, decoding of stored instructions, `Runner`, big-endian memory and `crates/isa-spec/tests/machine.rs` for this repository.
 - `effect_analysis.rs` follows the method of `src/program_analysis.rs` in TAILOR. The decode index in `isa_specification.rs` was written by Claude for TAILOR.
 - Claude wrote `crates/isa-riscv/tests/{rv32im,machine}.rs`, the crate manifests and the README for this repository.
 - Jason Rosenzweig decided that ABIs belong here, next to the ISA specifications. Claude wrote the `isa-abi` crate, both `abi.rs` definitions, `scripts/abi-fixtures.py` and `docs/abi.md`.
-- [LLVM](https://llvm.org) 23.1.7, Apache-2.0 with LLVM exceptions. `llvm-mc` generated the encodings in both `isa-riscv` test files. Clang, LLD and the LLVM tools produced the data in `crates/isa-abi/tests/data`. No LLVM code is included.
+- [LLVM](https://llvm.org) 23.1.7, Apache-2.0 with LLVM exceptions. `llvm-mc` generated the encodings in both `isa-riscv` test files, and with LLD the `BL` encoding in `isa-arm/tests/decode.rs`. Clang, LLD and the LLVM tools produced the data in `crates/isa-abi/tests/data`. No LLVM code is included.
 - [RISC-V ABIs Specification](https://github.com/riscv-non-isa/riscv-elf-psabi-doc), revision `96c634b`, CC BY 4.0. Source of the ILP32 register roles, type sizes, calling convention and relocations. No specification text is included.
 - Arm Limited, [Procedure Call Standard and ELF for the Arm Architecture](https://github.com/ARM-software/abi-aa) (`aapcs32`, `aaelf32`), revision `47ff1c9`, CC BY-SA 4.0 with an additional patent license. Source of the AAPCS32 register roles, type sizes, calling convention and relocations. No specification text is included.
 - [RISC-V International, Unprivileged ISA, 2025-05-08](https://docs.riscv.org/reference/isa/v20250508/unpriv/colophon.html), CC BY 4.0. Reference for the RV32I, M and Zicsr encodings and effects, and the signed division helpers. The Privileged Architecture manual from the same release is the reference for the machine-mode profile. No specification text or code is included.
 - Advanced RISC Machines Ltd, ARM7TDMI Data Sheet, ARM DDI 0029E, August 1995, copyright 1995 ARM. Reference for the ARM encodings, effects and core profile. The manual is not included.
+- Advanced RISC Machines Ltd, ARM7TDMI-S Data Sheet, ARM DDI 0084D. Reference for the PC offset and link address of `BL` in `isa-arm/tests/decode.rs`. The manual is not included.
+- OpenRISC community, OpenRISC 1000 Architecture Manual, version 1.4, 20 February 2022, from [openrisc/doc](https://github.com/openrisc/doc). Reference for the delay-slot rules in `docs/evaluator.md`: the link address, the link register as seen in the slot, and `l.rfe`. No text is included.
 - Rust dependencies are listed in `Cargo.toml` and pinned in `Cargo.lock`. [Z3](https://github.com/Z3Prover/z3), MIT, is linked through the `z3` crate.
