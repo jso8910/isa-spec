@@ -165,13 +165,14 @@ impl<'a, S: ReadState> Defined<'a, S> {
             values: HashMap::new(),
         };
         for Definition { name, value } in definitions {
-            let value = match evaluate_with_endianness(value, &defined, endianness) {
-                Ok(value) => Ok(value),
-                Err(EvalError::Register { fault, .. } | EvalError::Memory { fault, .. }) => {
-                    Err(fault)
-                }
-                Err(error) => return Err(error),
-            };
+            check_width(value)?;
+            // What fails now depends on the state.
+            let value = evaluate_with_endianness(value, &defined, endianness);
+            let value = value.map_err(|error| match error {
+                EvalError::Register { fault, .. } | EvalError::Memory { fault, .. } => fault,
+                // The register that the state selects has another width.
+                _ => Fault::Unmapped,
+            });
             defined.values.insert(*name, value);
         }
         Ok(defined)
@@ -1072,19 +1073,28 @@ mod tests {
             value,
         };
         let state = Example {
-            registers: HashMap::from([(BitWord::new(0, 8), BitWord::bool(true))]),
+            registers: HashMap::from([
+                (BitWord::new(0, 8), BitWord::bool(true)),
+                (BitWord::new(1, 8), BitWord::new(0, 8)),
+            ]),
             memory: HashMap::new(),
         };
         let definitions = [
             definition(0, register(0, 1)),
             definition(1, read_memory(constant(0, 32), 8)),
+            // The register has one bit.
+            definition(2, read_register(register(1, 8), 8)),
         ];
         let defined = Defined::new(&state, &definitions, Endianness::Little).unwrap();
-        let [first, second] = [(0, 1), (1, 8)]
+        let [first, second, third] = [(0, 1), (1, 8), (2, 8)]
             .map(|(number, width)| Definition::read(BitWord::new(number, 9), width));
         let value = |expr| evaluate_with_endianness(&expr, &defined, Endianness::Little);
-        let taken = select(first, constant(7, 8), second.clone());
-        assert_eq!(value(taken), Ok(BitWord::new(7, 8)));
-        assert!(value(second).is_err());
+        for failing in [second, third] {
+            let taken = select(first.clone(), constant(7, 8), failing.clone());
+            assert_eq!(value(taken), Ok(BitWord::new(7, 8)));
+            assert!(value(failing).is_err());
+        }
+        let malformed = definition(0, add(register(0, 1), constant(0, 8)));
+        assert!(Defined::new(&state, &[malformed], Endianness::Little).is_err());
     }
 }
