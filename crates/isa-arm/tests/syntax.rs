@@ -149,6 +149,27 @@ fn impossible_operands_are_rejected() {
         ("LDR_I", &[1, 2, 4096], "offset 4096 is out of range"),
         ("LDRH_I", &[1, 2, -256], "offset -256 is out of range"),
         ("LDR_I", &[15, 2, 0], "the ISA does not allow 0xe592f000"),
+        ("MUL", &[1, 1, 2], "rd and rm must be different registers"),
+        (
+            "MLAS_COND",
+            &[3, 3, 2, 1, 0],
+            "rd and rm must be different registers",
+        ),
+        (
+            "UMULL",
+            &[1, 1, 2, 3],
+            "rdlo and rdhi must be different registers",
+        ),
+        (
+            "SMLAL",
+            &[1, 2, 1, 3],
+            "rdlo and rm must be different registers",
+        ),
+        (
+            "UMULLS",
+            &[1, 2, 2, 3],
+            "rdhi and rm must be different registers",
+        ),
         ("LDM", &[1, 0], "the ISA does not allow 0xe8910000"),
         ("B", &[6], "target 6 is not 8 plus a multiple of 4"),
         ("B", &[(1 << 25) + 8], "target 33554440 is out of range"),
@@ -168,6 +189,11 @@ fn unsupported_words_are_rejected() {
         (0xe8d0_0002, unsupported), // ldm r0, {r1} ^
         (0xee00_0000, unsupported), // cdp
         (0xf080_0000, unsupported), // The reserved condition.
+        (0xe001_0291, unsupported), // mul r1, r1, r2
+        (0xe021_0291, unsupported), // mla r1, r1, r2, r0
+        (0xe081_1392, unsupported), // umull r1, r1, r2, r3
+        (0xe082_1391, unsupported), // umull r1, r2, r1, r3
+        (0xe0c2_1392, unsupported), // smull r1, r2, r2, r3
         // `mul` with a register in the unused field, then `ldrh` with the
         // write-back bit after a post-indexed access.
         (

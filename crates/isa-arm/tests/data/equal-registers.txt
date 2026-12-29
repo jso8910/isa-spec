@@ -1,0 +1,433 @@
+# GNU assembler (GNU Binutils) 2.47.20260726, -march=armv4t. Written by scripts/arm-register-fixtures.py.
+e0000090 | mul r0, r0, r0 | Rd and Rm should be different in mul
+e0000590 | mul r0, r0, r5 | Rd and Rm should be different in mul
+e0000c90 | mul r0, r0, r12 | Rd and Rm should be different in mul
+e0000095 | mul r0, r5, r0 | -
+e0000595 | mul r0, r5, r5 | -
+e0000c95 | mul r0, r5, r12 | -
+e000009c | mul r0, r12, r0 | -
+e000059c | mul r0, r12, r5 | -
+e0000c9c | mul r0, r12, r12 | -
+e0050090 | mul r5, r0, r0 | -
+e0050590 | mul r5, r0, r5 | -
+e0050c90 | mul r5, r0, r12 | -
+e0050095 | mul r5, r5, r0 | Rd and Rm should be different in mul
+e0050595 | mul r5, r5, r5 | Rd and Rm should be different in mul
+e0050c95 | mul r5, r5, r12 | Rd and Rm should be different in mul
+e005009c | mul r5, r12, r0 | -
+e005059c | mul r5, r12, r5 | -
+e0050c9c | mul r5, r12, r12 | -
+e00c0090 | mul r12, r0, r0 | -
+e00c0590 | mul r12, r0, r5 | -
+e00c0c90 | mul r12, r0, r12 | -
+e00c0095 | mul r12, r5, r0 | -
+e00c0595 | mul r12, r5, r5 | -
+e00c0c95 | mul r12, r5, r12 | -
+e00c009c | mul r12, r12, r0 | Rd and Rm should be different in mul
+e00c059c | mul r12, r12, r5 | Rd and Rm should be different in mul
+e00c0c9c | mul r12, r12, r12 | Rd and Rm should be different in mul
+e0200090 | mla r0, r0, r0, r0 | Rd and Rm should be different in mla
+e0205090 | mla r0, r0, r0, r5 | Rd and Rm should be different in mla
+e020c090 | mla r0, r0, r0, r12 | Rd and Rm should be different in mla
+e0200590 | mla r0, r0, r5, r0 | Rd and Rm should be different in mla
+e0205590 | mla r0, r0, r5, r5 | Rd and Rm should be different in mla
+e020c590 | mla r0, r0, r5, r12 | Rd and Rm should be different in mla
+e0200c90 | mla r0, r0, r12, r0 | Rd and Rm should be different in mla
+e0205c90 | mla r0, r0, r12, r5 | Rd and Rm should be different in mla
+e020cc90 | mla r0, r0, r12, r12 | Rd and Rm should be different in mla
+e0200095 | mla r0, r5, r0, r0 | -
+e0205095 | mla r0, r5, r0, r5 | -
+e020c095 | mla r0, r5, r0, r12 | -
+e0200595 | mla r0, r5, r5, r0 | -
+e0205595 | mla r0, r5, r5, r5 | -
+e020c595 | mla r0, r5, r5, r12 | -
+e0200c95 | mla r0, r5, r12, r0 | -
+e0205c95 | mla r0, r5, r12, r5 | -
+e020cc95 | mla r0, r5, r12, r12 | -
+e020009c | mla r0, r12, r0, r0 | -
+e020509c | mla r0, r12, r0, r5 | -
+e020c09c | mla r0, r12, r0, r12 | -
+e020059c | mla r0, r12, r5, r0 | -
+e020559c | mla r0, r12, r5, r5 | -
+e020c59c | mla r0, r12, r5, r12 | -
+e0200c9c | mla r0, r12, r12, r0 | -
+e0205c9c | mla r0, r12, r12, r5 | -
+e020cc9c | mla r0, r12, r12, r12 | -
+e0250090 | mla r5, r0, r0, r0 | -
+e0255090 | mla r5, r0, r0, r5 | -
+e025c090 | mla r5, r0, r0, r12 | -
+e0250590 | mla r5, r0, r5, r0 | -
+e0255590 | mla r5, r0, r5, r5 | -
+e025c590 | mla r5, r0, r5, r12 | -
+e0250c90 | mla r5, r0, r12, r0 | -
+e0255c90 | mla r5, r0, r12, r5 | -
+e025cc90 | mla r5, r0, r12, r12 | -
+e0250095 | mla r5, r5, r0, r0 | Rd and Rm should be different in mla
+e0255095 | mla r5, r5, r0, r5 | Rd and Rm should be different in mla
+e025c095 | mla r5, r5, r0, r12 | Rd and Rm should be different in mla
+e0250595 | mla r5, r5, r5, r0 | Rd and Rm should be different in mla
+e0255595 | mla r5, r5, r5, r5 | Rd and Rm should be different in mla
+e025c595 | mla r5, r5, r5, r12 | Rd and Rm should be different in mla
+e0250c95 | mla r5, r5, r12, r0 | Rd and Rm should be different in mla
+e0255c95 | mla r5, r5, r12, r5 | Rd and Rm should be different in mla
+e025cc95 | mla r5, r5, r12, r12 | Rd and Rm should be different in mla
+e025009c | mla r5, r12, r0, r0 | -
+e025509c | mla r5, r12, r0, r5 | -
+e025c09c | mla r5, r12, r0, r12 | -
+e025059c | mla r5, r12, r5, r0 | -
+e025559c | mla r5, r12, r5, r5 | -
+e025c59c | mla r5, r12, r5, r12 | -
+e0250c9c | mla r5, r12, r12, r0 | -
+e0255c9c | mla r5, r12, r12, r5 | -
+e025cc9c | mla r5, r12, r12, r12 | -
+e02c0090 | mla r12, r0, r0, r0 | -
+e02c5090 | mla r12, r0, r0, r5 | -
+e02cc090 | mla r12, r0, r0, r12 | -
+e02c0590 | mla r12, r0, r5, r0 | -
+e02c5590 | mla r12, r0, r5, r5 | -
+e02cc590 | mla r12, r0, r5, r12 | -
+e02c0c90 | mla r12, r0, r12, r0 | -
+e02c5c90 | mla r12, r0, r12, r5 | -
+e02ccc90 | mla r12, r0, r12, r12 | -
+e02c0095 | mla r12, r5, r0, r0 | -
+e02c5095 | mla r12, r5, r0, r5 | -
+e02cc095 | mla r12, r5, r0, r12 | -
+e02c0595 | mla r12, r5, r5, r0 | -
+e02c5595 | mla r12, r5, r5, r5 | -
+e02cc595 | mla r12, r5, r5, r12 | -
+e02c0c95 | mla r12, r5, r12, r0 | -
+e02c5c95 | mla r12, r5, r12, r5 | -
+e02ccc95 | mla r12, r5, r12, r12 | -
+e02c009c | mla r12, r12, r0, r0 | Rd and Rm should be different in mla
+e02c509c | mla r12, r12, r0, r5 | Rd and Rm should be different in mla
+e02cc09c | mla r12, r12, r0, r12 | Rd and Rm should be different in mla
+e02c059c | mla r12, r12, r5, r0 | Rd and Rm should be different in mla
+e02c559c | mla r12, r12, r5, r5 | Rd and Rm should be different in mla
+e02cc59c | mla r12, r12, r5, r12 | Rd and Rm should be different in mla
+e02c0c9c | mla r12, r12, r12, r0 | Rd and Rm should be different in mla
+e02c5c9c | mla r12, r12, r12, r5 | Rd and Rm should be different in mla
+e02ccc9c | mla r12, r12, r12, r12 | Rd and Rm should be different in mla
+e0800090 | umull r0, r0, r0, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0800590 | umull r0, r0, r0, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0800c90 | umull r0, r0, r0, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0800095 | umull r0, r0, r5, r0 | rdhi and rdlo must be different
+e0800595 | umull r0, r0, r5, r5 | rdhi and rdlo must be different
+e0800c95 | umull r0, r0, r5, r12 | rdhi and rdlo must be different
+e080009c | umull r0, r0, r12, r0 | rdhi and rdlo must be different
+e080059c | umull r0, r0, r12, r5 | rdhi and rdlo must be different
+e0800c9c | umull r0, r0, r12, r12 | rdhi and rdlo must be different
+e0850090 | umull r0, r5, r0, r0 | rdhi, rdlo and rm must all be different
+e0850590 | umull r0, r5, r0, r5 | rdhi, rdlo and rm must all be different
+e0850c90 | umull r0, r5, r0, r12 | rdhi, rdlo and rm must all be different
+e0850095 | umull r0, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e0850595 | umull r0, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e0850c95 | umull r0, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e085009c | umull r0, r5, r12, r0 | -
+e085059c | umull r0, r5, r12, r5 | -
+e0850c9c | umull r0, r5, r12, r12 | -
+e08c0090 | umull r0, r12, r0, r0 | rdhi, rdlo and rm must all be different
+e08c0590 | umull r0, r12, r0, r5 | rdhi, rdlo and rm must all be different
+e08c0c90 | umull r0, r12, r0, r12 | rdhi, rdlo and rm must all be different
+e08c0095 | umull r0, r12, r5, r0 | -
+e08c0595 | umull r0, r12, r5, r5 | -
+e08c0c95 | umull r0, r12, r5, r12 | -
+e08c009c | umull r0, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e08c059c | umull r0, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e08c0c9c | umull r0, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e0805090 | umull r5, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e0805590 | umull r5, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e0805c90 | umull r5, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e0805095 | umull r5, r0, r5, r0 | rdhi, rdlo and rm must all be different
+e0805595 | umull r5, r0, r5, r5 | rdhi, rdlo and rm must all be different
+e0805c95 | umull r5, r0, r5, r12 | rdhi, rdlo and rm must all be different
+e080509c | umull r5, r0, r12, r0 | -
+e080559c | umull r5, r0, r12, r5 | -
+e0805c9c | umull r5, r0, r12, r12 | -
+e0855090 | umull r5, r5, r0, r0 | rdhi and rdlo must be different
+e0855590 | umull r5, r5, r0, r5 | rdhi and rdlo must be different
+e0855c90 | umull r5, r5, r0, r12 | rdhi and rdlo must be different
+e0855095 | umull r5, r5, r5, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0855595 | umull r5, r5, r5, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0855c95 | umull r5, r5, r5, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e085509c | umull r5, r5, r12, r0 | rdhi and rdlo must be different
+e085559c | umull r5, r5, r12, r5 | rdhi and rdlo must be different
+e0855c9c | umull r5, r5, r12, r12 | rdhi and rdlo must be different
+e08c5090 | umull r5, r12, r0, r0 | -
+e08c5590 | umull r5, r12, r0, r5 | -
+e08c5c90 | umull r5, r12, r0, r12 | -
+e08c5095 | umull r5, r12, r5, r0 | rdhi, rdlo and rm must all be different
+e08c5595 | umull r5, r12, r5, r5 | rdhi, rdlo and rm must all be different
+e08c5c95 | umull r5, r12, r5, r12 | rdhi, rdlo and rm must all be different
+e08c509c | umull r5, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e08c559c | umull r5, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e08c5c9c | umull r5, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e080c090 | umull r12, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e080c590 | umull r12, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e080cc90 | umull r12, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e080c095 | umull r12, r0, r5, r0 | -
+e080c595 | umull r12, r0, r5, r5 | -
+e080cc95 | umull r12, r0, r5, r12 | -
+e080c09c | umull r12, r0, r12, r0 | rdhi, rdlo and rm must all be different
+e080c59c | umull r12, r0, r12, r5 | rdhi, rdlo and rm must all be different
+e080cc9c | umull r12, r0, r12, r12 | rdhi, rdlo and rm must all be different
+e085c090 | umull r12, r5, r0, r0 | -
+e085c590 | umull r12, r5, r0, r5 | -
+e085cc90 | umull r12, r5, r0, r12 | -
+e085c095 | umull r12, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e085c595 | umull r12, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e085cc95 | umull r12, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e085c09c | umull r12, r5, r12, r0 | rdhi, rdlo and rm must all be different
+e085c59c | umull r12, r5, r12, r5 | rdhi, rdlo and rm must all be different
+e085cc9c | umull r12, r5, r12, r12 | rdhi, rdlo and rm must all be different
+e08cc090 | umull r12, r12, r0, r0 | rdhi and rdlo must be different
+e08cc590 | umull r12, r12, r0, r5 | rdhi and rdlo must be different
+e08ccc90 | umull r12, r12, r0, r12 | rdhi and rdlo must be different
+e08cc095 | umull r12, r12, r5, r0 | rdhi and rdlo must be different
+e08cc595 | umull r12, r12, r5, r5 | rdhi and rdlo must be different
+e08ccc95 | umull r12, r12, r5, r12 | rdhi and rdlo must be different
+e08cc09c | umull r12, r12, r12, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e08cc59c | umull r12, r12, r12, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e08ccc9c | umull r12, r12, r12, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0a00090 | umlal r0, r0, r0, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0a00590 | umlal r0, r0, r0, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0a00c90 | umlal r0, r0, r0, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0a00095 | umlal r0, r0, r5, r0 | rdhi and rdlo must be different
+e0a00595 | umlal r0, r0, r5, r5 | rdhi and rdlo must be different
+e0a00c95 | umlal r0, r0, r5, r12 | rdhi and rdlo must be different
+e0a0009c | umlal r0, r0, r12, r0 | rdhi and rdlo must be different
+e0a0059c | umlal r0, r0, r12, r5 | rdhi and rdlo must be different
+e0a00c9c | umlal r0, r0, r12, r12 | rdhi and rdlo must be different
+e0a50090 | umlal r0, r5, r0, r0 | rdhi, rdlo and rm must all be different
+e0a50590 | umlal r0, r5, r0, r5 | rdhi, rdlo and rm must all be different
+e0a50c90 | umlal r0, r5, r0, r12 | rdhi, rdlo and rm must all be different
+e0a50095 | umlal r0, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e0a50595 | umlal r0, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e0a50c95 | umlal r0, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e0a5009c | umlal r0, r5, r12, r0 | -
+e0a5059c | umlal r0, r5, r12, r5 | -
+e0a50c9c | umlal r0, r5, r12, r12 | -
+e0ac0090 | umlal r0, r12, r0, r0 | rdhi, rdlo and rm must all be different
+e0ac0590 | umlal r0, r12, r0, r5 | rdhi, rdlo and rm must all be different
+e0ac0c90 | umlal r0, r12, r0, r12 | rdhi, rdlo and rm must all be different
+e0ac0095 | umlal r0, r12, r5, r0 | -
+e0ac0595 | umlal r0, r12, r5, r5 | -
+e0ac0c95 | umlal r0, r12, r5, r12 | -
+e0ac009c | umlal r0, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e0ac059c | umlal r0, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e0ac0c9c | umlal r0, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e0a05090 | umlal r5, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e0a05590 | umlal r5, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e0a05c90 | umlal r5, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e0a05095 | umlal r5, r0, r5, r0 | rdhi, rdlo and rm must all be different
+e0a05595 | umlal r5, r0, r5, r5 | rdhi, rdlo and rm must all be different
+e0a05c95 | umlal r5, r0, r5, r12 | rdhi, rdlo and rm must all be different
+e0a0509c | umlal r5, r0, r12, r0 | -
+e0a0559c | umlal r5, r0, r12, r5 | -
+e0a05c9c | umlal r5, r0, r12, r12 | -
+e0a55090 | umlal r5, r5, r0, r0 | rdhi and rdlo must be different
+e0a55590 | umlal r5, r5, r0, r5 | rdhi and rdlo must be different
+e0a55c90 | umlal r5, r5, r0, r12 | rdhi and rdlo must be different
+e0a55095 | umlal r5, r5, r5, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0a55595 | umlal r5, r5, r5, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0a55c95 | umlal r5, r5, r5, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0a5509c | umlal r5, r5, r12, r0 | rdhi and rdlo must be different
+e0a5559c | umlal r5, r5, r12, r5 | rdhi and rdlo must be different
+e0a55c9c | umlal r5, r5, r12, r12 | rdhi and rdlo must be different
+e0ac5090 | umlal r5, r12, r0, r0 | -
+e0ac5590 | umlal r5, r12, r0, r5 | -
+e0ac5c90 | umlal r5, r12, r0, r12 | -
+e0ac5095 | umlal r5, r12, r5, r0 | rdhi, rdlo and rm must all be different
+e0ac5595 | umlal r5, r12, r5, r5 | rdhi, rdlo and rm must all be different
+e0ac5c95 | umlal r5, r12, r5, r12 | rdhi, rdlo and rm must all be different
+e0ac509c | umlal r5, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e0ac559c | umlal r5, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e0ac5c9c | umlal r5, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e0a0c090 | umlal r12, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e0a0c590 | umlal r12, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e0a0cc90 | umlal r12, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e0a0c095 | umlal r12, r0, r5, r0 | -
+e0a0c595 | umlal r12, r0, r5, r5 | -
+e0a0cc95 | umlal r12, r0, r5, r12 | -
+e0a0c09c | umlal r12, r0, r12, r0 | rdhi, rdlo and rm must all be different
+e0a0c59c | umlal r12, r0, r12, r5 | rdhi, rdlo and rm must all be different
+e0a0cc9c | umlal r12, r0, r12, r12 | rdhi, rdlo and rm must all be different
+e0a5c090 | umlal r12, r5, r0, r0 | -
+e0a5c590 | umlal r12, r5, r0, r5 | -
+e0a5cc90 | umlal r12, r5, r0, r12 | -
+e0a5c095 | umlal r12, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e0a5c595 | umlal r12, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e0a5cc95 | umlal r12, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e0a5c09c | umlal r12, r5, r12, r0 | rdhi, rdlo and rm must all be different
+e0a5c59c | umlal r12, r5, r12, r5 | rdhi, rdlo and rm must all be different
+e0a5cc9c | umlal r12, r5, r12, r12 | rdhi, rdlo and rm must all be different
+e0acc090 | umlal r12, r12, r0, r0 | rdhi and rdlo must be different
+e0acc590 | umlal r12, r12, r0, r5 | rdhi and rdlo must be different
+e0accc90 | umlal r12, r12, r0, r12 | rdhi and rdlo must be different
+e0acc095 | umlal r12, r12, r5, r0 | rdhi and rdlo must be different
+e0acc595 | umlal r12, r12, r5, r5 | rdhi and rdlo must be different
+e0accc95 | umlal r12, r12, r5, r12 | rdhi and rdlo must be different
+e0acc09c | umlal r12, r12, r12, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0acc59c | umlal r12, r12, r12, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0accc9c | umlal r12, r12, r12, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0c00090 | smull r0, r0, r0, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0c00590 | smull r0, r0, r0, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0c00c90 | smull r0, r0, r0, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0c00095 | smull r0, r0, r5, r0 | rdhi and rdlo must be different
+e0c00595 | smull r0, r0, r5, r5 | rdhi and rdlo must be different
+e0c00c95 | smull r0, r0, r5, r12 | rdhi and rdlo must be different
+e0c0009c | smull r0, r0, r12, r0 | rdhi and rdlo must be different
+e0c0059c | smull r0, r0, r12, r5 | rdhi and rdlo must be different
+e0c00c9c | smull r0, r0, r12, r12 | rdhi and rdlo must be different
+e0c50090 | smull r0, r5, r0, r0 | rdhi, rdlo and rm must all be different
+e0c50590 | smull r0, r5, r0, r5 | rdhi, rdlo and rm must all be different
+e0c50c90 | smull r0, r5, r0, r12 | rdhi, rdlo and rm must all be different
+e0c50095 | smull r0, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e0c50595 | smull r0, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e0c50c95 | smull r0, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e0c5009c | smull r0, r5, r12, r0 | -
+e0c5059c | smull r0, r5, r12, r5 | -
+e0c50c9c | smull r0, r5, r12, r12 | -
+e0cc0090 | smull r0, r12, r0, r0 | rdhi, rdlo and rm must all be different
+e0cc0590 | smull r0, r12, r0, r5 | rdhi, rdlo and rm must all be different
+e0cc0c90 | smull r0, r12, r0, r12 | rdhi, rdlo and rm must all be different
+e0cc0095 | smull r0, r12, r5, r0 | -
+e0cc0595 | smull r0, r12, r5, r5 | -
+e0cc0c95 | smull r0, r12, r5, r12 | -
+e0cc009c | smull r0, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e0cc059c | smull r0, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e0cc0c9c | smull r0, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e0c05090 | smull r5, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e0c05590 | smull r5, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e0c05c90 | smull r5, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e0c05095 | smull r5, r0, r5, r0 | rdhi, rdlo and rm must all be different
+e0c05595 | smull r5, r0, r5, r5 | rdhi, rdlo and rm must all be different
+e0c05c95 | smull r5, r0, r5, r12 | rdhi, rdlo and rm must all be different
+e0c0509c | smull r5, r0, r12, r0 | -
+e0c0559c | smull r5, r0, r12, r5 | -
+e0c05c9c | smull r5, r0, r12, r12 | -
+e0c55090 | smull r5, r5, r0, r0 | rdhi and rdlo must be different
+e0c55590 | smull r5, r5, r0, r5 | rdhi and rdlo must be different
+e0c55c90 | smull r5, r5, r0, r12 | rdhi and rdlo must be different
+e0c55095 | smull r5, r5, r5, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0c55595 | smull r5, r5, r5, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0c55c95 | smull r5, r5, r5, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0c5509c | smull r5, r5, r12, r0 | rdhi and rdlo must be different
+e0c5559c | smull r5, r5, r12, r5 | rdhi and rdlo must be different
+e0c55c9c | smull r5, r5, r12, r12 | rdhi and rdlo must be different
+e0cc5090 | smull r5, r12, r0, r0 | -
+e0cc5590 | smull r5, r12, r0, r5 | -
+e0cc5c90 | smull r5, r12, r0, r12 | -
+e0cc5095 | smull r5, r12, r5, r0 | rdhi, rdlo and rm must all be different
+e0cc5595 | smull r5, r12, r5, r5 | rdhi, rdlo and rm must all be different
+e0cc5c95 | smull r5, r12, r5, r12 | rdhi, rdlo and rm must all be different
+e0cc509c | smull r5, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e0cc559c | smull r5, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e0cc5c9c | smull r5, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e0c0c090 | smull r12, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e0c0c590 | smull r12, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e0c0cc90 | smull r12, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e0c0c095 | smull r12, r0, r5, r0 | -
+e0c0c595 | smull r12, r0, r5, r5 | -
+e0c0cc95 | smull r12, r0, r5, r12 | -
+e0c0c09c | smull r12, r0, r12, r0 | rdhi, rdlo and rm must all be different
+e0c0c59c | smull r12, r0, r12, r5 | rdhi, rdlo and rm must all be different
+e0c0cc9c | smull r12, r0, r12, r12 | rdhi, rdlo and rm must all be different
+e0c5c090 | smull r12, r5, r0, r0 | -
+e0c5c590 | smull r12, r5, r0, r5 | -
+e0c5cc90 | smull r12, r5, r0, r12 | -
+e0c5c095 | smull r12, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e0c5c595 | smull r12, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e0c5cc95 | smull r12, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e0c5c09c | smull r12, r5, r12, r0 | rdhi, rdlo and rm must all be different
+e0c5c59c | smull r12, r5, r12, r5 | rdhi, rdlo and rm must all be different
+e0c5cc9c | smull r12, r5, r12, r12 | rdhi, rdlo and rm must all be different
+e0ccc090 | smull r12, r12, r0, r0 | rdhi and rdlo must be different
+e0ccc590 | smull r12, r12, r0, r5 | rdhi and rdlo must be different
+e0cccc90 | smull r12, r12, r0, r12 | rdhi and rdlo must be different
+e0ccc095 | smull r12, r12, r5, r0 | rdhi and rdlo must be different
+e0ccc595 | smull r12, r12, r5, r5 | rdhi and rdlo must be different
+e0cccc95 | smull r12, r12, r5, r12 | rdhi and rdlo must be different
+e0ccc09c | smull r12, r12, r12, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0ccc59c | smull r12, r12, r12, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0cccc9c | smull r12, r12, r12, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0e00090 | smlal r0, r0, r0, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0e00590 | smlal r0, r0, r0, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0e00c90 | smlal r0, r0, r0, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0e00095 | smlal r0, r0, r5, r0 | rdhi and rdlo must be different
+e0e00595 | smlal r0, r0, r5, r5 | rdhi and rdlo must be different
+e0e00c95 | smlal r0, r0, r5, r12 | rdhi and rdlo must be different
+e0e0009c | smlal r0, r0, r12, r0 | rdhi and rdlo must be different
+e0e0059c | smlal r0, r0, r12, r5 | rdhi and rdlo must be different
+e0e00c9c | smlal r0, r0, r12, r12 | rdhi and rdlo must be different
+e0e50090 | smlal r0, r5, r0, r0 | rdhi, rdlo and rm must all be different
+e0e50590 | smlal r0, r5, r0, r5 | rdhi, rdlo and rm must all be different
+e0e50c90 | smlal r0, r5, r0, r12 | rdhi, rdlo and rm must all be different
+e0e50095 | smlal r0, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e0e50595 | smlal r0, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e0e50c95 | smlal r0, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e0e5009c | smlal r0, r5, r12, r0 | -
+e0e5059c | smlal r0, r5, r12, r5 | -
+e0e50c9c | smlal r0, r5, r12, r12 | -
+e0ec0090 | smlal r0, r12, r0, r0 | rdhi, rdlo and rm must all be different
+e0ec0590 | smlal r0, r12, r0, r5 | rdhi, rdlo and rm must all be different
+e0ec0c90 | smlal r0, r12, r0, r12 | rdhi, rdlo and rm must all be different
+e0ec0095 | smlal r0, r12, r5, r0 | -
+e0ec0595 | smlal r0, r12, r5, r5 | -
+e0ec0c95 | smlal r0, r12, r5, r12 | -
+e0ec009c | smlal r0, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e0ec059c | smlal r0, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e0ec0c9c | smlal r0, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e0e05090 | smlal r5, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e0e05590 | smlal r5, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e0e05c90 | smlal r5, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e0e05095 | smlal r5, r0, r5, r0 | rdhi, rdlo and rm must all be different
+e0e05595 | smlal r5, r0, r5, r5 | rdhi, rdlo and rm must all be different
+e0e05c95 | smlal r5, r0, r5, r12 | rdhi, rdlo and rm must all be different
+e0e0509c | smlal r5, r0, r12, r0 | -
+e0e0559c | smlal r5, r0, r12, r5 | -
+e0e05c9c | smlal r5, r0, r12, r12 | -
+e0e55090 | smlal r5, r5, r0, r0 | rdhi and rdlo must be different
+e0e55590 | smlal r5, r5, r0, r5 | rdhi and rdlo must be different
+e0e55c90 | smlal r5, r5, r0, r12 | rdhi and rdlo must be different
+e0e55095 | smlal r5, r5, r5, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0e55595 | smlal r5, r5, r5, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0e55c95 | smlal r5, r5, r5, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0e5509c | smlal r5, r5, r12, r0 | rdhi and rdlo must be different
+e0e5559c | smlal r5, r5, r12, r5 | rdhi and rdlo must be different
+e0e55c9c | smlal r5, r5, r12, r12 | rdhi and rdlo must be different
+e0ec5090 | smlal r5, r12, r0, r0 | -
+e0ec5590 | smlal r5, r12, r0, r5 | -
+e0ec5c90 | smlal r5, r12, r0, r12 | -
+e0ec5095 | smlal r5, r12, r5, r0 | rdhi, rdlo and rm must all be different
+e0ec5595 | smlal r5, r12, r5, r5 | rdhi, rdlo and rm must all be different
+e0ec5c95 | smlal r5, r12, r5, r12 | rdhi, rdlo and rm must all be different
+e0ec509c | smlal r5, r12, r12, r0 | rdhi, rdlo and rm must all be different
+e0ec559c | smlal r5, r12, r12, r5 | rdhi, rdlo and rm must all be different
+e0ec5c9c | smlal r5, r12, r12, r12 | rdhi, rdlo and rm must all be different
+e0e0c090 | smlal r12, r0, r0, r0 | rdhi, rdlo and rm must all be different
+e0e0c590 | smlal r12, r0, r0, r5 | rdhi, rdlo and rm must all be different
+e0e0cc90 | smlal r12, r0, r0, r12 | rdhi, rdlo and rm must all be different
+e0e0c095 | smlal r12, r0, r5, r0 | -
+e0e0c595 | smlal r12, r0, r5, r5 | -
+e0e0cc95 | smlal r12, r0, r5, r12 | -
+e0e0c09c | smlal r12, r0, r12, r0 | rdhi, rdlo and rm must all be different
+e0e0c59c | smlal r12, r0, r12, r5 | rdhi, rdlo and rm must all be different
+e0e0cc9c | smlal r12, r0, r12, r12 | rdhi, rdlo and rm must all be different
+e0e5c090 | smlal r12, r5, r0, r0 | -
+e0e5c590 | smlal r12, r5, r0, r5 | -
+e0e5cc90 | smlal r12, r5, r0, r12 | -
+e0e5c095 | smlal r12, r5, r5, r0 | rdhi, rdlo and rm must all be different
+e0e5c595 | smlal r12, r5, r5, r5 | rdhi, rdlo and rm must all be different
+e0e5cc95 | smlal r12, r5, r5, r12 | rdhi, rdlo and rm must all be different
+e0e5c09c | smlal r12, r5, r12, r0 | rdhi, rdlo and rm must all be different
+e0e5c59c | smlal r12, r5, r12, r5 | rdhi, rdlo and rm must all be different
+e0e5cc9c | smlal r12, r5, r12, r12 | rdhi, rdlo and rm must all be different
+e0ecc090 | smlal r12, r12, r0, r0 | rdhi and rdlo must be different
+e0ecc590 | smlal r12, r12, r0, r5 | rdhi and rdlo must be different
+e0eccc90 | smlal r12, r12, r0, r12 | rdhi and rdlo must be different
+e0ecc095 | smlal r12, r12, r5, r0 | rdhi and rdlo must be different
+e0ecc595 | smlal r12, r12, r5, r5 | rdhi and rdlo must be different
+e0eccc95 | smlal r12, r12, r5, r12 | rdhi and rdlo must be different
+e0ecc09c | smlal r12, r12, r12, r0 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0ecc59c | smlal r12, r12, r12, r5 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different
+e0eccc9c | smlal r12, r12, r12, r12 | rdhi and rdlo must be different; rdhi, rdlo and rm must all be different

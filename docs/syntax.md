@@ -41,7 +41,9 @@ An alias operand is a name, a fixed value or, written `list+`, a register list w
 - `decode` and `encode` convert between bits and an `AsmInstruction`, which is a form and its operand values. A value that is out of range or misaligned is an error.
 - `format` prints an instruction. The caller supplies register names, which belong to the ABI, and the text of branch targets.
 - `forms[i].operands[j].bits` gives the instruction bit of every value bit, for generators.
-- `forms[i].encodings` gives every encoding of a form as bit patterns.
+- `forms[i].is_encoding(word)` says whether a word is an instruction of this form. Use it wherever there is a word.
+- `forms[i].distinct` lists the pairs of register operands that must differ. No single pattern can say that.
+- `forms[i].incomplete_patterns()` is for code that needs bit patterns, such as a generator of tables. They match every encoding of the form, but also words in which registers of `distinct` are equal. These are not instructions, so check `distinct` too.
 
 ## What is checked
 
@@ -52,6 +54,7 @@ An alias operand is a name, a fixed value or, written `list+`, a register list w
 - The operand's fields suit its kind. `Register` operands use the ISA's register fields, and other kinds do not.
 - The text starts with a mnemonic, uses each operand once, and separates registers and numbers from each other.
 - The forms of each instruction do not overlap. With the declared gaps, they cover every encoding that the ISA form's `when` predicate allows. A gap that matches nothing is an error.
+- Fields that must differ (`fields_differ`) are each a whole register operand, or fixed. An alias that needs equal registers is an error.
 - No text can mean two instructions. The check tries every name. It treats two registers, or two numbers, as the same text unless they can never have the same value. For numbers with different layouts it knows this only for `Immediate` and `OnesElsewhere`, and otherwise reports them.
 
 ## Limits
@@ -74,7 +77,8 @@ The table has 1,059 forms for the 23 instructions and 188 ISA forms of `isa_arm:
 - Two kinds of encodings are gaps: `mul` with a register in the field it ignores, and post-indexed halfword accesses with the write-back bit. The manual says not to use either.
 - Some forms are marked as having effects that the ISA leaves out. `ldrt` and similar use user-mode access rights, flag-setting instructions with the destination PC restore the CPSR, and `swp` locks the bus.
 - `_RSI` forms and register offsets never encode `rrx`, so they do not read the carry flag for it. Their effects still mention it, and only the encodings show that it is not used.
-- The ISA, and so the table, allows register choices that the manual forbids. A code generator must add these constraints itself, because neither a pattern nor a gap can say that two registers differ. In `mul` and `mla`, Rd differs from Rm. In long multiplies, RdHi, RdLo and Rm all differ. No multiply uses the PC.
+- In `mul` and `mla`, Rd differs from Rm. In long multiplies, RdHi, RdLo and Rm all differ. The ISA says so with `fields_differ`, so other encodings are not instructions. A code generator finds the pairs in `forms[i].distinct`.
+- The manual also forbids the PC in every multiply. The ISA, and so the table, still allows it. A code generator must leave out the PC itself.
 - `bx` to an address with bit 0 set enters Thumb state, which is not modeled. The evaluator reports a misaligned PC.
 - `swi`, `mrs`, `msr`, coprocessor instructions and `ldm` or `stm` with `^` are not in the ISA, so they have no syntax.
 - Other accepted spellings, such as `ldmfd`, `addcs`, `neg` and `adr`, have no alias.
@@ -91,8 +95,8 @@ The table has 1,059 forms for the 23 instructions and 188 ISA forms of `isa_arm:
 
 The tests of RV32IM, ARM and Lanai use the checks in `crates/isa-testing`. They compare a table with recorded output from `llvm-mc` 23.1.7, for random operands of every form and alias. They also decode, print and encode random words of every form, and require a different text for each word.
 
-- `crates/isa-arm/tests/syntax.rs` has 2,388 records for ARM, with no allowed difference. LLVM cannot print ARM without aliases. It refuses to assemble some instructions with the destination PC, such as `ldrb pc, [r0]`, so only its disassembler checks those. Another test compares the names of the forms with the ISA's effects: when they write registers, the PC, memory and flags, and when they read flags.
+- `crates/isa-arm/tests/syntax.rs` has 2,388 records for ARM, with no allowed difference. LLVM cannot print ARM without aliases. It refuses to assemble some instructions with the destination PC, such as `ldrb pc, [r0]`, so only its disassembler checks those. `crates/isa-arm/tests/decode.rs` compares the multiplications that need different registers with the manual's rule, for every choice of registers, and with recorded warnings of the GNU assembler, because `llvm-mc` accepts them all. Another test compares the names of the forms with the ISA's effects: when they write registers, the PC, memory and flags, and when they read flags.
 - `crates/isa-riscv/tests/syntax.rs` has 883 records for RV32IM. Encodings and text must match, both with and without aliases. One difference is allowed: LLVM prints `auipc zero, N` as `lpad N`, from an extension that RV32IM does not have.
 - `crates/isa-spec/tests/syntax.rs` tests each operand kind on all encodings of a small ISA, and each validation error with a table that has that mistake.
 
-Run `scripts/syntax-fixtures.py` to record the data again. To test another ISA that LLVM supports, add its operand templates there.
+Run `scripts/syntax-fixtures.py` and `scripts/arm-register-fixtures.py` to record the data again. To test another ISA that LLVM supports, add its operand templates there.
