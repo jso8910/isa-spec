@@ -7,8 +7,7 @@ Usage: scripts/syntax-fixtures.py [output directory]
 Writes `syntax.txt` for each ISA, in a directory with the crate's name if an
 output directory is given. Each line is a record of one instruction with random
 operands, `WORD | INPUT | PRINTED | PRINTED WITHOUT ALIASES`. The last part is
-missing if llvm-mc cannot leave out the aliases, and INPUT is `-` if it refuses
-to assemble the instruction. The operand templates here are written from the
+missing if llvm-mc cannot leave out the aliases. The operand templates here are written from the
 manuals, not taken from the tables, so that they check them. Needs llvm-mc.
 """
 import pathlib, random, re, sys
@@ -70,19 +69,19 @@ def arm(names, *flags):
 
 
 def arm_templates():
-    """Pairs of mnemonics and operands. A third part, True, marks forms with the
-    destination PC that llvm-mc refuses for some mnemonics."""
+    """Pairs of mnemonics and operands."""
     alu = "and eor sub rsb add adc sbc rsc orr bic"
     for second in ["{p}", "#{i}", "{x}", "{p}, {s}", "{p}, rrx", "{r}, {k} {r}"]:
         by_register = "{k}" in second
-        # llvm-mc turns an `add` of the PC and an explicit rotation into `adr`,
-        # and refuses the PC with a shift by a register.
+        # llvm-mc turns an `add` of the PC and an explicit rotation into `adr`.
+        # A shift by a register cannot use the PC.
         first = "{r}, " if by_register or second == "{x}" else "{p}, "
         yield arm(alu, "", "s"), "{r}, " + first + second
         yield arm("tst teq cmp cmn"), first + second
         yield arm("mvn", "", "s"), "{r}, " + second
-        yield arm(alu, "", "s"), "pc, " + first + second, by_register
-        yield arm("mvn", "", "s"), "pc, " + second, by_register
+        if not by_register:
+            yield arm(alu, "", "s"), "pc, " + first + second
+            yield arm("mvn", "", "s"), "pc, " + second
     # UAL writes `mov` with a shift as the shift.
     for names, others in [
             ("mov", ["{p}", "{x}"]), ("rrx", ["{p}"]), ("lsl ror", ["{p}, #{1}"]), ("lsr asr", ["{p}, #{2}"])]:
@@ -92,7 +91,6 @@ def arm_templates():
     yield arm("mov", "", "s"), "{r}, #{i}"
     yield arm("mov", "", "s"), "pc, #{u}"
     yield arm("lsl lsr asr ror", "", "s"), "{r}, {r}, {r}"
-    yield arm("lsl lsr asr ror", "", "s"), "pc, {r}, {r}", True
 
     modes = ["[{r}, %s]", "[{r}, %s]!", "[{r}], %s", "[pc, %s]"]
     for stores, loads, offsets in [
@@ -102,17 +100,18 @@ def arm_templates():
         for offset in [*offsets, "#0"]:
             for mode in modes:
                 yield arm(f"{stores} {loads}"), "{r}, " + mode % offset
-                yield arm(loads), "pc, " + mode % offset, "ldrb" in loads
+                if "ldrb" in loads:
+                    yield arm("ldr"), "pc, " + mode % offset
             if "ldrb" in loads:
                 yield arm("strt strbt ldrt ldrbt"), "{r}, [{r}], " + offset
-                yield arm("ldrt ldrbt"), "pc, [{r}], " + offset
 
     for base in ["{r}", "{r}!"]:
         yield arm("ldm stm", "", "ib", "da", "db"), base + ", {{l}}"
         yield arm("ldm", "", "ib", "da", "db"), base + ", {{l}, pc}"
         yield arm("ldm stm"), base + ", {{r}}"
     yield arm("push pop"), "{{l}}"
-    yield arm("push pop"), "{{r}}"
+    # A `push` or `pop` of one register is a `str` or `ldr`, which cannot use sp.
+    yield arm("push pop"), "{{n}}"
     yield arm("pop"), "{{l}, pc}"
     yield arm("pop"), "{pc}"
     yield arm("ldm stmdb"), "sp!, {{r}}"
@@ -121,7 +120,7 @@ def arm_templates():
     yield arm("mla umull umlal smull smlal", "", "s"), "{r}, {r}, {r}, {r}"
     yield arm("swp swpb"), "{r}, {r}, [{r}]"
     yield " ".join(f"b{c}" for c in ["", *ARM_CONDITIONS]) + " bl bl{c}", "#{b}"
-    yield arm("bx"), "{p}"
+    yield arm("bx"), "{r}"
     yield "nop", ""
 
 
@@ -168,9 +167,11 @@ def lanai_templates():
         for address in addresses:
             # LLVM writes `uld` with a constant offset as `ld`.
             loads = f"ld{sizes}" if not sizes and "x" not in address and "y" not in address else f"ld{sizes} uld{sizes}"
-            yield loads, address + ", {r}"
+            # Neither can update the register that it loads or stores, and a store
+            # cannot use the PC.
+            yield loads, address.replace("{r}", "{e}") + ", {e}"
             yield loads, address + ", %pc"
-            yield f"st{sizes}", "{r}, " + address
+            yield f"st{sizes}", "{e}, " + address.replace("{r}", "{e}").replace("{n}", "{m}")
     yield "ld", "[{w}], {r}"
     yield "ld", "[{w}], %pc"
     yield "st", "{r}, [{w}]"
@@ -186,7 +187,8 @@ TARGETS = {
         "print_flags": [[]],
         "big_endian": True,
         "operands": {
-            "r": choice(LANAI_REGISTERS), "n": choice([*LANAI_REGISTERS, "%r1", "%pc"]),
+            "r": choice(LANAI_REGISTERS), "e": choice(LANAI_REGISTERS),
+            "n": choice([*LANAI_REGISTERS, "%r1", "%pc"]), "m": choice([*LANAI_REGISTERS, "%r1"]),
             "c": choice(LANAI_CONDITIONS), "k": lanai_constant(0), "a": lanai_constant(0xFFFF),
             # `and %r1, 0xffff...` is a `mov`.
             "o": lambda rng: str(0xFFFF0000 | rng.randrange(1 << 16)),
@@ -197,6 +199,7 @@ TARGETS = {
             "w": number(0, (1 << 21) - 1, 4),
             "x": choice("add addc sub subb and or xor".split()), "y": choice(["sh", "sha"]),
         },
+        "distinct": "e",
         "templates": list(lanai_templates()),
         "samples": 3,
     },
@@ -233,7 +236,8 @@ TARGETS = {
         "print_flags": [["-mattr=+v6"]],
         "big_endian": False,
         "operands": {
-            "r": choice(ARM_REGISTERS), "p": choice([*ARM_REGISTERS, "pc"]), "l": arm_list,
+            "r": choice(ARM_REGISTERS), "p": choice([*ARM_REGISTERS, "pc"]),
+            "n": choice([r for r in ARM_REGISTERS if r != "sp"]), "l": arm_list,
             "c": choice(ARM_CONDITIONS), "i": rotated(True), "u": rotated(False), "x": explicit_rotation,
             "s": arm_shift, "z": lambda rng: rng.choice(["", ", " + arm_shift(rng)]),
             "k": choice(["lsl", "lsr", "asr", "ror"]), "1": number(1, 31), "2": number(1, 32),
@@ -270,26 +274,20 @@ def fill(template, target, rng):
 
 def records(target):
     rng = random.Random(7)
-    # Each text, and whether llvm-mc refuses its destination, the PC.
-    inputs = dict(
-        (fill(f"{name} {operands}", target, rng), any(refused))
-        for names, operands, *refused in target["templates"] for name in names.split()
+    # A dictionary keeps the order and removes duplicates.
+    inputs = dict.fromkeys(
+        fill(f"{name} {operands}", target, rng)
+        for names, operands in target["templates"] for name in names.split()
         for _ in range(target["samples"]))
-    # Assembles those with a free register instead, and puts the PC in below.
-    assembly = "\n".join(
-        text.replace("pc", next(r for r in ARM_REGISTERS if r not in text), 1) if refused else text
-        for text, refused in inputs.items())
     encodings = [bytes(int(b, 16) for b in found.split(",")) for found in re.findall(
-        r"encoding: \[([^\]]*)\]", run("llvm-mc", *target["flags"], "-show-encoding", input=assembly))]
+        r"encoding: \[([^\]]*)\]", run("llvm-mc", *target["flags"], "-show-encoding", input="\n".join(inputs)))]
     order = "big" if target["big_endian"] else "little"
-    encodings = [(int.from_bytes(e, order) | 0xF000).to_bytes(4, order) if refused else e
-                 for e, refused in zip(encodings, inputs.values(), strict=True)]
     code = "\n".join(" ".join(f"{b:#04x}" for b in e) for e in encodings)
     printed = [instructions(run("llvm-mc", *target["flags"], "-disassemble", *options, input=code))
                for options in target["print_flags"]]
-    for (text, refused), encoding, *shown in zip(inputs.items(), encodings, *printed, strict=True):
+    for text, encoding, *shown in zip(inputs, encodings, *printed, strict=True):
         word = int.from_bytes(encoding, order)
-        yield " | ".join([f"{word:0{2 * len(encoding)}x}", "-" if refused else text, *shown])
+        yield " | ".join([f"{word:0{2 * len(encoding)}x}", text, *shown])
 
 
 def main():

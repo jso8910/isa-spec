@@ -169,6 +169,13 @@ impl Machine {
                 }
                 check_condition(form, &form.when)
                     .map_err(|problem| format!("condition of {form_name} {problem}"))?;
+                if form
+                    .undefined
+                    .iter()
+                    .any(|case| case.reason.trim().is_empty())
+                {
+                    return Err(format!("an undefined case of {form_name} has no reason"));
+                }
             }
         }
         self.check_overlaps()
@@ -270,19 +277,47 @@ impl Machine {
     /// order, so the message does not change between runs.
     fn check_overlaps(&self) -> Result<(), String> {
         let order = self.instruction_endianness;
-        let mut earlier: Vec<(&Instruction, &InstructionForm, Vec<Vec<Bit>>)> = Vec::new();
+        // The part of a stored pattern in which the fields of `form`, whose bytes
+        // come first, differ if they must.
+        let keep_different = |form: &InstructionForm, stored: Vec<Bit>| {
+            let (own, rest) = stored.split_at(form.width());
+            let kept = form.keep_fields_different(vec![order.swap_stored_order(own)]);
+            let kept = kept.iter().map(|own| order.swap_stored_order(own));
+            kept.map(|own| [&own, rest].concat()).collect::<Vec<_>>()
+        };
+        // The bits that all patterns of a form have. Most forms already differ in
+        // these, and comparing all pairs of patterns takes long.
+        let shared_bits = |patterns: &[Vec<Bit>]| {
+            let mut patterns = patterns.iter().cloned();
+            let first = patterns.next().unwrap_or_default();
+            patterns.fold(first, |shared, pattern| {
+                let pairs = shared.into_iter().zip(pattern);
+                let same = pairs.map(|(a, b)| if a == b { a } else { Bit::Var });
+                same.collect()
+            })
+        };
+        let mut earlier: Vec<(&Instruction, &InstructionForm, Vec<Vec<Bit>>, Vec<Bit>)> =
+            Vec::new();
         for instruction in &self.isa.instructions {
             for form in &instruction.forms {
                 let stored: Vec<_> = form
-                    .matching_patterns()
+                    .incomplete_patterns()
                     .iter()
                     .map(|bits| order.swap_stored_order(bits))
                     .collect();
-                for (other_instruction, other_form, others) in &earlier {
-                    let Some(common) = others
+                let shared = shared_bits(&stored);
+                for (other_instruction, other_form, others, others_share) in &earlier {
+                    if common_pattern(others_share, &shared).is_none() {
+                        continue;
+                    }
+                    let mut pairs = others
                         .iter()
-                        .find_map(|a| stored.iter().find_map(|b| common_pattern(a, b)))
-                    else {
+                        .flat_map(|a| stored.iter().map(move |b| (a, b)));
+                    let Some(common) = pairs.find_map(|(a, b)| {
+                        let kept = keep_different(other_form, common_pattern(a, b)?);
+                        let mut kept = kept.into_iter().flat_map(|p| keep_different(form, p));
+                        kept.next()
+                    }) else {
                         continue;
                     };
                     let sizes = if form.width() == other_form.width() {
@@ -301,7 +336,7 @@ impl Machine {
                         show(&order.swap_stored_order(&common))
                     ));
                 }
-                earlier.push((instruction, form, stored));
+                earlier.push((instruction, form, stored, shared));
             }
         }
         Ok(())
@@ -335,8 +370,8 @@ fn check_no_test_bits(pattern: &BitPattern) -> Result<(), String> {
     Ok(())
 }
 
-/// Rejects conditions on which decoding and [`InstructionForm::matching_patterns`] could
-/// disagree: they must name one field or bit that exists, and compare it with
+/// Rejects conditions on which decoding and [`InstructionForm::incomplete_patterns`]
+/// could disagree: they must name one field or bit that exists, and compare it with
 /// values of its own width, or with other fields of that width.
 fn check_condition(form: &InstructionForm, condition: &Predicate) -> Result<(), String> {
     let field = |name: &str| {

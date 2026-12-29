@@ -297,6 +297,27 @@ fn validation_names_the_problem() {
     }
 }
 
+/// The runner supplies the PC, as for effects.
+#[test]
+fn steps_report_undefined_cases() {
+    for order in ORDERS {
+        let mut machine = toy(order, 4, 0, 4);
+        let at = |offset: u128| equal(read(PC), constant(START + 4 + offset, 32));
+        let form = &mut machine.isa.instructions[0].forms[0];
+        *form = form.clone().undefined_if(at(2), "it is the second");
+        let mut state = load(&machine, &[("addi", 1, 1); 3]);
+        let mut runner = Runner::new(&machine).unwrap();
+        let mut step = || runner.step(&mut state).unwrap().undefined;
+        let reasons = [step(), step(), step()];
+        assert_eq!(reasons, [None, Some("it is the second".into()), None]);
+        assert_eq!(state.registers[&1].value, 3);
+
+        machine.isa.instructions[0].forms[0].undefined[0].reason = " ".into();
+        let error = "an undefined case of instruction addi form base has no reason";
+        assert_eq!(machine.validate(), Err(error.into()));
+    }
+}
+
 /// A toy whose instructions are only the given forms, one each.
 fn encodings(order: Endianness, forms: Vec<InstructionForm>) -> Machine {
     let mut machine = toy(order, 0, 0, 4);

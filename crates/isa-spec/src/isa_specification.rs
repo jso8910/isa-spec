@@ -431,6 +431,15 @@ impl Instruction {
         self
     }
 
+    /// Marks a case that the manual leaves undefined in every form so far. See
+    /// [`Undefined`].
+    pub fn undefined_if(mut self, condition: Expr, reason: &str) -> Self {
+        let forms = self.forms.into_iter();
+        let marked = forms.map(|form| form.undefined_if(condition.clone(), reason));
+        self.forms = marked.collect();
+        self
+    }
+
     /// Attempt to match the given bits to this instruction, returning a DecodedInstruction if successful
     /// This works by checking that all static bits (non-variable) match, and then extracting the variable bits into fields
     /// If there are multiple forms that match, this will fail (return None) to avoid ambiguity.
@@ -582,6 +591,23 @@ pub fn decode_word(isa: &ISA, word: u32) -> Option<DecodedInstruction> {
     isa.decode(&word_to_bits(word.into(), 32))
 }
 
+/// A case in which the manual does not define what an instruction does, though
+/// the effects assume something.
+///
+/// Nothing about the effects may be relied on then: not the main result, and not
+/// the flags or any other write. The evaluator still calculates them, so a proof
+/// has to show that the condition is false.
+///
+/// The condition is one bit, and reads the state before the instruction. It
+/// counts whether or not the instruction's own condition holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Undefined {
+    pub condition: Expr,
+    /// Completes "the manual does not define this instruction if", for example
+    /// "the divisor `rB` is 0".
+    pub reason: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstructionForm {
     pub name: String,
@@ -595,6 +621,9 @@ pub struct InstructionForm {
     /// Derived values for this instruction form for semantics (eg defining a certain "operand2 = Rm << Rs")
     pub derived_values: Vec<DerivedValue>,
 
+    /// Cases that the manual leaves undefined, each with its own reason.
+    pub undefined: Vec<Undefined>,
+
     /// Candidate ISAs must keep this form active with its full original encoding space.
     pub unrestrictable: bool,
 }
@@ -606,6 +635,7 @@ impl InstructionForm {
             fields: Vec::new(),
             when: Predicate::Always,
             derived_values: Vec::new(),
+            undefined: Vec::new(),
             unrestrictable: false,
         }
     }
@@ -627,6 +657,16 @@ impl InstructionForm {
 
     pub fn derived_value(mut self, derived_value: DerivedValue) -> Self {
         self.derived_values.push(derived_value);
+        self
+    }
+
+    /// See [`Undefined`]. Registers that a manual forbids belong in
+    /// [`Self::when`] instead, if a predicate can say it.
+    pub fn undefined_if(mut self, condition: Expr, reason: &str) -> Self {
+        self.undefined.push(Undefined {
+            condition,
+            reason: reason.to_owned(),
+        });
         self
     }
 
@@ -775,19 +815,17 @@ impl InstructionForm {
         encodings.into_iter().map(BitPattern::new).collect()
     }
 
-    /// Patterns that together match exactly the encodings of this form, in a fixed
-    /// order. They can overlap.
+    /// Patterns that together match the encodings of this form, in a fixed order.
+    /// They can overlap. They leave out [`Predicate::FieldsDiffer`], so they also
+    /// match words in which such fields are equal. Every other condition constrains
+    /// each field on its own, so the patterns are the product of the choices for
+    /// each field.
+    ///
+    /// [`Self::keep_fields_different`] makes patterns exact. They are many more, so
+    /// apply it late, to the few patterns that are left.
     ///
     /// [`Self::fields_to_encodings`] answers a narrower question. It needs
     /// the used values of each field, and refuses unnamed fields with free bits.
-    pub(crate) fn matching_patterns(&self) -> Vec<Vec<Bit>> {
-        self.keep_fields_different(self.incomplete_patterns())
-    }
-
-    /// Like [`Self::matching_patterns`], but without [`Predicate::FieldsDiffer`],
-    /// so they also match words in which such fields are equal. Every other
-    /// condition constrains each field on its own, so the patterns are the
-    /// product of the choices for each field.
     pub(crate) fn incomplete_patterns(&self) -> Vec<Vec<Bit>> {
         let mut patterns = vec![Vec::new()];
         let mut start = 0;
@@ -813,7 +851,7 @@ impl InstructionForm {
     /// [`Predicate::FieldsDiffer`], and removes duplicates. No single pattern can
     /// say that two fields differ, but one can say that they differ in a certain
     /// bit: two w-bit fields need up to 2w patterns.
-    fn keep_fields_different(&self, patterns: Vec<Vec<Bit>>) -> Vec<Vec<Bit>> {
+    pub(crate) fn keep_fields_different(&self, patterns: Vec<Vec<Bit>>) -> Vec<Vec<Bit>> {
         let mut patterns = patterns;
         for pair in self.when.distinct_fields() {
             let [Some(a), Some(b)] = pair.map(|name| self.field_range(name)) else {
@@ -1487,7 +1525,7 @@ mod tests {
                 .iter()
                 .map(|f| (f.name.clone().unwrap(), whole(f)));
             let encodings = form.fields_to_encodings(&uses.collect());
-            let patterns = form.matching_patterns();
+            let patterns = form.keep_fields_different(form.incomplete_patterns());
             assert!(!patterns.is_empty());
             let instruction = Instruction::new("test", 6).form(form);
             for word in 0..1 << 6 {

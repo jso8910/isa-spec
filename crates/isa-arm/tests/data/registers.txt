@@ -1,0 +1,1780 @@
+# GNU assembler (GNU Binutils) 2.47.20260726, -march=armv4t. Written by scripts/arm-register-fixtures.py.
+e12fff10 | bx r0 | -
+e12fff15 | bx r5 | -
+e12fff1f | bx pc | Warning: use of r15 in bx in ARM mode is not really useful
+e0000090 | mul r0, r0, r0 | Warning: Rd and Rm should be different in mul
+e0000590 | mul r0, r0, r5 | Warning: Rd and Rm should be different in mul
+e0000f90 | mul r0, r0, pc | Error: r15 not allowed here
+e0000095 | mul r0, r5, r0 | -
+e0000595 | mul r0, r5, r5 | -
+e0000f95 | mul r0, r5, pc | Error: r15 not allowed here
+e000009f | mul r0, pc, r0 | Error: r15 not allowed here
+e000059f | mul r0, pc, r5 | Error: r15 not allowed here
+e0000f9f | mul r0, pc, pc | Error: r15 not allowed here
+e0050090 | mul r5, r0, r0 | -
+e0050590 | mul r5, r0, r5 | -
+e0050f90 | mul r5, r0, pc | Error: r15 not allowed here
+e0050095 | mul r5, r5, r0 | Warning: Rd and Rm should be different in mul
+e0050595 | mul r5, r5, r5 | Warning: Rd and Rm should be different in mul
+e0050f95 | mul r5, r5, pc | Error: r15 not allowed here
+e005009f | mul r5, pc, r0 | Error: r15 not allowed here
+e005059f | mul r5, pc, r5 | Error: r15 not allowed here
+e0050f9f | mul r5, pc, pc | Error: r15 not allowed here
+e00f0090 | mul pc, r0, r0 | Error: r15 not allowed here
+e00f0590 | mul pc, r0, r5 | Error: r15 not allowed here
+e00f0f90 | mul pc, r0, pc | Error: r15 not allowed here
+e00f0095 | mul pc, r5, r0 | Error: r15 not allowed here
+e00f0595 | mul pc, r5, r5 | Error: r15 not allowed here
+e00f0f95 | mul pc, r5, pc | Error: r15 not allowed here
+e00f009f | mul pc, pc, r0 | Error: r15 not allowed here
+e00f059f | mul pc, pc, r5 | Error: r15 not allowed here
+e00f0f9f | mul pc, pc, pc | Error: r15 not allowed here
+e0200090 | mla r0, r0, r0, r0 | Warning: Rd and Rm should be different in mla
+e0205090 | mla r0, r0, r0, r5 | Warning: Rd and Rm should be different in mla
+e020f090 | mla r0, r0, r0, pc | Error: r15 not allowed here
+e0200590 | mla r0, r0, r5, r0 | Warning: Rd and Rm should be different in mla
+e0205590 | mla r0, r0, r5, r5 | Warning: Rd and Rm should be different in mla
+e020f590 | mla r0, r0, r5, pc | Error: r15 not allowed here
+e0200f90 | mla r0, r0, pc, r0 | Error: r15 not allowed here
+e0205f90 | mla r0, r0, pc, r5 | Error: r15 not allowed here
+e020ff90 | mla r0, r0, pc, pc | Error: r15 not allowed here
+e0200095 | mla r0, r5, r0, r0 | -
+e0205095 | mla r0, r5, r0, r5 | -
+e020f095 | mla r0, r5, r0, pc | Error: r15 not allowed here
+e0200595 | mla r0, r5, r5, r0 | -
+e0205595 | mla r0, r5, r5, r5 | -
+e020f595 | mla r0, r5, r5, pc | Error: r15 not allowed here
+e0200f95 | mla r0, r5, pc, r0 | Error: r15 not allowed here
+e0205f95 | mla r0, r5, pc, r5 | Error: r15 not allowed here
+e020ff95 | mla r0, r5, pc, pc | Error: r15 not allowed here
+e020009f | mla r0, pc, r0, r0 | Error: r15 not allowed here
+e020509f | mla r0, pc, r0, r5 | Error: r15 not allowed here
+e020f09f | mla r0, pc, r0, pc | Error: r15 not allowed here
+e020059f | mla r0, pc, r5, r0 | Error: r15 not allowed here
+e020559f | mla r0, pc, r5, r5 | Error: r15 not allowed here
+e020f59f | mla r0, pc, r5, pc | Error: r15 not allowed here
+e0200f9f | mla r0, pc, pc, r0 | Error: r15 not allowed here
+e0205f9f | mla r0, pc, pc, r5 | Error: r15 not allowed here
+e020ff9f | mla r0, pc, pc, pc | Error: r15 not allowed here
+e0250090 | mla r5, r0, r0, r0 | -
+e0255090 | mla r5, r0, r0, r5 | -
+e025f090 | mla r5, r0, r0, pc | Error: r15 not allowed here
+e0250590 | mla r5, r0, r5, r0 | -
+e0255590 | mla r5, r0, r5, r5 | -
+e025f590 | mla r5, r0, r5, pc | Error: r15 not allowed here
+e0250f90 | mla r5, r0, pc, r0 | Error: r15 not allowed here
+e0255f90 | mla r5, r0, pc, r5 | Error: r15 not allowed here
+e025ff90 | mla r5, r0, pc, pc | Error: r15 not allowed here
+e0250095 | mla r5, r5, r0, r0 | Warning: Rd and Rm should be different in mla
+e0255095 | mla r5, r5, r0, r5 | Warning: Rd and Rm should be different in mla
+e025f095 | mla r5, r5, r0, pc | Error: r15 not allowed here
+e0250595 | mla r5, r5, r5, r0 | Warning: Rd and Rm should be different in mla
+e0255595 | mla r5, r5, r5, r5 | Warning: Rd and Rm should be different in mla
+e025f595 | mla r5, r5, r5, pc | Error: r15 not allowed here
+e0250f95 | mla r5, r5, pc, r0 | Error: r15 not allowed here
+e0255f95 | mla r5, r5, pc, r5 | Error: r15 not allowed here
+e025ff95 | mla r5, r5, pc, pc | Error: r15 not allowed here
+e025009f | mla r5, pc, r0, r0 | Error: r15 not allowed here
+e025509f | mla r5, pc, r0, r5 | Error: r15 not allowed here
+e025f09f | mla r5, pc, r0, pc | Error: r15 not allowed here
+e025059f | mla r5, pc, r5, r0 | Error: r15 not allowed here
+e025559f | mla r5, pc, r5, r5 | Error: r15 not allowed here
+e025f59f | mla r5, pc, r5, pc | Error: r15 not allowed here
+e0250f9f | mla r5, pc, pc, r0 | Error: r15 not allowed here
+e0255f9f | mla r5, pc, pc, r5 | Error: r15 not allowed here
+e025ff9f | mla r5, pc, pc, pc | Error: r15 not allowed here
+e02f0090 | mla pc, r0, r0, r0 | Error: r15 not allowed here
+e02f5090 | mla pc, r0, r0, r5 | Error: r15 not allowed here
+e02ff090 | mla pc, r0, r0, pc | Error: r15 not allowed here
+e02f0590 | mla pc, r0, r5, r0 | Error: r15 not allowed here
+e02f5590 | mla pc, r0, r5, r5 | Error: r15 not allowed here
+e02ff590 | mla pc, r0, r5, pc | Error: r15 not allowed here
+e02f0f90 | mla pc, r0, pc, r0 | Error: r15 not allowed here
+e02f5f90 | mla pc, r0, pc, r5 | Error: r15 not allowed here
+e02fff90 | mla pc, r0, pc, pc | Error: r15 not allowed here
+e02f0095 | mla pc, r5, r0, r0 | Error: r15 not allowed here
+e02f5095 | mla pc, r5, r0, r5 | Error: r15 not allowed here
+e02ff095 | mla pc, r5, r0, pc | Error: r15 not allowed here
+e02f0595 | mla pc, r5, r5, r0 | Error: r15 not allowed here
+e02f5595 | mla pc, r5, r5, r5 | Error: r15 not allowed here
+e02ff595 | mla pc, r5, r5, pc | Error: r15 not allowed here
+e02f0f95 | mla pc, r5, pc, r0 | Error: r15 not allowed here
+e02f5f95 | mla pc, r5, pc, r5 | Error: r15 not allowed here
+e02fff95 | mla pc, r5, pc, pc | Error: r15 not allowed here
+e02f009f | mla pc, pc, r0, r0 | Error: r15 not allowed here
+e02f509f | mla pc, pc, r0, r5 | Error: r15 not allowed here
+e02ff09f | mla pc, pc, r0, pc | Error: r15 not allowed here
+e02f059f | mla pc, pc, r5, r0 | Error: r15 not allowed here
+e02f559f | mla pc, pc, r5, r5 | Error: r15 not allowed here
+e02ff59f | mla pc, pc, r5, pc | Error: r15 not allowed here
+e02f0f9f | mla pc, pc, pc, r0 | Error: r15 not allowed here
+e02f5f9f | mla pc, pc, pc, r5 | Error: r15 not allowed here
+e02fff9f | mla pc, pc, pc, pc | Error: r15 not allowed here
+e0800090 | umull r0, r0, r0, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0800590 | umull r0, r0, r0, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0800f90 | umull r0, r0, r0, pc | Error: r15 not allowed here
+e0800095 | umull r0, r0, r5, r0 | Warning: rdhi and rdlo must be different
+e0800595 | umull r0, r0, r5, r5 | Warning: rdhi and rdlo must be different
+e0800f95 | umull r0, r0, r5, pc | Error: r15 not allowed here
+e080009f | umull r0, r0, pc, r0 | Error: r15 not allowed here
+e080059f | umull r0, r0, pc, r5 | Error: r15 not allowed here
+e0800f9f | umull r0, r0, pc, pc | Error: r15 not allowed here
+e0850090 | umull r0, r5, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0850590 | umull r0, r5, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0850f90 | umull r0, r5, r0, pc | Error: r15 not allowed here
+e0850095 | umull r0, r5, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0850595 | umull r0, r5, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0850f95 | umull r0, r5, r5, pc | Error: r15 not allowed here
+e085009f | umull r0, r5, pc, r0 | Error: r15 not allowed here
+e085059f | umull r0, r5, pc, r5 | Error: r15 not allowed here
+e0850f9f | umull r0, r5, pc, pc | Error: r15 not allowed here
+e08f0090 | umull r0, pc, r0, r0 | Error: r15 not allowed here
+e08f0590 | umull r0, pc, r0, r5 | Error: r15 not allowed here
+e08f0f90 | umull r0, pc, r0, pc | Error: r15 not allowed here
+e08f0095 | umull r0, pc, r5, r0 | Error: r15 not allowed here
+e08f0595 | umull r0, pc, r5, r5 | Error: r15 not allowed here
+e08f0f95 | umull r0, pc, r5, pc | Error: r15 not allowed here
+e08f009f | umull r0, pc, pc, r0 | Error: r15 not allowed here
+e08f059f | umull r0, pc, pc, r5 | Error: r15 not allowed here
+e08f0f9f | umull r0, pc, pc, pc | Error: r15 not allowed here
+e0805090 | umull r5, r0, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0805590 | umull r5, r0, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0805f90 | umull r5, r0, r0, pc | Error: r15 not allowed here
+e0805095 | umull r5, r0, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0805595 | umull r5, r0, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0805f95 | umull r5, r0, r5, pc | Error: r15 not allowed here
+e080509f | umull r5, r0, pc, r0 | Error: r15 not allowed here
+e080559f | umull r5, r0, pc, r5 | Error: r15 not allowed here
+e0805f9f | umull r5, r0, pc, pc | Error: r15 not allowed here
+e0855090 | umull r5, r5, r0, r0 | Warning: rdhi and rdlo must be different
+e0855590 | umull r5, r5, r0, r5 | Warning: rdhi and rdlo must be different
+e0855f90 | umull r5, r5, r0, pc | Error: r15 not allowed here
+e0855095 | umull r5, r5, r5, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0855595 | umull r5, r5, r5, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0855f95 | umull r5, r5, r5, pc | Error: r15 not allowed here
+e085509f | umull r5, r5, pc, r0 | Error: r15 not allowed here
+e085559f | umull r5, r5, pc, r5 | Error: r15 not allowed here
+e0855f9f | umull r5, r5, pc, pc | Error: r15 not allowed here
+e08f5090 | umull r5, pc, r0, r0 | Error: r15 not allowed here
+e08f5590 | umull r5, pc, r0, r5 | Error: r15 not allowed here
+e08f5f90 | umull r5, pc, r0, pc | Error: r15 not allowed here
+e08f5095 | umull r5, pc, r5, r0 | Error: r15 not allowed here
+e08f5595 | umull r5, pc, r5, r5 | Error: r15 not allowed here
+e08f5f95 | umull r5, pc, r5, pc | Error: r15 not allowed here
+e08f509f | umull r5, pc, pc, r0 | Error: r15 not allowed here
+e08f559f | umull r5, pc, pc, r5 | Error: r15 not allowed here
+e08f5f9f | umull r5, pc, pc, pc | Error: r15 not allowed here
+e080f090 | umull pc, r0, r0, r0 | Error: r15 not allowed here
+e080f590 | umull pc, r0, r0, r5 | Error: r15 not allowed here
+e080ff90 | umull pc, r0, r0, pc | Error: r15 not allowed here
+e080f095 | umull pc, r0, r5, r0 | Error: r15 not allowed here
+e080f595 | umull pc, r0, r5, r5 | Error: r15 not allowed here
+e080ff95 | umull pc, r0, r5, pc | Error: r15 not allowed here
+e080f09f | umull pc, r0, pc, r0 | Error: r15 not allowed here
+e080f59f | umull pc, r0, pc, r5 | Error: r15 not allowed here
+e080ff9f | umull pc, r0, pc, pc | Error: r15 not allowed here
+e085f090 | umull pc, r5, r0, r0 | Error: r15 not allowed here
+e085f590 | umull pc, r5, r0, r5 | Error: r15 not allowed here
+e085ff90 | umull pc, r5, r0, pc | Error: r15 not allowed here
+e085f095 | umull pc, r5, r5, r0 | Error: r15 not allowed here
+e085f595 | umull pc, r5, r5, r5 | Error: r15 not allowed here
+e085ff95 | umull pc, r5, r5, pc | Error: r15 not allowed here
+e085f09f | umull pc, r5, pc, r0 | Error: r15 not allowed here
+e085f59f | umull pc, r5, pc, r5 | Error: r15 not allowed here
+e085ff9f | umull pc, r5, pc, pc | Error: r15 not allowed here
+e08ff090 | umull pc, pc, r0, r0 | Error: r15 not allowed here
+e08ff590 | umull pc, pc, r0, r5 | Error: r15 not allowed here
+e08fff90 | umull pc, pc, r0, pc | Error: r15 not allowed here
+e08ff095 | umull pc, pc, r5, r0 | Error: r15 not allowed here
+e08ff595 | umull pc, pc, r5, r5 | Error: r15 not allowed here
+e08fff95 | umull pc, pc, r5, pc | Error: r15 not allowed here
+e08ff09f | umull pc, pc, pc, r0 | Error: r15 not allowed here
+e08ff59f | umull pc, pc, pc, r5 | Error: r15 not allowed here
+e08fff9f | umull pc, pc, pc, pc | Error: r15 not allowed here
+e0a00090 | umlal r0, r0, r0, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0a00590 | umlal r0, r0, r0, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0a00f90 | umlal r0, r0, r0, pc | Error: r15 not allowed here
+e0a00095 | umlal r0, r0, r5, r0 | Warning: rdhi and rdlo must be different
+e0a00595 | umlal r0, r0, r5, r5 | Warning: rdhi and rdlo must be different
+e0a00f95 | umlal r0, r0, r5, pc | Error: r15 not allowed here
+e0a0009f | umlal r0, r0, pc, r0 | Error: r15 not allowed here
+e0a0059f | umlal r0, r0, pc, r5 | Error: r15 not allowed here
+e0a00f9f | umlal r0, r0, pc, pc | Error: r15 not allowed here
+e0a50090 | umlal r0, r5, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0a50590 | umlal r0, r5, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0a50f90 | umlal r0, r5, r0, pc | Error: r15 not allowed here
+e0a50095 | umlal r0, r5, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0a50595 | umlal r0, r5, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0a50f95 | umlal r0, r5, r5, pc | Error: r15 not allowed here
+e0a5009f | umlal r0, r5, pc, r0 | Error: r15 not allowed here
+e0a5059f | umlal r0, r5, pc, r5 | Error: r15 not allowed here
+e0a50f9f | umlal r0, r5, pc, pc | Error: r15 not allowed here
+e0af0090 | umlal r0, pc, r0, r0 | Error: r15 not allowed here
+e0af0590 | umlal r0, pc, r0, r5 | Error: r15 not allowed here
+e0af0f90 | umlal r0, pc, r0, pc | Error: r15 not allowed here
+e0af0095 | umlal r0, pc, r5, r0 | Error: r15 not allowed here
+e0af0595 | umlal r0, pc, r5, r5 | Error: r15 not allowed here
+e0af0f95 | umlal r0, pc, r5, pc | Error: r15 not allowed here
+e0af009f | umlal r0, pc, pc, r0 | Error: r15 not allowed here
+e0af059f | umlal r0, pc, pc, r5 | Error: r15 not allowed here
+e0af0f9f | umlal r0, pc, pc, pc | Error: r15 not allowed here
+e0a05090 | umlal r5, r0, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0a05590 | umlal r5, r0, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0a05f90 | umlal r5, r0, r0, pc | Error: r15 not allowed here
+e0a05095 | umlal r5, r0, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0a05595 | umlal r5, r0, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0a05f95 | umlal r5, r0, r5, pc | Error: r15 not allowed here
+e0a0509f | umlal r5, r0, pc, r0 | Error: r15 not allowed here
+e0a0559f | umlal r5, r0, pc, r5 | Error: r15 not allowed here
+e0a05f9f | umlal r5, r0, pc, pc | Error: r15 not allowed here
+e0a55090 | umlal r5, r5, r0, r0 | Warning: rdhi and rdlo must be different
+e0a55590 | umlal r5, r5, r0, r5 | Warning: rdhi and rdlo must be different
+e0a55f90 | umlal r5, r5, r0, pc | Error: r15 not allowed here
+e0a55095 | umlal r5, r5, r5, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0a55595 | umlal r5, r5, r5, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0a55f95 | umlal r5, r5, r5, pc | Error: r15 not allowed here
+e0a5509f | umlal r5, r5, pc, r0 | Error: r15 not allowed here
+e0a5559f | umlal r5, r5, pc, r5 | Error: r15 not allowed here
+e0a55f9f | umlal r5, r5, pc, pc | Error: r15 not allowed here
+e0af5090 | umlal r5, pc, r0, r0 | Error: r15 not allowed here
+e0af5590 | umlal r5, pc, r0, r5 | Error: r15 not allowed here
+e0af5f90 | umlal r5, pc, r0, pc | Error: r15 not allowed here
+e0af5095 | umlal r5, pc, r5, r0 | Error: r15 not allowed here
+e0af5595 | umlal r5, pc, r5, r5 | Error: r15 not allowed here
+e0af5f95 | umlal r5, pc, r5, pc | Error: r15 not allowed here
+e0af509f | umlal r5, pc, pc, r0 | Error: r15 not allowed here
+e0af559f | umlal r5, pc, pc, r5 | Error: r15 not allowed here
+e0af5f9f | umlal r5, pc, pc, pc | Error: r15 not allowed here
+e0a0f090 | umlal pc, r0, r0, r0 | Error: r15 not allowed here
+e0a0f590 | umlal pc, r0, r0, r5 | Error: r15 not allowed here
+e0a0ff90 | umlal pc, r0, r0, pc | Error: r15 not allowed here
+e0a0f095 | umlal pc, r0, r5, r0 | Error: r15 not allowed here
+e0a0f595 | umlal pc, r0, r5, r5 | Error: r15 not allowed here
+e0a0ff95 | umlal pc, r0, r5, pc | Error: r15 not allowed here
+e0a0f09f | umlal pc, r0, pc, r0 | Error: r15 not allowed here
+e0a0f59f | umlal pc, r0, pc, r5 | Error: r15 not allowed here
+e0a0ff9f | umlal pc, r0, pc, pc | Error: r15 not allowed here
+e0a5f090 | umlal pc, r5, r0, r0 | Error: r15 not allowed here
+e0a5f590 | umlal pc, r5, r0, r5 | Error: r15 not allowed here
+e0a5ff90 | umlal pc, r5, r0, pc | Error: r15 not allowed here
+e0a5f095 | umlal pc, r5, r5, r0 | Error: r15 not allowed here
+e0a5f595 | umlal pc, r5, r5, r5 | Error: r15 not allowed here
+e0a5ff95 | umlal pc, r5, r5, pc | Error: r15 not allowed here
+e0a5f09f | umlal pc, r5, pc, r0 | Error: r15 not allowed here
+e0a5f59f | umlal pc, r5, pc, r5 | Error: r15 not allowed here
+e0a5ff9f | umlal pc, r5, pc, pc | Error: r15 not allowed here
+e0aff090 | umlal pc, pc, r0, r0 | Error: r15 not allowed here
+e0aff590 | umlal pc, pc, r0, r5 | Error: r15 not allowed here
+e0afff90 | umlal pc, pc, r0, pc | Error: r15 not allowed here
+e0aff095 | umlal pc, pc, r5, r0 | Error: r15 not allowed here
+e0aff595 | umlal pc, pc, r5, r5 | Error: r15 not allowed here
+e0afff95 | umlal pc, pc, r5, pc | Error: r15 not allowed here
+e0aff09f | umlal pc, pc, pc, r0 | Error: r15 not allowed here
+e0aff59f | umlal pc, pc, pc, r5 | Error: r15 not allowed here
+e0afff9f | umlal pc, pc, pc, pc | Error: r15 not allowed here
+e0c00090 | smull r0, r0, r0, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0c00590 | smull r0, r0, r0, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0c00f90 | smull r0, r0, r0, pc | Error: r15 not allowed here
+e0c00095 | smull r0, r0, r5, r0 | Warning: rdhi and rdlo must be different
+e0c00595 | smull r0, r0, r5, r5 | Warning: rdhi and rdlo must be different
+e0c00f95 | smull r0, r0, r5, pc | Error: r15 not allowed here
+e0c0009f | smull r0, r0, pc, r0 | Error: r15 not allowed here
+e0c0059f | smull r0, r0, pc, r5 | Error: r15 not allowed here
+e0c00f9f | smull r0, r0, pc, pc | Error: r15 not allowed here
+e0c50090 | smull r0, r5, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0c50590 | smull r0, r5, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0c50f90 | smull r0, r5, r0, pc | Error: r15 not allowed here
+e0c50095 | smull r0, r5, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0c50595 | smull r0, r5, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0c50f95 | smull r0, r5, r5, pc | Error: r15 not allowed here
+e0c5009f | smull r0, r5, pc, r0 | Error: r15 not allowed here
+e0c5059f | smull r0, r5, pc, r5 | Error: r15 not allowed here
+e0c50f9f | smull r0, r5, pc, pc | Error: r15 not allowed here
+e0cf0090 | smull r0, pc, r0, r0 | Error: r15 not allowed here
+e0cf0590 | smull r0, pc, r0, r5 | Error: r15 not allowed here
+e0cf0f90 | smull r0, pc, r0, pc | Error: r15 not allowed here
+e0cf0095 | smull r0, pc, r5, r0 | Error: r15 not allowed here
+e0cf0595 | smull r0, pc, r5, r5 | Error: r15 not allowed here
+e0cf0f95 | smull r0, pc, r5, pc | Error: r15 not allowed here
+e0cf009f | smull r0, pc, pc, r0 | Error: r15 not allowed here
+e0cf059f | smull r0, pc, pc, r5 | Error: r15 not allowed here
+e0cf0f9f | smull r0, pc, pc, pc | Error: r15 not allowed here
+e0c05090 | smull r5, r0, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0c05590 | smull r5, r0, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0c05f90 | smull r5, r0, r0, pc | Error: r15 not allowed here
+e0c05095 | smull r5, r0, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0c05595 | smull r5, r0, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0c05f95 | smull r5, r0, r5, pc | Error: r15 not allowed here
+e0c0509f | smull r5, r0, pc, r0 | Error: r15 not allowed here
+e0c0559f | smull r5, r0, pc, r5 | Error: r15 not allowed here
+e0c05f9f | smull r5, r0, pc, pc | Error: r15 not allowed here
+e0c55090 | smull r5, r5, r0, r0 | Warning: rdhi and rdlo must be different
+e0c55590 | smull r5, r5, r0, r5 | Warning: rdhi and rdlo must be different
+e0c55f90 | smull r5, r5, r0, pc | Error: r15 not allowed here
+e0c55095 | smull r5, r5, r5, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0c55595 | smull r5, r5, r5, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0c55f95 | smull r5, r5, r5, pc | Error: r15 not allowed here
+e0c5509f | smull r5, r5, pc, r0 | Error: r15 not allowed here
+e0c5559f | smull r5, r5, pc, r5 | Error: r15 not allowed here
+e0c55f9f | smull r5, r5, pc, pc | Error: r15 not allowed here
+e0cf5090 | smull r5, pc, r0, r0 | Error: r15 not allowed here
+e0cf5590 | smull r5, pc, r0, r5 | Error: r15 not allowed here
+e0cf5f90 | smull r5, pc, r0, pc | Error: r15 not allowed here
+e0cf5095 | smull r5, pc, r5, r0 | Error: r15 not allowed here
+e0cf5595 | smull r5, pc, r5, r5 | Error: r15 not allowed here
+e0cf5f95 | smull r5, pc, r5, pc | Error: r15 not allowed here
+e0cf509f | smull r5, pc, pc, r0 | Error: r15 not allowed here
+e0cf559f | smull r5, pc, pc, r5 | Error: r15 not allowed here
+e0cf5f9f | smull r5, pc, pc, pc | Error: r15 not allowed here
+e0c0f090 | smull pc, r0, r0, r0 | Error: r15 not allowed here
+e0c0f590 | smull pc, r0, r0, r5 | Error: r15 not allowed here
+e0c0ff90 | smull pc, r0, r0, pc | Error: r15 not allowed here
+e0c0f095 | smull pc, r0, r5, r0 | Error: r15 not allowed here
+e0c0f595 | smull pc, r0, r5, r5 | Error: r15 not allowed here
+e0c0ff95 | smull pc, r0, r5, pc | Error: r15 not allowed here
+e0c0f09f | smull pc, r0, pc, r0 | Error: r15 not allowed here
+e0c0f59f | smull pc, r0, pc, r5 | Error: r15 not allowed here
+e0c0ff9f | smull pc, r0, pc, pc | Error: r15 not allowed here
+e0c5f090 | smull pc, r5, r0, r0 | Error: r15 not allowed here
+e0c5f590 | smull pc, r5, r0, r5 | Error: r15 not allowed here
+e0c5ff90 | smull pc, r5, r0, pc | Error: r15 not allowed here
+e0c5f095 | smull pc, r5, r5, r0 | Error: r15 not allowed here
+e0c5f595 | smull pc, r5, r5, r5 | Error: r15 not allowed here
+e0c5ff95 | smull pc, r5, r5, pc | Error: r15 not allowed here
+e0c5f09f | smull pc, r5, pc, r0 | Error: r15 not allowed here
+e0c5f59f | smull pc, r5, pc, r5 | Error: r15 not allowed here
+e0c5ff9f | smull pc, r5, pc, pc | Error: r15 not allowed here
+e0cff090 | smull pc, pc, r0, r0 | Error: r15 not allowed here
+e0cff590 | smull pc, pc, r0, r5 | Error: r15 not allowed here
+e0cfff90 | smull pc, pc, r0, pc | Error: r15 not allowed here
+e0cff095 | smull pc, pc, r5, r0 | Error: r15 not allowed here
+e0cff595 | smull pc, pc, r5, r5 | Error: r15 not allowed here
+e0cfff95 | smull pc, pc, r5, pc | Error: r15 not allowed here
+e0cff09f | smull pc, pc, pc, r0 | Error: r15 not allowed here
+e0cff59f | smull pc, pc, pc, r5 | Error: r15 not allowed here
+e0cfff9f | smull pc, pc, pc, pc | Error: r15 not allowed here
+e0e00090 | smlal r0, r0, r0, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0e00590 | smlal r0, r0, r0, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0e00f90 | smlal r0, r0, r0, pc | Error: r15 not allowed here
+e0e00095 | smlal r0, r0, r5, r0 | Warning: rdhi and rdlo must be different
+e0e00595 | smlal r0, r0, r5, r5 | Warning: rdhi and rdlo must be different
+e0e00f95 | smlal r0, r0, r5, pc | Error: r15 not allowed here
+e0e0009f | smlal r0, r0, pc, r0 | Error: r15 not allowed here
+e0e0059f | smlal r0, r0, pc, r5 | Error: r15 not allowed here
+e0e00f9f | smlal r0, r0, pc, pc | Error: r15 not allowed here
+e0e50090 | smlal r0, r5, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0e50590 | smlal r0, r5, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0e50f90 | smlal r0, r5, r0, pc | Error: r15 not allowed here
+e0e50095 | smlal r0, r5, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0e50595 | smlal r0, r5, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0e50f95 | smlal r0, r5, r5, pc | Error: r15 not allowed here
+e0e5009f | smlal r0, r5, pc, r0 | Error: r15 not allowed here
+e0e5059f | smlal r0, r5, pc, r5 | Error: r15 not allowed here
+e0e50f9f | smlal r0, r5, pc, pc | Error: r15 not allowed here
+e0ef0090 | smlal r0, pc, r0, r0 | Error: r15 not allowed here
+e0ef0590 | smlal r0, pc, r0, r5 | Error: r15 not allowed here
+e0ef0f90 | smlal r0, pc, r0, pc | Error: r15 not allowed here
+e0ef0095 | smlal r0, pc, r5, r0 | Error: r15 not allowed here
+e0ef0595 | smlal r0, pc, r5, r5 | Error: r15 not allowed here
+e0ef0f95 | smlal r0, pc, r5, pc | Error: r15 not allowed here
+e0ef009f | smlal r0, pc, pc, r0 | Error: r15 not allowed here
+e0ef059f | smlal r0, pc, pc, r5 | Error: r15 not allowed here
+e0ef0f9f | smlal r0, pc, pc, pc | Error: r15 not allowed here
+e0e05090 | smlal r5, r0, r0, r0 | Warning: rdhi, rdlo and rm must all be different
+e0e05590 | smlal r5, r0, r0, r5 | Warning: rdhi, rdlo and rm must all be different
+e0e05f90 | smlal r5, r0, r0, pc | Error: r15 not allowed here
+e0e05095 | smlal r5, r0, r5, r0 | Warning: rdhi, rdlo and rm must all be different
+e0e05595 | smlal r5, r0, r5, r5 | Warning: rdhi, rdlo and rm must all be different
+e0e05f95 | smlal r5, r0, r5, pc | Error: r15 not allowed here
+e0e0509f | smlal r5, r0, pc, r0 | Error: r15 not allowed here
+e0e0559f | smlal r5, r0, pc, r5 | Error: r15 not allowed here
+e0e05f9f | smlal r5, r0, pc, pc | Error: r15 not allowed here
+e0e55090 | smlal r5, r5, r0, r0 | Warning: rdhi and rdlo must be different
+e0e55590 | smlal r5, r5, r0, r5 | Warning: rdhi and rdlo must be different
+e0e55f90 | smlal r5, r5, r0, pc | Error: r15 not allowed here
+e0e55095 | smlal r5, r5, r5, r0 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0e55595 | smlal r5, r5, r5, r5 | Warning: rdhi and rdlo must be different; Warning: rdhi, rdlo and rm must all be different
+e0e55f95 | smlal r5, r5, r5, pc | Error: r15 not allowed here
+e0e5509f | smlal r5, r5, pc, r0 | Error: r15 not allowed here
+e0e5559f | smlal r5, r5, pc, r5 | Error: r15 not allowed here
+e0e55f9f | smlal r5, r5, pc, pc | Error: r15 not allowed here
+e0ef5090 | smlal r5, pc, r0, r0 | Error: r15 not allowed here
+e0ef5590 | smlal r5, pc, r0, r5 | Error: r15 not allowed here
+e0ef5f90 | smlal r5, pc, r0, pc | Error: r15 not allowed here
+e0ef5095 | smlal r5, pc, r5, r0 | Error: r15 not allowed here
+e0ef5595 | smlal r5, pc, r5, r5 | Error: r15 not allowed here
+e0ef5f95 | smlal r5, pc, r5, pc | Error: r15 not allowed here
+e0ef509f | smlal r5, pc, pc, r0 | Error: r15 not allowed here
+e0ef559f | smlal r5, pc, pc, r5 | Error: r15 not allowed here
+e0ef5f9f | smlal r5, pc, pc, pc | Error: r15 not allowed here
+e0e0f090 | smlal pc, r0, r0, r0 | Error: r15 not allowed here
+e0e0f590 | smlal pc, r0, r0, r5 | Error: r15 not allowed here
+e0e0ff90 | smlal pc, r0, r0, pc | Error: r15 not allowed here
+e0e0f095 | smlal pc, r0, r5, r0 | Error: r15 not allowed here
+e0e0f595 | smlal pc, r0, r5, r5 | Error: r15 not allowed here
+e0e0ff95 | smlal pc, r0, r5, pc | Error: r15 not allowed here
+e0e0f09f | smlal pc, r0, pc, r0 | Error: r15 not allowed here
+e0e0f59f | smlal pc, r0, pc, r5 | Error: r15 not allowed here
+e0e0ff9f | smlal pc, r0, pc, pc | Error: r15 not allowed here
+e0e5f090 | smlal pc, r5, r0, r0 | Error: r15 not allowed here
+e0e5f590 | smlal pc, r5, r0, r5 | Error: r15 not allowed here
+e0e5ff90 | smlal pc, r5, r0, pc | Error: r15 not allowed here
+e0e5f095 | smlal pc, r5, r5, r0 | Error: r15 not allowed here
+e0e5f595 | smlal pc, r5, r5, r5 | Error: r15 not allowed here
+e0e5ff95 | smlal pc, r5, r5, pc | Error: r15 not allowed here
+e0e5f09f | smlal pc, r5, pc, r0 | Error: r15 not allowed here
+e0e5f59f | smlal pc, r5, pc, r5 | Error: r15 not allowed here
+e0e5ff9f | smlal pc, r5, pc, pc | Error: r15 not allowed here
+e0eff090 | smlal pc, pc, r0, r0 | Error: r15 not allowed here
+e0eff590 | smlal pc, pc, r0, r5 | Error: r15 not allowed here
+e0efff90 | smlal pc, pc, r0, pc | Error: r15 not allowed here
+e0eff095 | smlal pc, pc, r5, r0 | Error: r15 not allowed here
+e0eff595 | smlal pc, pc, r5, r5 | Error: r15 not allowed here
+e0efff95 | smlal pc, pc, r5, pc | Error: r15 not allowed here
+e0eff09f | smlal pc, pc, pc, r0 | Error: r15 not allowed here
+e0eff59f | smlal pc, pc, pc, r5 | Error: r15 not allowed here
+e0efff9f | smlal pc, pc, pc, pc | Error: r15 not allowed here
+e1000090 | swp r0, r0, [r0] | Error: Rn must not overlap other operands
+e1050090 | swp r0, r0, [r5] | -
+e10f0090 | swp r0, r0, [pc] | Error: r15 not allowed here
+e1000095 | swp r0, r5, [r0] | Error: Rn must not overlap other operands
+e1050095 | swp r0, r5, [r5] | Error: Rn must not overlap other operands
+e10f0095 | swp r0, r5, [pc] | Error: r15 not allowed here
+e100009f | swp r0, pc, [r0] | Error: r15 not allowed here
+e105009f | swp r0, pc, [r5] | Error: r15 not allowed here
+e10f009f | swp r0, pc, [pc] | Error: r15 not allowed here
+e1005090 | swp r5, r0, [r0] | Error: Rn must not overlap other operands
+e1055090 | swp r5, r0, [r5] | Error: Rn must not overlap other operands
+e10f5090 | swp r5, r0, [pc] | Error: r15 not allowed here
+e1005095 | swp r5, r5, [r0] | -
+e1055095 | swp r5, r5, [r5] | Error: Rn must not overlap other operands
+e10f5095 | swp r5, r5, [pc] | Error: r15 not allowed here
+e100509f | swp r5, pc, [r0] | Error: r15 not allowed here
+e105509f | swp r5, pc, [r5] | Error: r15 not allowed here
+e10f509f | swp r5, pc, [pc] | Error: r15 not allowed here
+e100f090 | swp pc, r0, [r0] | Error: r15 not allowed here
+e105f090 | swp pc, r0, [r5] | Error: r15 not allowed here
+e10ff090 | swp pc, r0, [pc] | Error: r15 not allowed here
+e100f095 | swp pc, r5, [r0] | Error: r15 not allowed here
+e105f095 | swp pc, r5, [r5] | Error: r15 not allowed here
+e10ff095 | swp pc, r5, [pc] | Error: r15 not allowed here
+e100f09f | swp pc, pc, [r0] | Error: r15 not allowed here
+e105f09f | swp pc, pc, [r5] | Error: r15 not allowed here
+e10ff09f | swp pc, pc, [pc] | Error: r15 not allowed here
+e1400090 | swpb r0, r0, [r0] | Error: Rn must not overlap other operands
+e1450090 | swpb r0, r0, [r5] | -
+e14f0090 | swpb r0, r0, [pc] | Error: r15 not allowed here
+e1400095 | swpb r0, r5, [r0] | Error: Rn must not overlap other operands
+e1450095 | swpb r0, r5, [r5] | Error: Rn must not overlap other operands
+e14f0095 | swpb r0, r5, [pc] | Error: r15 not allowed here
+e140009f | swpb r0, pc, [r0] | Error: r15 not allowed here
+e145009f | swpb r0, pc, [r5] | Error: r15 not allowed here
+e14f009f | swpb r0, pc, [pc] | Error: r15 not allowed here
+e1405090 | swpb r5, r0, [r0] | Error: Rn must not overlap other operands
+e1455090 | swpb r5, r0, [r5] | Error: Rn must not overlap other operands
+e14f5090 | swpb r5, r0, [pc] | Error: r15 not allowed here
+e1405095 | swpb r5, r5, [r0] | -
+e1455095 | swpb r5, r5, [r5] | Error: Rn must not overlap other operands
+e14f5095 | swpb r5, r5, [pc] | Error: r15 not allowed here
+e140509f | swpb r5, pc, [r0] | Error: r15 not allowed here
+e145509f | swpb r5, pc, [r5] | Error: r15 not allowed here
+e14f509f | swpb r5, pc, [pc] | Error: r15 not allowed here
+e140f090 | swpb pc, r0, [r0] | Error: r15 not allowed here
+e145f090 | swpb pc, r0, [r5] | Error: r15 not allowed here
+e14ff090 | swpb pc, r0, [pc] | Error: r15 not allowed here
+e140f095 | swpb pc, r5, [r0] | Error: r15 not allowed here
+e145f095 | swpb pc, r5, [r5] | Error: r15 not allowed here
+e14ff095 | swpb pc, r5, [pc] | Error: r15 not allowed here
+e140f09f | swpb pc, pc, [r0] | Error: r15 not allowed here
+e145f09f | swpb pc, pc, [r5] | Error: r15 not allowed here
+e14ff09f | swpb pc, pc, [pc] | Error: r15 not allowed here
+e0800010 | add r0, r0, r0, lsl r0 | -
+e0800510 | add r0, r0, r0, lsl r5 | -
+e0800f10 | add r0, r0, r0, lsl pc | Warning: using r15 results in unpredictable behaviour
+e0800015 | add r0, r0, r5, lsl r0 | -
+e0800515 | add r0, r0, r5, lsl r5 | -
+e0800f15 | add r0, r0, r5, lsl pc | Warning: using r15 results in unpredictable behaviour
+e080001f | add r0, r0, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e080051f | add r0, r0, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e0800f1f | add r0, r0, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e0850010 | add r0, r5, r0, lsl r0 | -
+e0850510 | add r0, r5, r0, lsl r5 | -
+e0850f10 | add r0, r5, r0, lsl pc | Warning: using r15 results in unpredictable behaviour
+e0850015 | add r0, r5, r5, lsl r0 | -
+e0850515 | add r0, r5, r5, lsl r5 | -
+e0850f15 | add r0, r5, r5, lsl pc | Warning: using r15 results in unpredictable behaviour
+e085001f | add r0, r5, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e085051f | add r0, r5, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e0850f1f | add r0, r5, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f0010 | add r0, pc, r0, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e08f0510 | add r0, pc, r0, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e08f0f10 | add r0, pc, r0, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f0015 | add r0, pc, r5, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e08f0515 | add r0, pc, r5, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e08f0f15 | add r0, pc, r5, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f001f | add r0, pc, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f051f | add r0, pc, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f0f1f | add r0, pc, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e0805010 | add r5, r0, r0, lsl r0 | -
+e0805510 | add r5, r0, r0, lsl r5 | -
+e0805f10 | add r5, r0, r0, lsl pc | Warning: using r15 results in unpredictable behaviour
+e0805015 | add r5, r0, r5, lsl r0 | -
+e0805515 | add r5, r0, r5, lsl r5 | -
+e0805f15 | add r5, r0, r5, lsl pc | Warning: using r15 results in unpredictable behaviour
+e080501f | add r5, r0, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e080551f | add r5, r0, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e0805f1f | add r5, r0, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e0855010 | add r5, r5, r0, lsl r0 | -
+e0855510 | add r5, r5, r0, lsl r5 | -
+e0855f10 | add r5, r5, r0, lsl pc | Warning: using r15 results in unpredictable behaviour
+e0855015 | add r5, r5, r5, lsl r0 | -
+e0855515 | add r5, r5, r5, lsl r5 | -
+e0855f15 | add r5, r5, r5, lsl pc | Warning: using r15 results in unpredictable behaviour
+e085501f | add r5, r5, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e085551f | add r5, r5, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e0855f1f | add r5, r5, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f5010 | add r5, pc, r0, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e08f5510 | add r5, pc, r0, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e08f5f10 | add r5, pc, r0, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f5015 | add r5, pc, r5, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e08f5515 | add r5, pc, r5, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e08f5f15 | add r5, pc, r5, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f501f | add r5, pc, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f551f | add r5, pc, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08f5f1f | add r5, pc, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e080f010 | add pc, r0, r0, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e080f510 | add pc, r0, r0, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e080ff10 | add pc, r0, r0, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e080f015 | add pc, r0, r5, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e080f515 | add pc, r0, r5, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e080ff15 | add pc, r0, r5, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e080f01f | add pc, r0, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e080f51f | add pc, r0, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e080ff1f | add pc, r0, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e085f010 | add pc, r5, r0, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e085f510 | add pc, r5, r0, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e085ff10 | add pc, r5, r0, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e085f015 | add pc, r5, r5, lsl r0 | Warning: using r15 results in unpredictable behaviour
+e085f515 | add pc, r5, r5, lsl r5 | Warning: using r15 results in unpredictable behaviour
+e085ff15 | add pc, r5, r5, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e085f01f | add pc, r5, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e085f51f | add pc, r5, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e085ff1f | add pc, r5, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08ff010 | add pc, pc, r0, lsl r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08ff510 | add pc, pc, r0, lsl r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08fff10 | add pc, pc, r0, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08ff015 | add pc, pc, r5, lsl r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08ff515 | add pc, pc, r5, lsl r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08fff15 | add pc, pc, r5, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08ff01f | add pc, pc, pc, lsl r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08ff51f | add pc, pc, pc, lsl r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e08fff1f | add pc, pc, pc, lsl pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1500070 | cmp r0, r0, ror r0 | -
+e1500570 | cmp r0, r0, ror r5 | -
+e1500f70 | cmp r0, r0, ror pc | Warning: using r15 results in unpredictable behaviour
+e1500075 | cmp r0, r5, ror r0 | -
+e1500575 | cmp r0, r5, ror r5 | -
+e1500f75 | cmp r0, r5, ror pc | Warning: using r15 results in unpredictable behaviour
+e150007f | cmp r0, pc, ror r0 | Warning: using r15 results in unpredictable behaviour
+e150057f | cmp r0, pc, ror r5 | Warning: using r15 results in unpredictable behaviour
+e1500f7f | cmp r0, pc, ror pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1550070 | cmp r5, r0, ror r0 | -
+e1550570 | cmp r5, r0, ror r5 | -
+e1550f70 | cmp r5, r0, ror pc | Warning: using r15 results in unpredictable behaviour
+e1550075 | cmp r5, r5, ror r0 | -
+e1550575 | cmp r5, r5, ror r5 | -
+e1550f75 | cmp r5, r5, ror pc | Warning: using r15 results in unpredictable behaviour
+e155007f | cmp r5, pc, ror r0 | Warning: using r15 results in unpredictable behaviour
+e155057f | cmp r5, pc, ror r5 | Warning: using r15 results in unpredictable behaviour
+e1550f7f | cmp r5, pc, ror pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e15f0070 | cmp pc, r0, ror r0 | Warning: using r15 results in unpredictable behaviour
+e15f0570 | cmp pc, r0, ror r5 | Warning: using r15 results in unpredictable behaviour
+e15f0f70 | cmp pc, r0, ror pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e15f0075 | cmp pc, r5, ror r0 | Warning: using r15 results in unpredictable behaviour
+e15f0575 | cmp pc, r5, ror r5 | Warning: using r15 results in unpredictable behaviour
+e15f0f75 | cmp pc, r5, ror pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e15f007f | cmp pc, pc, ror r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e15f057f | cmp pc, pc, ror r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e15f0f7f | cmp pc, pc, ror pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1b00050 | movs r0, r0, asr r0 | -
+e1b00550 | movs r0, r0, asr r5 | -
+e1b00f50 | movs r0, r0, asr pc | Warning: using r15 results in unpredictable behaviour
+e1b00055 | movs r0, r5, asr r0 | -
+e1b00555 | movs r0, r5, asr r5 | -
+e1b00f55 | movs r0, r5, asr pc | Warning: using r15 results in unpredictable behaviour
+e1b0005f | movs r0, pc, asr r0 | Warning: using r15 results in unpredictable behaviour
+e1b0055f | movs r0, pc, asr r5 | Warning: using r15 results in unpredictable behaviour
+e1b00f5f | movs r0, pc, asr pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1b05050 | movs r5, r0, asr r0 | -
+e1b05550 | movs r5, r0, asr r5 | -
+e1b05f50 | movs r5, r0, asr pc | Warning: using r15 results in unpredictable behaviour
+e1b05055 | movs r5, r5, asr r0 | -
+e1b05555 | movs r5, r5, asr r5 | -
+e1b05f55 | movs r5, r5, asr pc | Warning: using r15 results in unpredictable behaviour
+e1b0505f | movs r5, pc, asr r0 | Warning: using r15 results in unpredictable behaviour
+e1b0555f | movs r5, pc, asr r5 | Warning: using r15 results in unpredictable behaviour
+e1b05f5f | movs r5, pc, asr pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1b0f050 | movs pc, r0, asr r0 | Warning: using r15 results in unpredictable behaviour
+e1b0f550 | movs pc, r0, asr r5 | Warning: using r15 results in unpredictable behaviour
+e1b0ff50 | movs pc, r0, asr pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1b0f055 | movs pc, r5, asr r0 | Warning: using r15 results in unpredictable behaviour
+e1b0f555 | movs pc, r5, asr r5 | Warning: using r15 results in unpredictable behaviour
+e1b0ff55 | movs pc, r5, asr pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1b0f05f | movs pc, pc, asr r0 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1b0f55f | movs pc, pc, asr r5 | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e1b0ff5f | movs pc, pc, asr pc | Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour; Warning: using r15 results in unpredictable behaviour
+e0800180 | add r0, r0, r0, lsl #3 | -
+e0800185 | add r0, r0, r5, lsl #3 | -
+e080018f | add r0, r0, pc, lsl #3 | -
+e0850180 | add r0, r5, r0, lsl #3 | -
+e0850185 | add r0, r5, r5, lsl #3 | -
+e085018f | add r0, r5, pc, lsl #3 | -
+e08f0180 | add r0, pc, r0, lsl #3 | -
+e08f0185 | add r0, pc, r5, lsl #3 | -
+e08f018f | add r0, pc, pc, lsl #3 | -
+e0805180 | add r5, r0, r0, lsl #3 | -
+e0805185 | add r5, r0, r5, lsl #3 | -
+e080518f | add r5, r0, pc, lsl #3 | -
+e0855180 | add r5, r5, r0, lsl #3 | -
+e0855185 | add r5, r5, r5, lsl #3 | -
+e085518f | add r5, r5, pc, lsl #3 | -
+e08f5180 | add r5, pc, r0, lsl #3 | -
+e08f5185 | add r5, pc, r5, lsl #3 | -
+e08f518f | add r5, pc, pc, lsl #3 | -
+e080f180 | add pc, r0, r0, lsl #3 | -
+e080f185 | add pc, r0, r5, lsl #3 | -
+e080f18f | add pc, r0, pc, lsl #3 | -
+e085f180 | add pc, r5, r0, lsl #3 | -
+e085f185 | add pc, r5, r5, lsl #3 | -
+e085f18f | add pc, r5, pc, lsl #3 | -
+e08ff180 | add pc, pc, r0, lsl #3 | -
+e08ff185 | add pc, pc, r5, lsl #3 | -
+e08ff18f | add pc, pc, pc, lsl #3 | -
+e5900004 | ldr r0, [r0, #4] | -
+e5950004 | ldr r0, [r5, #4] | -
+e59f0004 | ldr r0, [pc, #4] | -
+e5905004 | ldr r5, [r0, #4] | -
+e5955004 | ldr r5, [r5, #4] | -
+e59f5004 | ldr r5, [pc, #4] | -
+e590f004 | ldr pc, [r0, #4] | -
+e595f004 | ldr pc, [r5, #4] | -
+e59ff004 | ldr pc, [pc, #4] | -
+e5b00004 | ldr r0, [r0, #4]! | Warning: destination register same as write-back base
+e5b50004 | ldr r0, [r5, #4]! | -
+e5bf0004 | ldr r0, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5b05004 | ldr r5, [r0, #4]! | -
+e5b55004 | ldr r5, [r5, #4]! | Warning: destination register same as write-back base
+e5bf5004 | ldr r5, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5b0f004 | ldr pc, [r0, #4]! | -
+e5b5f004 | ldr pc, [r5, #4]! | -
+e5bff004 | ldr pc, [pc, #4]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e4900004 | ldr r0, [r0], #4 | Warning: destination register same as write-back base
+e4950004 | ldr r0, [r5], #4 | -
+e49f0004 | ldr r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4905004 | ldr r5, [r0], #4 | -
+e4955004 | ldr r5, [r5], #4 | Warning: destination register same as write-back base
+e49f5004 | ldr r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e490f004 | ldr pc, [r0], #4 | -
+e495f004 | ldr pc, [r5], #4 | -
+e49ff004 | ldr pc, [pc], #4 | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e7900000 | ldr r0, [r0, r0] | -
+e7900005 | ldr r0, [r0, r5] | -
+e790000f | ldr r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7950000 | ldr r0, [r5, r0] | -
+e7950005 | ldr r0, [r5, r5] | -
+e795000f | ldr r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e79f0000 | ldr r0, [pc, r0] | -
+e79f0005 | ldr r0, [pc, r5] | -
+e79f000f | ldr r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7905000 | ldr r5, [r0, r0] | -
+e7905005 | ldr r5, [r0, r5] | -
+e790500f | ldr r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7955000 | ldr r5, [r5, r0] | -
+e7955005 | ldr r5, [r5, r5] | -
+e795500f | ldr r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e79f5000 | ldr r5, [pc, r0] | -
+e79f5005 | ldr r5, [pc, r5] | -
+e79f500f | ldr r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e790f000 | ldr pc, [r0, r0] | -
+e790f005 | ldr pc, [r0, r5] | -
+e790f00f | ldr pc, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e795f000 | ldr pc, [r5, r0] | -
+e795f005 | ldr pc, [r5, r5] | -
+e795f00f | ldr pc, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e79ff000 | ldr pc, [pc, r0] | -
+e79ff005 | ldr pc, [pc, r5] | -
+e79ff00f | ldr pc, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7300000 | ldr r0, [r0, -r0]! | Warning: destination register same as write-back base
+e7300005 | ldr r0, [r0, -r5]! | Warning: destination register same as write-back base
+e730000f | ldr r0, [r0, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e7350000 | ldr r0, [r5, -r0]! | -
+e7350005 | ldr r0, [r5, -r5]! | -
+e735000f | ldr r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e73f0000 | ldr r0, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e73f0005 | ldr r0, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e73f000f | ldr r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e7305000 | ldr r5, [r0, -r0]! | -
+e7305005 | ldr r5, [r0, -r5]! | -
+e730500f | ldr r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e7355000 | ldr r5, [r5, -r0]! | Warning: destination register same as write-back base
+e7355005 | ldr r5, [r5, -r5]! | Warning: destination register same as write-back base
+e735500f | ldr r5, [r5, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e73f5000 | ldr r5, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e73f5005 | ldr r5, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e73f500f | ldr r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e730f000 | ldr pc, [r0, -r0]! | -
+e730f005 | ldr pc, [r0, -r5]! | -
+e730f00f | ldr pc, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e735f000 | ldr pc, [r5, -r0]! | -
+e735f005 | ldr pc, [r5, -r5]! | -
+e735f00f | ldr pc, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e73ff000 | ldr pc, [pc, -r0]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e73ff005 | ldr pc, [pc, -r5]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e73ff00f | ldr pc, [pc, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6900000 | ldr r0, [r0], r0 | Warning: destination register same as write-back base
+e6900005 | ldr r0, [r0], r5 | Warning: destination register same as write-back base
+e690000f | ldr r0, [r0], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6950000 | ldr r0, [r5], r0 | -
+e6950005 | ldr r0, [r5], r5 | -
+e695000f | ldr r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e69f0000 | ldr r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e69f0005 | ldr r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e69f000f | ldr r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6905000 | ldr r5, [r0], r0 | -
+e6905005 | ldr r5, [r0], r5 | -
+e690500f | ldr r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6955000 | ldr r5, [r5], r0 | Warning: destination register same as write-back base
+e6955005 | ldr r5, [r5], r5 | Warning: destination register same as write-back base
+e695500f | ldr r5, [r5], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e69f5000 | ldr r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e69f5005 | ldr r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e69f500f | ldr r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e690f000 | ldr pc, [r0], r0 | -
+e690f005 | ldr pc, [r0], r5 | -
+e690f00f | ldr pc, [r0], pc | Error: cannot use register index with PC-relative addressing
+e695f000 | ldr pc, [r5], r0 | -
+e695f005 | ldr pc, [r5], r5 | -
+e695f00f | ldr pc, [r5], pc | Error: cannot use register index with PC-relative addressing
+e69ff000 | ldr pc, [pc], r0 | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e69ff005 | ldr pc, [pc], r5 | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e69ff00f | ldr pc, [pc], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e5d00004 | ldrb r0, [r0, #4] | -
+e5d50004 | ldrb r0, [r5, #4] | -
+e5df0004 | ldrb r0, [pc, #4] | -
+e5d05004 | ldrb r5, [r0, #4] | -
+e5d55004 | ldrb r5, [r5, #4] | -
+e5df5004 | ldrb r5, [pc, #4] | -
+e5d0f004 | ldrb pc, [r0, #4] | Error: r15 not allowed here
+e5d5f004 | ldrb pc, [r5, #4] | Error: r15 not allowed here
+e5dff004 | ldrb pc, [pc, #4] | Error: r15 not allowed here
+e5f00004 | ldrb r0, [r0, #4]! | Warning: destination register same as write-back base
+e5f50004 | ldrb r0, [r5, #4]! | -
+e5ff0004 | ldrb r0, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5f05004 | ldrb r5, [r0, #4]! | -
+e5f55004 | ldrb r5, [r5, #4]! | Warning: destination register same as write-back base
+e5ff5004 | ldrb r5, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5f0f004 | ldrb pc, [r0, #4]! | Error: r15 not allowed here
+e5f5f004 | ldrb pc, [r5, #4]! | Error: r15 not allowed here
+e5fff004 | ldrb pc, [pc, #4]! | Error: r15 not allowed here
+e4d00004 | ldrb r0, [r0], #4 | Warning: destination register same as write-back base
+e4d50004 | ldrb r0, [r5], #4 | -
+e4df0004 | ldrb r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4d05004 | ldrb r5, [r0], #4 | -
+e4d55004 | ldrb r5, [r5], #4 | Warning: destination register same as write-back base
+e4df5004 | ldrb r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4d0f004 | ldrb pc, [r0], #4 | Error: r15 not allowed here
+e4d5f004 | ldrb pc, [r5], #4 | Error: r15 not allowed here
+e4dff004 | ldrb pc, [pc], #4 | Error: r15 not allowed here
+e7d00000 | ldrb r0, [r0, r0] | -
+e7d00005 | ldrb r0, [r0, r5] | -
+e7d0000f | ldrb r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7d50000 | ldrb r0, [r5, r0] | -
+e7d50005 | ldrb r0, [r5, r5] | -
+e7d5000f | ldrb r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e7df0000 | ldrb r0, [pc, r0] | -
+e7df0005 | ldrb r0, [pc, r5] | -
+e7df000f | ldrb r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7d05000 | ldrb r5, [r0, r0] | -
+e7d05005 | ldrb r5, [r0, r5] | -
+e7d0500f | ldrb r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7d55000 | ldrb r5, [r5, r0] | -
+e7d55005 | ldrb r5, [r5, r5] | -
+e7d5500f | ldrb r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e7df5000 | ldrb r5, [pc, r0] | -
+e7df5005 | ldrb r5, [pc, r5] | -
+e7df500f | ldrb r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7d0f000 | ldrb pc, [r0, r0] | Error: r15 not allowed here
+e7d0f005 | ldrb pc, [r0, r5] | Error: r15 not allowed here
+e7d0f00f | ldrb pc, [r0, pc] | Error: r15 not allowed here
+e7d5f000 | ldrb pc, [r5, r0] | Error: r15 not allowed here
+e7d5f005 | ldrb pc, [r5, r5] | Error: r15 not allowed here
+e7d5f00f | ldrb pc, [r5, pc] | Error: r15 not allowed here
+e7dff000 | ldrb pc, [pc, r0] | Error: r15 not allowed here
+e7dff005 | ldrb pc, [pc, r5] | Error: r15 not allowed here
+e7dff00f | ldrb pc, [pc, pc] | Error: r15 not allowed here
+e7700000 | ldrb r0, [r0, -r0]! | Warning: destination register same as write-back base
+e7700005 | ldrb r0, [r0, -r5]! | Warning: destination register same as write-back base
+e770000f | ldrb r0, [r0, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e7750000 | ldrb r0, [r5, -r0]! | -
+e7750005 | ldrb r0, [r5, -r5]! | -
+e775000f | ldrb r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e77f0000 | ldrb r0, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e77f0005 | ldrb r0, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e77f000f | ldrb r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e7705000 | ldrb r5, [r0, -r0]! | -
+e7705005 | ldrb r5, [r0, -r5]! | -
+e770500f | ldrb r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e7755000 | ldrb r5, [r5, -r0]! | Warning: destination register same as write-back base
+e7755005 | ldrb r5, [r5, -r5]! | Warning: destination register same as write-back base
+e775500f | ldrb r5, [r5, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e77f5000 | ldrb r5, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e77f5005 | ldrb r5, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e77f500f | ldrb r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e770f000 | ldrb pc, [r0, -r0]! | Error: r15 not allowed here
+e770f005 | ldrb pc, [r0, -r5]! | Error: r15 not allowed here
+e770f00f | ldrb pc, [r0, -pc]! | Error: r15 not allowed here
+e775f000 | ldrb pc, [r5, -r0]! | Error: r15 not allowed here
+e775f005 | ldrb pc, [r5, -r5]! | Error: r15 not allowed here
+e775f00f | ldrb pc, [r5, -pc]! | Error: r15 not allowed here
+e77ff000 | ldrb pc, [pc, -r0]! | Error: r15 not allowed here
+e77ff005 | ldrb pc, [pc, -r5]! | Error: r15 not allowed here
+e77ff00f | ldrb pc, [pc, -pc]! | Error: r15 not allowed here
+e6d00000 | ldrb r0, [r0], r0 | Warning: destination register same as write-back base
+e6d00005 | ldrb r0, [r0], r5 | Warning: destination register same as write-back base
+e6d0000f | ldrb r0, [r0], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6d50000 | ldrb r0, [r5], r0 | -
+e6d50005 | ldrb r0, [r5], r5 | -
+e6d5000f | ldrb r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e6df0000 | ldrb r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6df0005 | ldrb r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6df000f | ldrb r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6d05000 | ldrb r5, [r0], r0 | -
+e6d05005 | ldrb r5, [r0], r5 | -
+e6d0500f | ldrb r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6d55000 | ldrb r5, [r5], r0 | Warning: destination register same as write-back base
+e6d55005 | ldrb r5, [r5], r5 | Warning: destination register same as write-back base
+e6d5500f | ldrb r5, [r5], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6df5000 | ldrb r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6df5005 | ldrb r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6df500f | ldrb r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6d0f000 | ldrb pc, [r0], r0 | Error: r15 not allowed here
+e6d0f005 | ldrb pc, [r0], r5 | Error: r15 not allowed here
+e6d0f00f | ldrb pc, [r0], pc | Error: r15 not allowed here
+e6d5f000 | ldrb pc, [r5], r0 | Error: r15 not allowed here
+e6d5f005 | ldrb pc, [r5], r5 | Error: r15 not allowed here
+e6d5f00f | ldrb pc, [r5], pc | Error: r15 not allowed here
+e6dff000 | ldrb pc, [pc], r0 | Error: r15 not allowed here
+e6dff005 | ldrb pc, [pc], r5 | Error: r15 not allowed here
+e6dff00f | ldrb pc, [pc], pc | Error: r15 not allowed here
+e5800004 | str r0, [r0, #4] | -
+e5850004 | str r0, [r5, #4] | -
+e58f0004 | str r0, [pc, #4] | -
+e5805004 | str r5, [r0, #4] | -
+e5855004 | str r5, [r5, #4] | -
+e58f5004 | str r5, [pc, #4] | -
+e580f004 | str pc, [r0, #4] | -
+e585f004 | str pc, [r5, #4] | -
+e58ff004 | str pc, [pc, #4] | -
+e5a00004 | str r0, [r0, #4]! | Warning: source register same as write-back base
+e5a50004 | str r0, [r5, #4]! | -
+e5af0004 | str r0, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5a05004 | str r5, [r0, #4]! | -
+e5a55004 | str r5, [r5, #4]! | Warning: source register same as write-back base
+e5af5004 | str r5, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5a0f004 | str pc, [r0, #4]! | -
+e5a5f004 | str pc, [r5, #4]! | -
+e5aff004 | str pc, [pc, #4]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e4800004 | str r0, [r0], #4 | Warning: source register same as write-back base
+e4850004 | str r0, [r5], #4 | -
+e48f0004 | str r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4805004 | str r5, [r0], #4 | -
+e4855004 | str r5, [r5], #4 | Warning: source register same as write-back base
+e48f5004 | str r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e480f004 | str pc, [r0], #4 | -
+e485f004 | str pc, [r5], #4 | -
+e48ff004 | str pc, [pc], #4 | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e7800000 | str r0, [r0, r0] | -
+e7800005 | str r0, [r0, r5] | -
+e780000f | str r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7850000 | str r0, [r5, r0] | -
+e7850005 | str r0, [r5, r5] | -
+e785000f | str r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e78f0000 | str r0, [pc, r0] | -
+e78f0005 | str r0, [pc, r5] | -
+e78f000f | str r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7805000 | str r5, [r0, r0] | -
+e7805005 | str r5, [r0, r5] | -
+e780500f | str r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7855000 | str r5, [r5, r0] | -
+e7855005 | str r5, [r5, r5] | -
+e785500f | str r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e78f5000 | str r5, [pc, r0] | -
+e78f5005 | str r5, [pc, r5] | -
+e78f500f | str r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e780f000 | str pc, [r0, r0] | -
+e780f005 | str pc, [r0, r5] | -
+e780f00f | str pc, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e785f000 | str pc, [r5, r0] | -
+e785f005 | str pc, [r5, r5] | -
+e785f00f | str pc, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e78ff000 | str pc, [pc, r0] | -
+e78ff005 | str pc, [pc, r5] | -
+e78ff00f | str pc, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7200000 | str r0, [r0, -r0]! | Warning: source register same as write-back base
+e7200005 | str r0, [r0, -r5]! | Warning: source register same as write-back base
+e720000f | str r0, [r0, -pc]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e7250000 | str r0, [r5, -r0]! | -
+e7250005 | str r0, [r5, -r5]! | -
+e725000f | str r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e72f0000 | str r0, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e72f0005 | str r0, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e72f000f | str r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e7205000 | str r5, [r0, -r0]! | -
+e7205005 | str r5, [r0, -r5]! | -
+e720500f | str r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e7255000 | str r5, [r5, -r0]! | Warning: source register same as write-back base
+e7255005 | str r5, [r5, -r5]! | Warning: source register same as write-back base
+e725500f | str r5, [r5, -pc]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e72f5000 | str r5, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e72f5005 | str r5, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e72f500f | str r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e720f000 | str pc, [r0, -r0]! | -
+e720f005 | str pc, [r0, -r5]! | -
+e720f00f | str pc, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e725f000 | str pc, [r5, -r0]! | -
+e725f005 | str pc, [r5, -r5]! | -
+e725f00f | str pc, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e72ff000 | str pc, [pc, -r0]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e72ff005 | str pc, [pc, -r5]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e72ff00f | str pc, [pc, -pc]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6800000 | str r0, [r0], r0 | Warning: source register same as write-back base
+e6800005 | str r0, [r0], r5 | Warning: source register same as write-back base
+e680000f | str r0, [r0], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6850000 | str r0, [r5], r0 | -
+e6850005 | str r0, [r5], r5 | -
+e685000f | str r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e68f0000 | str r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e68f0005 | str r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e68f000f | str r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6805000 | str r5, [r0], r0 | -
+e6805005 | str r5, [r0], r5 | -
+e680500f | str r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6855000 | str r5, [r5], r0 | Warning: source register same as write-back base
+e6855005 | str r5, [r5], r5 | Warning: source register same as write-back base
+e685500f | str r5, [r5], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e68f5000 | str r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e68f5005 | str r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e68f500f | str r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e680f000 | str pc, [r0], r0 | -
+e680f005 | str pc, [r0], r5 | -
+e680f00f | str pc, [r0], pc | Error: cannot use register index with PC-relative addressing
+e685f000 | str pc, [r5], r0 | -
+e685f005 | str pc, [r5], r5 | -
+e685f00f | str pc, [r5], pc | Error: cannot use register index with PC-relative addressing
+e68ff000 | str pc, [pc], r0 | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e68ff005 | str pc, [pc], r5 | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e68ff00f | str pc, [pc], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e5c00004 | strb r0, [r0, #4] | -
+e5c50004 | strb r0, [r5, #4] | -
+e5cf0004 | strb r0, [pc, #4] | -
+e5c05004 | strb r5, [r0, #4] | -
+e5c55004 | strb r5, [r5, #4] | -
+e5cf5004 | strb r5, [pc, #4] | -
+e5c0f004 | strb pc, [r0, #4] | Error: r15 not allowed here
+e5c5f004 | strb pc, [r5, #4] | Error: r15 not allowed here
+e5cff004 | strb pc, [pc, #4] | Error: r15 not allowed here
+e5e00004 | strb r0, [r0, #4]! | Warning: source register same as write-back base
+e5e50004 | strb r0, [r5, #4]! | -
+e5ef0004 | strb r0, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5e05004 | strb r5, [r0, #4]! | -
+e5e55004 | strb r5, [r5, #4]! | Warning: source register same as write-back base
+e5ef5004 | strb r5, [pc, #4]! | Error: cannot use register index with PC-relative addressing
+e5e0f004 | strb pc, [r0, #4]! | Error: r15 not allowed here
+e5e5f004 | strb pc, [r5, #4]! | Error: r15 not allowed here
+e5eff004 | strb pc, [pc, #4]! | Error: r15 not allowed here
+e4c00004 | strb r0, [r0], #4 | Warning: source register same as write-back base
+e4c50004 | strb r0, [r5], #4 | -
+e4cf0004 | strb r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4c05004 | strb r5, [r0], #4 | -
+e4c55004 | strb r5, [r5], #4 | Warning: source register same as write-back base
+e4cf5004 | strb r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4c0f004 | strb pc, [r0], #4 | Error: r15 not allowed here
+e4c5f004 | strb pc, [r5], #4 | Error: r15 not allowed here
+e4cff004 | strb pc, [pc], #4 | Error: r15 not allowed here
+e7c00000 | strb r0, [r0, r0] | -
+e7c00005 | strb r0, [r0, r5] | -
+e7c0000f | strb r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7c50000 | strb r0, [r5, r0] | -
+e7c50005 | strb r0, [r5, r5] | -
+e7c5000f | strb r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e7cf0000 | strb r0, [pc, r0] | -
+e7cf0005 | strb r0, [pc, r5] | -
+e7cf000f | strb r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7c05000 | strb r5, [r0, r0] | -
+e7c05005 | strb r5, [r0, r5] | -
+e7c0500f | strb r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e7c55000 | strb r5, [r5, r0] | -
+e7c55005 | strb r5, [r5, r5] | -
+e7c5500f | strb r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e7cf5000 | strb r5, [pc, r0] | -
+e7cf5005 | strb r5, [pc, r5] | -
+e7cf500f | strb r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e7c0f000 | strb pc, [r0, r0] | Error: r15 not allowed here
+e7c0f005 | strb pc, [r0, r5] | Error: r15 not allowed here
+e7c0f00f | strb pc, [r0, pc] | Error: r15 not allowed here
+e7c5f000 | strb pc, [r5, r0] | Error: r15 not allowed here
+e7c5f005 | strb pc, [r5, r5] | Error: r15 not allowed here
+e7c5f00f | strb pc, [r5, pc] | Error: r15 not allowed here
+e7cff000 | strb pc, [pc, r0] | Error: r15 not allowed here
+e7cff005 | strb pc, [pc, r5] | Error: r15 not allowed here
+e7cff00f | strb pc, [pc, pc] | Error: r15 not allowed here
+e7600000 | strb r0, [r0, -r0]! | Warning: source register same as write-back base
+e7600005 | strb r0, [r0, -r5]! | Warning: source register same as write-back base
+e760000f | strb r0, [r0, -pc]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e7650000 | strb r0, [r5, -r0]! | -
+e7650005 | strb r0, [r5, -r5]! | -
+e765000f | strb r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e76f0000 | strb r0, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e76f0005 | strb r0, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e76f000f | strb r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e7605000 | strb r5, [r0, -r0]! | -
+e7605005 | strb r5, [r0, -r5]! | -
+e760500f | strb r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e7655000 | strb r5, [r5, -r0]! | Warning: source register same as write-back base
+e7655005 | strb r5, [r5, -r5]! | Warning: source register same as write-back base
+e765500f | strb r5, [r5, -pc]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e76f5000 | strb r5, [pc, -r0]! | Error: cannot use register index with PC-relative addressing
+e76f5005 | strb r5, [pc, -r5]! | Error: cannot use register index with PC-relative addressing
+e76f500f | strb r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e760f000 | strb pc, [r0, -r0]! | Error: r15 not allowed here
+e760f005 | strb pc, [r0, -r5]! | Error: r15 not allowed here
+e760f00f | strb pc, [r0, -pc]! | Error: r15 not allowed here
+e765f000 | strb pc, [r5, -r0]! | Error: r15 not allowed here
+e765f005 | strb pc, [r5, -r5]! | Error: r15 not allowed here
+e765f00f | strb pc, [r5, -pc]! | Error: r15 not allowed here
+e76ff000 | strb pc, [pc, -r0]! | Error: r15 not allowed here
+e76ff005 | strb pc, [pc, -r5]! | Error: r15 not allowed here
+e76ff00f | strb pc, [pc, -pc]! | Error: r15 not allowed here
+e6c00000 | strb r0, [r0], r0 | Warning: source register same as write-back base
+e6c00005 | strb r0, [r0], r5 | Warning: source register same as write-back base
+e6c0000f | strb r0, [r0], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6c50000 | strb r0, [r5], r0 | -
+e6c50005 | strb r0, [r5], r5 | -
+e6c5000f | strb r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e6cf0000 | strb r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6cf0005 | strb r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6cf000f | strb r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6c05000 | strb r5, [r0], r0 | -
+e6c05005 | strb r5, [r0], r5 | -
+e6c0500f | strb r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6c55000 | strb r5, [r5], r0 | Warning: source register same as write-back base
+e6c55005 | strb r5, [r5], r5 | Warning: source register same as write-back base
+e6c5500f | strb r5, [r5], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6cf5000 | strb r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6cf5005 | strb r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6cf500f | strb r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6c0f000 | strb pc, [r0], r0 | Error: r15 not allowed here
+e6c0f005 | strb pc, [r0], r5 | Error: r15 not allowed here
+e6c0f00f | strb pc, [r0], pc | Error: r15 not allowed here
+e6c5f000 | strb pc, [r5], r0 | Error: r15 not allowed here
+e6c5f005 | strb pc, [r5], r5 | Error: r15 not allowed here
+e6c5f00f | strb pc, [r5], pc | Error: r15 not allowed here
+e6cff000 | strb pc, [pc], r0 | Error: r15 not allowed here
+e6cff005 | strb pc, [pc], r5 | Error: r15 not allowed here
+e6cff00f | strb pc, [pc], pc | Error: r15 not allowed here
+e1d000b4 | ldrh r0, [r0, #4] | -
+e1d500b4 | ldrh r0, [r5, #4] | -
+e1df00b4 | ldrh r0, [pc, #4] | -
+e1d050b4 | ldrh r5, [r0, #4] | -
+e1d550b4 | ldrh r5, [r5, #4] | -
+e1df50b4 | ldrh r5, [pc, #4] | -
+e1d0f0b4 | ldrh pc, [r0, #4] | Error: r15 not allowed here
+e1d5f0b4 | ldrh pc, [r5, #4] | Error: r15 not allowed here
+e1dff0b4 | ldrh pc, [pc, #4] | Error: r15 not allowed here
+e1f000b4 | ldrh r0, [r0, #4]! | Warning: destination register same as write-back base
+e1f500b4 | ldrh r0, [r5, #4]! | -
+e1ff00b4 | ldrh r0, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1f050b4 | ldrh r5, [r0, #4]! | -
+e1f550b4 | ldrh r5, [r5, #4]! | Warning: destination register same as write-back base
+e1ff50b4 | ldrh r5, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1f0f0b4 | ldrh pc, [r0, #4]! | Error: r15 not allowed here
+e1f5f0b4 | ldrh pc, [r5, #4]! | Error: r15 not allowed here
+e1fff0b4 | ldrh pc, [pc, #4]! | Error: r15 not allowed here
+e0d000b4 | ldrh r0, [r0], #4 | Warning: destination register same as write-back base
+e0d500b4 | ldrh r0, [r5], #4 | -
+e0df00b4 | ldrh r0, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0d050b4 | ldrh r5, [r0], #4 | -
+e0d550b4 | ldrh r5, [r5], #4 | Warning: destination register same as write-back base
+e0df50b4 | ldrh r5, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0d0f0b4 | ldrh pc, [r0], #4 | Error: r15 not allowed here
+e0d5f0b4 | ldrh pc, [r5], #4 | Error: r15 not allowed here
+e0dff0b4 | ldrh pc, [pc], #4 | Error: r15 not allowed here
+e19000b0 | ldrh r0, [r0, r0] | -
+e19000b5 | ldrh r0, [r0, r5] | -
+e19000bf | ldrh r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e19500b0 | ldrh r0, [r5, r0] | -
+e19500b5 | ldrh r0, [r5, r5] | -
+e19500bf | ldrh r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e19f00b0 | ldrh r0, [pc, r0] | -
+e19f00b5 | ldrh r0, [pc, r5] | -
+e19f00bf | ldrh r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e19050b0 | ldrh r5, [r0, r0] | -
+e19050b5 | ldrh r5, [r0, r5] | -
+e19050bf | ldrh r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e19550b0 | ldrh r5, [r5, r0] | -
+e19550b5 | ldrh r5, [r5, r5] | -
+e19550bf | ldrh r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e19f50b0 | ldrh r5, [pc, r0] | -
+e19f50b5 | ldrh r5, [pc, r5] | -
+e19f50bf | ldrh r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e190f0b0 | ldrh pc, [r0, r0] | Error: r15 not allowed here
+e190f0b5 | ldrh pc, [r0, r5] | Error: r15 not allowed here
+e190f0bf | ldrh pc, [r0, pc] | Error: r15 not allowed here
+e195f0b0 | ldrh pc, [r5, r0] | Error: r15 not allowed here
+e195f0b5 | ldrh pc, [r5, r5] | Error: r15 not allowed here
+e195f0bf | ldrh pc, [r5, pc] | Error: r15 not allowed here
+e19ff0b0 | ldrh pc, [pc, r0] | Error: r15 not allowed here
+e19ff0b5 | ldrh pc, [pc, r5] | Error: r15 not allowed here
+e19ff0bf | ldrh pc, [pc, pc] | Error: r15 not allowed here
+e13000b0 | ldrh r0, [r0, -r0]! | Warning: destination register same as write-back base
+e13000b5 | ldrh r0, [r0, -r5]! | Warning: destination register same as write-back base
+e13000bf | ldrh r0, [r0, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e13500b0 | ldrh r0, [r5, -r0]! | -
+e13500b5 | ldrh r0, [r5, -r5]! | -
+e13500bf | ldrh r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e13f00b0 | ldrh r0, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e13f00b5 | ldrh r0, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e13f00bf | ldrh r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e13050b0 | ldrh r5, [r0, -r0]! | -
+e13050b5 | ldrh r5, [r0, -r5]! | -
+e13050bf | ldrh r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e13550b0 | ldrh r5, [r5, -r0]! | Warning: destination register same as write-back base
+e13550b5 | ldrh r5, [r5, -r5]! | Warning: destination register same as write-back base
+e13550bf | ldrh r5, [r5, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e13f50b0 | ldrh r5, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e13f50b5 | ldrh r5, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e13f50bf | ldrh r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e130f0b0 | ldrh pc, [r0, -r0]! | Error: r15 not allowed here
+e130f0b5 | ldrh pc, [r0, -r5]! | Error: r15 not allowed here
+e130f0bf | ldrh pc, [r0, -pc]! | Error: r15 not allowed here
+e135f0b0 | ldrh pc, [r5, -r0]! | Error: r15 not allowed here
+e135f0b5 | ldrh pc, [r5, -r5]! | Error: r15 not allowed here
+e135f0bf | ldrh pc, [r5, -pc]! | Error: r15 not allowed here
+e13ff0b0 | ldrh pc, [pc, -r0]! | Error: r15 not allowed here
+e13ff0b5 | ldrh pc, [pc, -r5]! | Error: r15 not allowed here
+e13ff0bf | ldrh pc, [pc, -pc]! | Error: r15 not allowed here
+e09000b0 | ldrh r0, [r0], r0 | Warning: destination register same as write-back base
+e09000b5 | ldrh r0, [r0], r5 | Warning: destination register same as write-back base
+e09000bf | ldrh r0, [r0], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e09500b0 | ldrh r0, [r5], r0 | -
+e09500b5 | ldrh r0, [r5], r5 | -
+e09500bf | ldrh r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e09f00b0 | ldrh r0, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e09f00b5 | ldrh r0, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e09f00bf | ldrh r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e09050b0 | ldrh r5, [r0], r0 | -
+e09050b5 | ldrh r5, [r0], r5 | -
+e09050bf | ldrh r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e09550b0 | ldrh r5, [r5], r0 | Warning: destination register same as write-back base
+e09550b5 | ldrh r5, [r5], r5 | Warning: destination register same as write-back base
+e09550bf | ldrh r5, [r5], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e09f50b0 | ldrh r5, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e09f50b5 | ldrh r5, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e09f50bf | ldrh r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e090f0b0 | ldrh pc, [r0], r0 | Error: r15 not allowed here
+e090f0b5 | ldrh pc, [r0], r5 | Error: r15 not allowed here
+e090f0bf | ldrh pc, [r0], pc | Error: r15 not allowed here
+e095f0b0 | ldrh pc, [r5], r0 | Error: r15 not allowed here
+e095f0b5 | ldrh pc, [r5], r5 | Error: r15 not allowed here
+e095f0bf | ldrh pc, [r5], pc | Error: r15 not allowed here
+e09ff0b0 | ldrh pc, [pc], r0 | Error: r15 not allowed here
+e09ff0b5 | ldrh pc, [pc], r5 | Error: r15 not allowed here
+e09ff0bf | ldrh pc, [pc], pc | Error: r15 not allowed here
+e1d000d4 | ldrsb r0, [r0, #4] | -
+e1d500d4 | ldrsb r0, [r5, #4] | -
+e1df00d4 | ldrsb r0, [pc, #4] | -
+e1d050d4 | ldrsb r5, [r0, #4] | -
+e1d550d4 | ldrsb r5, [r5, #4] | -
+e1df50d4 | ldrsb r5, [pc, #4] | -
+e1d0f0d4 | ldrsb pc, [r0, #4] | Error: r15 not allowed here
+e1d5f0d4 | ldrsb pc, [r5, #4] | Error: r15 not allowed here
+e1dff0d4 | ldrsb pc, [pc, #4] | Error: r15 not allowed here
+e1f000d4 | ldrsb r0, [r0, #4]! | Warning: destination register same as write-back base
+e1f500d4 | ldrsb r0, [r5, #4]! | -
+e1ff00d4 | ldrsb r0, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1f050d4 | ldrsb r5, [r0, #4]! | -
+e1f550d4 | ldrsb r5, [r5, #4]! | Warning: destination register same as write-back base
+e1ff50d4 | ldrsb r5, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1f0f0d4 | ldrsb pc, [r0, #4]! | Error: r15 not allowed here
+e1f5f0d4 | ldrsb pc, [r5, #4]! | Error: r15 not allowed here
+e1fff0d4 | ldrsb pc, [pc, #4]! | Error: r15 not allowed here
+e0d000d4 | ldrsb r0, [r0], #4 | Warning: destination register same as write-back base
+e0d500d4 | ldrsb r0, [r5], #4 | -
+e0df00d4 | ldrsb r0, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0d050d4 | ldrsb r5, [r0], #4 | -
+e0d550d4 | ldrsb r5, [r5], #4 | Warning: destination register same as write-back base
+e0df50d4 | ldrsb r5, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0d0f0d4 | ldrsb pc, [r0], #4 | Error: r15 not allowed here
+e0d5f0d4 | ldrsb pc, [r5], #4 | Error: r15 not allowed here
+e0dff0d4 | ldrsb pc, [pc], #4 | Error: r15 not allowed here
+e19000d0 | ldrsb r0, [r0, r0] | -
+e19000d5 | ldrsb r0, [r0, r5] | -
+e19000df | ldrsb r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e19500d0 | ldrsb r0, [r5, r0] | -
+e19500d5 | ldrsb r0, [r5, r5] | -
+e19500df | ldrsb r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e19f00d0 | ldrsb r0, [pc, r0] | -
+e19f00d5 | ldrsb r0, [pc, r5] | -
+e19f00df | ldrsb r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e19050d0 | ldrsb r5, [r0, r0] | -
+e19050d5 | ldrsb r5, [r0, r5] | -
+e19050df | ldrsb r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e19550d0 | ldrsb r5, [r5, r0] | -
+e19550d5 | ldrsb r5, [r5, r5] | -
+e19550df | ldrsb r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e19f50d0 | ldrsb r5, [pc, r0] | -
+e19f50d5 | ldrsb r5, [pc, r5] | -
+e19f50df | ldrsb r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e190f0d0 | ldrsb pc, [r0, r0] | Error: r15 not allowed here
+e190f0d5 | ldrsb pc, [r0, r5] | Error: r15 not allowed here
+e190f0df | ldrsb pc, [r0, pc] | Error: r15 not allowed here
+e195f0d0 | ldrsb pc, [r5, r0] | Error: r15 not allowed here
+e195f0d5 | ldrsb pc, [r5, r5] | Error: r15 not allowed here
+e195f0df | ldrsb pc, [r5, pc] | Error: r15 not allowed here
+e19ff0d0 | ldrsb pc, [pc, r0] | Error: r15 not allowed here
+e19ff0d5 | ldrsb pc, [pc, r5] | Error: r15 not allowed here
+e19ff0df | ldrsb pc, [pc, pc] | Error: r15 not allowed here
+e13000d0 | ldrsb r0, [r0, -r0]! | Warning: destination register same as write-back base
+e13000d5 | ldrsb r0, [r0, -r5]! | Warning: destination register same as write-back base
+e13000df | ldrsb r0, [r0, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e13500d0 | ldrsb r0, [r5, -r0]! | -
+e13500d5 | ldrsb r0, [r5, -r5]! | -
+e13500df | ldrsb r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e13f00d0 | ldrsb r0, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e13f00d5 | ldrsb r0, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e13f00df | ldrsb r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e13050d0 | ldrsb r5, [r0, -r0]! | -
+e13050d5 | ldrsb r5, [r0, -r5]! | -
+e13050df | ldrsb r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e13550d0 | ldrsb r5, [r5, -r0]! | Warning: destination register same as write-back base
+e13550d5 | ldrsb r5, [r5, -r5]! | Warning: destination register same as write-back base
+e13550df | ldrsb r5, [r5, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e13f50d0 | ldrsb r5, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e13f50d5 | ldrsb r5, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e13f50df | ldrsb r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e130f0d0 | ldrsb pc, [r0, -r0]! | Error: r15 not allowed here
+e130f0d5 | ldrsb pc, [r0, -r5]! | Error: r15 not allowed here
+e130f0df | ldrsb pc, [r0, -pc]! | Error: r15 not allowed here
+e135f0d0 | ldrsb pc, [r5, -r0]! | Error: r15 not allowed here
+e135f0d5 | ldrsb pc, [r5, -r5]! | Error: r15 not allowed here
+e135f0df | ldrsb pc, [r5, -pc]! | Error: r15 not allowed here
+e13ff0d0 | ldrsb pc, [pc, -r0]! | Error: r15 not allowed here
+e13ff0d5 | ldrsb pc, [pc, -r5]! | Error: r15 not allowed here
+e13ff0df | ldrsb pc, [pc, -pc]! | Error: r15 not allowed here
+e09000d0 | ldrsb r0, [r0], r0 | Warning: destination register same as write-back base
+e09000d5 | ldrsb r0, [r0], r5 | Warning: destination register same as write-back base
+e09000df | ldrsb r0, [r0], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e09500d0 | ldrsb r0, [r5], r0 | -
+e09500d5 | ldrsb r0, [r5], r5 | -
+e09500df | ldrsb r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e09f00d0 | ldrsb r0, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e09f00d5 | ldrsb r0, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e09f00df | ldrsb r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e09050d0 | ldrsb r5, [r0], r0 | -
+e09050d5 | ldrsb r5, [r0], r5 | -
+e09050df | ldrsb r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e09550d0 | ldrsb r5, [r5], r0 | Warning: destination register same as write-back base
+e09550d5 | ldrsb r5, [r5], r5 | Warning: destination register same as write-back base
+e09550df | ldrsb r5, [r5], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e09f50d0 | ldrsb r5, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e09f50d5 | ldrsb r5, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e09f50df | ldrsb r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e090f0d0 | ldrsb pc, [r0], r0 | Error: r15 not allowed here
+e090f0d5 | ldrsb pc, [r0], r5 | Error: r15 not allowed here
+e090f0df | ldrsb pc, [r0], pc | Error: r15 not allowed here
+e095f0d0 | ldrsb pc, [r5], r0 | Error: r15 not allowed here
+e095f0d5 | ldrsb pc, [r5], r5 | Error: r15 not allowed here
+e095f0df | ldrsb pc, [r5], pc | Error: r15 not allowed here
+e09ff0d0 | ldrsb pc, [pc], r0 | Error: r15 not allowed here
+e09ff0d5 | ldrsb pc, [pc], r5 | Error: r15 not allowed here
+e09ff0df | ldrsb pc, [pc], pc | Error: r15 not allowed here
+e1d000f4 | ldrsh r0, [r0, #4] | -
+e1d500f4 | ldrsh r0, [r5, #4] | -
+e1df00f4 | ldrsh r0, [pc, #4] | -
+e1d050f4 | ldrsh r5, [r0, #4] | -
+e1d550f4 | ldrsh r5, [r5, #4] | -
+e1df50f4 | ldrsh r5, [pc, #4] | -
+e1d0f0f4 | ldrsh pc, [r0, #4] | Error: r15 not allowed here
+e1d5f0f4 | ldrsh pc, [r5, #4] | Error: r15 not allowed here
+e1dff0f4 | ldrsh pc, [pc, #4] | Error: r15 not allowed here
+e1f000f4 | ldrsh r0, [r0, #4]! | Warning: destination register same as write-back base
+e1f500f4 | ldrsh r0, [r5, #4]! | -
+e1ff00f4 | ldrsh r0, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1f050f4 | ldrsh r5, [r0, #4]! | -
+e1f550f4 | ldrsh r5, [r5, #4]! | Warning: destination register same as write-back base
+e1ff50f4 | ldrsh r5, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1f0f0f4 | ldrsh pc, [r0, #4]! | Error: r15 not allowed here
+e1f5f0f4 | ldrsh pc, [r5, #4]! | Error: r15 not allowed here
+e1fff0f4 | ldrsh pc, [pc, #4]! | Error: r15 not allowed here
+e0d000f4 | ldrsh r0, [r0], #4 | Warning: destination register same as write-back base
+e0d500f4 | ldrsh r0, [r5], #4 | -
+e0df00f4 | ldrsh r0, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0d050f4 | ldrsh r5, [r0], #4 | -
+e0d550f4 | ldrsh r5, [r5], #4 | Warning: destination register same as write-back base
+e0df50f4 | ldrsh r5, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0d0f0f4 | ldrsh pc, [r0], #4 | Error: r15 not allowed here
+e0d5f0f4 | ldrsh pc, [r5], #4 | Error: r15 not allowed here
+e0dff0f4 | ldrsh pc, [pc], #4 | Error: r15 not allowed here
+e19000f0 | ldrsh r0, [r0, r0] | -
+e19000f5 | ldrsh r0, [r0, r5] | -
+e19000ff | ldrsh r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e19500f0 | ldrsh r0, [r5, r0] | -
+e19500f5 | ldrsh r0, [r5, r5] | -
+e19500ff | ldrsh r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e19f00f0 | ldrsh r0, [pc, r0] | -
+e19f00f5 | ldrsh r0, [pc, r5] | -
+e19f00ff | ldrsh r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e19050f0 | ldrsh r5, [r0, r0] | -
+e19050f5 | ldrsh r5, [r0, r5] | -
+e19050ff | ldrsh r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e19550f0 | ldrsh r5, [r5, r0] | -
+e19550f5 | ldrsh r5, [r5, r5] | -
+e19550ff | ldrsh r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e19f50f0 | ldrsh r5, [pc, r0] | -
+e19f50f5 | ldrsh r5, [pc, r5] | -
+e19f50ff | ldrsh r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e190f0f0 | ldrsh pc, [r0, r0] | Error: r15 not allowed here
+e190f0f5 | ldrsh pc, [r0, r5] | Error: r15 not allowed here
+e190f0ff | ldrsh pc, [r0, pc] | Error: r15 not allowed here
+e195f0f0 | ldrsh pc, [r5, r0] | Error: r15 not allowed here
+e195f0f5 | ldrsh pc, [r5, r5] | Error: r15 not allowed here
+e195f0ff | ldrsh pc, [r5, pc] | Error: r15 not allowed here
+e19ff0f0 | ldrsh pc, [pc, r0] | Error: r15 not allowed here
+e19ff0f5 | ldrsh pc, [pc, r5] | Error: r15 not allowed here
+e19ff0ff | ldrsh pc, [pc, pc] | Error: r15 not allowed here
+e13000f0 | ldrsh r0, [r0, -r0]! | Warning: destination register same as write-back base
+e13000f5 | ldrsh r0, [r0, -r5]! | Warning: destination register same as write-back base
+e13000ff | ldrsh r0, [r0, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e13500f0 | ldrsh r0, [r5, -r0]! | -
+e13500f5 | ldrsh r0, [r5, -r5]! | -
+e13500ff | ldrsh r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e13f00f0 | ldrsh r0, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e13f00f5 | ldrsh r0, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e13f00ff | ldrsh r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e13050f0 | ldrsh r5, [r0, -r0]! | -
+e13050f5 | ldrsh r5, [r0, -r5]! | -
+e13050ff | ldrsh r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e13550f0 | ldrsh r5, [r5, -r0]! | Warning: destination register same as write-back base
+e13550f5 | ldrsh r5, [r5, -r5]! | Warning: destination register same as write-back base
+e13550ff | ldrsh r5, [r5, -pc]! | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e13f50f0 | ldrsh r5, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e13f50f5 | ldrsh r5, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e13f50ff | ldrsh r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e130f0f0 | ldrsh pc, [r0, -r0]! | Error: r15 not allowed here
+e130f0f5 | ldrsh pc, [r0, -r5]! | Error: r15 not allowed here
+e130f0ff | ldrsh pc, [r0, -pc]! | Error: r15 not allowed here
+e135f0f0 | ldrsh pc, [r5, -r0]! | Error: r15 not allowed here
+e135f0f5 | ldrsh pc, [r5, -r5]! | Error: r15 not allowed here
+e135f0ff | ldrsh pc, [r5, -pc]! | Error: r15 not allowed here
+e13ff0f0 | ldrsh pc, [pc, -r0]! | Error: r15 not allowed here
+e13ff0f5 | ldrsh pc, [pc, -r5]! | Error: r15 not allowed here
+e13ff0ff | ldrsh pc, [pc, -pc]! | Error: r15 not allowed here
+e09000f0 | ldrsh r0, [r0], r0 | Warning: destination register same as write-back base
+e09000f5 | ldrsh r0, [r0], r5 | Warning: destination register same as write-back base
+e09000ff | ldrsh r0, [r0], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e09500f0 | ldrsh r0, [r5], r0 | -
+e09500f5 | ldrsh r0, [r5], r5 | -
+e09500ff | ldrsh r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e09f00f0 | ldrsh r0, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e09f00f5 | ldrsh r0, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e09f00ff | ldrsh r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e09050f0 | ldrsh r5, [r0], r0 | -
+e09050f5 | ldrsh r5, [r0], r5 | -
+e09050ff | ldrsh r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e09550f0 | ldrsh r5, [r5], r0 | Warning: destination register same as write-back base
+e09550f5 | ldrsh r5, [r5], r5 | Warning: destination register same as write-back base
+e09550ff | ldrsh r5, [r5], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e09f50f0 | ldrsh r5, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e09f50f5 | ldrsh r5, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e09f50ff | ldrsh r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e090f0f0 | ldrsh pc, [r0], r0 | Error: r15 not allowed here
+e090f0f5 | ldrsh pc, [r0], r5 | Error: r15 not allowed here
+e090f0ff | ldrsh pc, [r0], pc | Error: r15 not allowed here
+e095f0f0 | ldrsh pc, [r5], r0 | Error: r15 not allowed here
+e095f0f5 | ldrsh pc, [r5], r5 | Error: r15 not allowed here
+e095f0ff | ldrsh pc, [r5], pc | Error: r15 not allowed here
+e09ff0f0 | ldrsh pc, [pc], r0 | Error: r15 not allowed here
+e09ff0f5 | ldrsh pc, [pc], r5 | Error: r15 not allowed here
+e09ff0ff | ldrsh pc, [pc], pc | Error: r15 not allowed here
+e1c000b4 | strh r0, [r0, #4] | -
+e1c500b4 | strh r0, [r5, #4] | -
+e1cf00b4 | strh r0, [pc, #4] | -
+e1c050b4 | strh r5, [r0, #4] | -
+e1c550b4 | strh r5, [r5, #4] | -
+e1cf50b4 | strh r5, [pc, #4] | -
+e1c0f0b4 | strh pc, [r0, #4] | Error: r15 not allowed here
+e1c5f0b4 | strh pc, [r5, #4] | Error: r15 not allowed here
+e1cff0b4 | strh pc, [pc, #4] | Error: r15 not allowed here
+e1e000b4 | strh r0, [r0, #4]! | Warning: source register same as write-back base
+e1e500b4 | strh r0, [r5, #4]! | -
+e1ef00b4 | strh r0, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1e050b4 | strh r5, [r0, #4]! | -
+e1e550b4 | strh r5, [r5, #4]! | Warning: source register same as write-back base
+e1ef50b4 | strh r5, [pc, #4]! | Error: cannot use writeback with PC-relative addressing
+e1e0f0b4 | strh pc, [r0, #4]! | Error: r15 not allowed here
+e1e5f0b4 | strh pc, [r5, #4]! | Error: r15 not allowed here
+e1eff0b4 | strh pc, [pc, #4]! | Error: r15 not allowed here
+e0c000b4 | strh r0, [r0], #4 | Warning: source register same as write-back base
+e0c500b4 | strh r0, [r5], #4 | -
+e0cf00b4 | strh r0, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0c050b4 | strh r5, [r0], #4 | -
+e0c550b4 | strh r5, [r5], #4 | Warning: source register same as write-back base
+e0cf50b4 | strh r5, [pc], #4 | Error: cannot use writeback with PC-relative addressing
+e0c0f0b4 | strh pc, [r0], #4 | Error: r15 not allowed here
+e0c5f0b4 | strh pc, [r5], #4 | Error: r15 not allowed here
+e0cff0b4 | strh pc, [pc], #4 | Error: r15 not allowed here
+e18000b0 | strh r0, [r0, r0] | -
+e18000b5 | strh r0, [r0, r5] | -
+e18000bf | strh r0, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e18500b0 | strh r0, [r5, r0] | -
+e18500b5 | strh r0, [r5, r5] | -
+e18500bf | strh r0, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e18f00b0 | strh r0, [pc, r0] | -
+e18f00b5 | strh r0, [pc, r5] | -
+e18f00bf | strh r0, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e18050b0 | strh r5, [r0, r0] | -
+e18050b5 | strh r5, [r0, r5] | -
+e18050bf | strh r5, [r0, pc] | Error: cannot use register index with PC-relative addressing
+e18550b0 | strh r5, [r5, r0] | -
+e18550b5 | strh r5, [r5, r5] | -
+e18550bf | strh r5, [r5, pc] | Error: cannot use register index with PC-relative addressing
+e18f50b0 | strh r5, [pc, r0] | -
+e18f50b5 | strh r5, [pc, r5] | -
+e18f50bf | strh r5, [pc, pc] | Error: cannot use register index with PC-relative addressing
+e180f0b0 | strh pc, [r0, r0] | Error: r15 not allowed here
+e180f0b5 | strh pc, [r0, r5] | Error: r15 not allowed here
+e180f0bf | strh pc, [r0, pc] | Error: r15 not allowed here
+e185f0b0 | strh pc, [r5, r0] | Error: r15 not allowed here
+e185f0b5 | strh pc, [r5, r5] | Error: r15 not allowed here
+e185f0bf | strh pc, [r5, pc] | Error: r15 not allowed here
+e18ff0b0 | strh pc, [pc, r0] | Error: r15 not allowed here
+e18ff0b5 | strh pc, [pc, r5] | Error: r15 not allowed here
+e18ff0bf | strh pc, [pc, pc] | Error: r15 not allowed here
+e12000b0 | strh r0, [r0, -r0]! | Warning: source register same as write-back base
+e12000b5 | strh r0, [r0, -r5]! | Warning: source register same as write-back base
+e12000bf | strh r0, [r0, -pc]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e12500b0 | strh r0, [r5, -r0]! | -
+e12500b5 | strh r0, [r5, -r5]! | -
+e12500bf | strh r0, [r5, -pc]! | Error: cannot use register index with PC-relative addressing
+e12f00b0 | strh r0, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e12f00b5 | strh r0, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e12f00bf | strh r0, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e12050b0 | strh r5, [r0, -r0]! | -
+e12050b5 | strh r5, [r0, -r5]! | -
+e12050bf | strh r5, [r0, -pc]! | Error: cannot use register index with PC-relative addressing
+e12550b0 | strh r5, [r5, -r0]! | Warning: source register same as write-back base
+e12550b5 | strh r5, [r5, -r5]! | Warning: source register same as write-back base
+e12550bf | strh r5, [r5, -pc]! | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e12f50b0 | strh r5, [pc, -r0]! | Error: cannot use writeback with PC-relative addressing
+e12f50b5 | strh r5, [pc, -r5]! | Error: cannot use writeback with PC-relative addressing
+e12f50bf | strh r5, [pc, -pc]! | Error: cannot use register index with PC-relative addressing
+e120f0b0 | strh pc, [r0, -r0]! | Error: r15 not allowed here
+e120f0b5 | strh pc, [r0, -r5]! | Error: r15 not allowed here
+e120f0bf | strh pc, [r0, -pc]! | Error: r15 not allowed here
+e125f0b0 | strh pc, [r5, -r0]! | Error: r15 not allowed here
+e125f0b5 | strh pc, [r5, -r5]! | Error: r15 not allowed here
+e125f0bf | strh pc, [r5, -pc]! | Error: r15 not allowed here
+e12ff0b0 | strh pc, [pc, -r0]! | Error: r15 not allowed here
+e12ff0b5 | strh pc, [pc, -r5]! | Error: r15 not allowed here
+e12ff0bf | strh pc, [pc, -pc]! | Error: r15 not allowed here
+e08000b0 | strh r0, [r0], r0 | Warning: source register same as write-back base
+e08000b5 | strh r0, [r0], r5 | Warning: source register same as write-back base
+e08000bf | strh r0, [r0], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e08500b0 | strh r0, [r5], r0 | -
+e08500b5 | strh r0, [r5], r5 | -
+e08500bf | strh r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e08f00b0 | strh r0, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e08f00b5 | strh r0, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e08f00bf | strh r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e08050b0 | strh r5, [r0], r0 | -
+e08050b5 | strh r5, [r0], r5 | -
+e08050bf | strh r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e08550b0 | strh r5, [r5], r0 | Warning: source register same as write-back base
+e08550b5 | strh r5, [r5], r5 | Warning: source register same as write-back base
+e08550bf | strh r5, [r5], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e08f50b0 | strh r5, [pc], r0 | Error: cannot use writeback with PC-relative addressing
+e08f50b5 | strh r5, [pc], r5 | Error: cannot use writeback with PC-relative addressing
+e08f50bf | strh r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e080f0b0 | strh pc, [r0], r0 | Error: r15 not allowed here
+e080f0b5 | strh pc, [r0], r5 | Error: r15 not allowed here
+e080f0bf | strh pc, [r0], pc | Error: r15 not allowed here
+e085f0b0 | strh pc, [r5], r0 | Error: r15 not allowed here
+e085f0b5 | strh pc, [r5], r5 | Error: r15 not allowed here
+e085f0bf | strh pc, [r5], pc | Error: r15 not allowed here
+e08ff0b0 | strh pc, [pc], r0 | Error: r15 not allowed here
+e08ff0b5 | strh pc, [pc], r5 | Error: r15 not allowed here
+e08ff0bf | strh pc, [pc], pc | Error: r15 not allowed here
+e4b00004 | ldrt r0, [r0], #4 | Warning: destination register same as write-back base
+e4b50004 | ldrt r0, [r5], #4 | -
+e4bf0004 | ldrt r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4b05004 | ldrt r5, [r0], #4 | -
+e4b55004 | ldrt r5, [r5], #4 | Warning: destination register same as write-back base
+e4bf5004 | ldrt r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4b0f004 | ldrt pc, [r0], #4 | Error: r15 not allowed here
+e4b5f004 | ldrt pc, [r5], #4 | Error: r15 not allowed here
+e4bff004 | ldrt pc, [pc], #4 | Error: r15 not allowed here
+e6b00000 | ldrt r0, [r0], r0 | Warning: destination register same as write-back base
+e6b00005 | ldrt r0, [r0], r5 | Warning: destination register same as write-back base
+e6b0000f | ldrt r0, [r0], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6b50000 | ldrt r0, [r5], r0 | -
+e6b50005 | ldrt r0, [r5], r5 | -
+e6b5000f | ldrt r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e6bf0000 | ldrt r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6bf0005 | ldrt r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6bf000f | ldrt r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6b05000 | ldrt r5, [r0], r0 | -
+e6b05005 | ldrt r5, [r0], r5 | -
+e6b0500f | ldrt r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6b55000 | ldrt r5, [r5], r0 | Warning: destination register same as write-back base
+e6b55005 | ldrt r5, [r5], r5 | Warning: destination register same as write-back base
+e6b5500f | ldrt r5, [r5], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6bf5000 | ldrt r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6bf5005 | ldrt r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6bf500f | ldrt r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6b0f000 | ldrt pc, [r0], r0 | Error: r15 not allowed here
+e6b0f005 | ldrt pc, [r0], r5 | Error: r15 not allowed here
+e6b0f00f | ldrt pc, [r0], pc | Error: r15 not allowed here
+e6b5f000 | ldrt pc, [r5], r0 | Error: r15 not allowed here
+e6b5f005 | ldrt pc, [r5], r5 | Error: r15 not allowed here
+e6b5f00f | ldrt pc, [r5], pc | Error: r15 not allowed here
+e6bff000 | ldrt pc, [pc], r0 | Error: r15 not allowed here
+e6bff005 | ldrt pc, [pc], r5 | Error: r15 not allowed here
+e6bff00f | ldrt pc, [pc], pc | Error: r15 not allowed here
+e4f00004 | ldrbt r0, [r0], #4 | Warning: destination register same as write-back base
+e4f50004 | ldrbt r0, [r5], #4 | -
+e4ff0004 | ldrbt r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4f05004 | ldrbt r5, [r0], #4 | -
+e4f55004 | ldrbt r5, [r5], #4 | Warning: destination register same as write-back base
+e4ff5004 | ldrbt r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4f0f004 | ldrbt pc, [r0], #4 | Error: r15 not allowed here
+e4f5f004 | ldrbt pc, [r5], #4 | Error: r15 not allowed here
+e4fff004 | ldrbt pc, [pc], #4 | Error: r15 not allowed here
+e6f00000 | ldrbt r0, [r0], r0 | Warning: destination register same as write-back base
+e6f00005 | ldrbt r0, [r0], r5 | Warning: destination register same as write-back base
+e6f0000f | ldrbt r0, [r0], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6f50000 | ldrbt r0, [r5], r0 | -
+e6f50005 | ldrbt r0, [r5], r5 | -
+e6f5000f | ldrbt r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e6ff0000 | ldrbt r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6ff0005 | ldrbt r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6ff000f | ldrbt r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6f05000 | ldrbt r5, [r0], r0 | -
+e6f05005 | ldrbt r5, [r0], r5 | -
+e6f0500f | ldrbt r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6f55000 | ldrbt r5, [r5], r0 | Warning: destination register same as write-back base
+e6f55005 | ldrbt r5, [r5], r5 | Warning: destination register same as write-back base
+e6f5500f | ldrbt r5, [r5], pc | Warning: destination register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6ff5000 | ldrbt r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6ff5005 | ldrbt r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6ff500f | ldrbt r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6f0f000 | ldrbt pc, [r0], r0 | Error: r15 not allowed here
+e6f0f005 | ldrbt pc, [r0], r5 | Error: r15 not allowed here
+e6f0f00f | ldrbt pc, [r0], pc | Error: r15 not allowed here
+e6f5f000 | ldrbt pc, [r5], r0 | Error: r15 not allowed here
+e6f5f005 | ldrbt pc, [r5], r5 | Error: r15 not allowed here
+e6f5f00f | ldrbt pc, [r5], pc | Error: r15 not allowed here
+e6fff000 | ldrbt pc, [pc], r0 | Error: r15 not allowed here
+e6fff005 | ldrbt pc, [pc], r5 | Error: r15 not allowed here
+e6fff00f | ldrbt pc, [pc], pc | Error: r15 not allowed here
+e4a00004 | strt r0, [r0], #4 | Warning: source register same as write-back base
+e4a50004 | strt r0, [r5], #4 | -
+e4af0004 | strt r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4a05004 | strt r5, [r0], #4 | -
+e4a55004 | strt r5, [r5], #4 | Warning: source register same as write-back base
+e4af5004 | strt r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4a0f004 | strt pc, [r0], #4 | -
+e4a5f004 | strt pc, [r5], #4 | -
+e4aff004 | strt pc, [pc], #4 | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6a00000 | strt r0, [r0], r0 | Warning: source register same as write-back base
+e6a00005 | strt r0, [r0], r5 | Warning: source register same as write-back base
+e6a0000f | strt r0, [r0], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6a50000 | strt r0, [r5], r0 | -
+e6a50005 | strt r0, [r5], r5 | -
+e6a5000f | strt r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e6af0000 | strt r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6af0005 | strt r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6af000f | strt r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6a05000 | strt r5, [r0], r0 | -
+e6a05005 | strt r5, [r0], r5 | -
+e6a0500f | strt r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6a55000 | strt r5, [r5], r0 | Warning: source register same as write-back base
+e6a55005 | strt r5, [r5], r5 | Warning: source register same as write-back base
+e6a5500f | strt r5, [r5], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6af5000 | strt r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6af5005 | strt r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6af500f | strt r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6a0f000 | strt pc, [r0], r0 | -
+e6a0f005 | strt pc, [r0], r5 | -
+e6a0f00f | strt pc, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6a5f000 | strt pc, [r5], r0 | -
+e6a5f005 | strt pc, [r5], r5 | -
+e6a5f00f | strt pc, [r5], pc | Error: cannot use register index with PC-relative addressing
+e6aff000 | strt pc, [pc], r0 | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6aff005 | strt pc, [pc], r5 | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6aff00f | strt pc, [pc], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e4e00004 | strbt r0, [r0], #4 | Warning: source register same as write-back base
+e4e50004 | strbt r0, [r5], #4 | -
+e4ef0004 | strbt r0, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4e05004 | strbt r5, [r0], #4 | -
+e4e55004 | strbt r5, [r5], #4 | Warning: source register same as write-back base
+e4ef5004 | strbt r5, [pc], #4 | Error: cannot use register index with PC-relative addressing
+e4e0f004 | strbt pc, [r0], #4 | Error: r15 not allowed here
+e4e5f004 | strbt pc, [r5], #4 | Error: r15 not allowed here
+e4eff004 | strbt pc, [pc], #4 | Error: r15 not allowed here
+e6e00000 | strbt r0, [r0], r0 | Warning: source register same as write-back base
+e6e00005 | strbt r0, [r0], r5 | Warning: source register same as write-back base
+e6e0000f | strbt r0, [r0], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6e50000 | strbt r0, [r5], r0 | -
+e6e50005 | strbt r0, [r5], r5 | -
+e6e5000f | strbt r0, [r5], pc | Error: cannot use register index with PC-relative addressing
+e6ef0000 | strbt r0, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6ef0005 | strbt r0, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6ef000f | strbt r0, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6e05000 | strbt r5, [r0], r0 | -
+e6e05005 | strbt r5, [r0], r5 | -
+e6e0500f | strbt r5, [r0], pc | Error: cannot use register index with PC-relative addressing
+e6e55000 | strbt r5, [r5], r0 | Warning: source register same as write-back base
+e6e55005 | strbt r5, [r5], r5 | Warning: source register same as write-back base
+e6e5500f | strbt r5, [r5], pc | Warning: source register same as write-back base; Error: cannot use register index with PC-relative addressing
+e6ef5000 | strbt r5, [pc], r0 | Error: cannot use register index with PC-relative addressing
+e6ef5005 | strbt r5, [pc], r5 | Error: cannot use register index with PC-relative addressing
+e6ef500f | strbt r5, [pc], pc | Error: cannot use register index with PC-relative addressing
+e6e0f000 | strbt pc, [r0], r0 | Error: r15 not allowed here
+e6e0f005 | strbt pc, [r0], r5 | Error: r15 not allowed here
+e6e0f00f | strbt pc, [r0], pc | Error: r15 not allowed here
+e6e5f000 | strbt pc, [r5], r0 | Error: r15 not allowed here
+e6e5f005 | strbt pc, [r5], r5 | Error: r15 not allowed here
+e6e5f00f | strbt pc, [r5], pc | Error: r15 not allowed here
+e6eff000 | strbt pc, [pc], r0 | Error: r15 not allowed here
+e6eff005 | strbt pc, [pc], r5 | Error: r15 not allowed here
+e6eff00f | strbt pc, [pc], pc | Error: r15 not allowed here
+e8900001 | ldmia r0, {r0} | -
+e8950001 | ldmia r5, {r0} | -
+e89f0001 | ldmia pc, {r0} | Error: r15 not allowed here
+e8900020 | ldmia r0, {r5} | -
+e8950020 | ldmia r5, {r5} | -
+e89f0020 | ldmia pc, {r5} | Error: r15 not allowed here
+e8900021 | ldmia r0, {r0, r5} | -
+e8950021 | ldmia r5, {r0, r5} | -
+e89f0021 | ldmia pc, {r0, r5} | Error: r15 not allowed here
+e8900060 | ldmia r0, {r5, r6} | -
+e8950060 | ldmia r5, {r5, r6} | -
+e89f0060 | ldmia pc, {r5, r6} | Error: r15 not allowed here
+e8908020 | ldmia r0, {r5, pc} | -
+e8958020 | ldmia r5, {r5, pc} | -
+e89f8020 | ldmia pc, {r5, pc} | Error: r15 not allowed here
+e8b00001 | ldmia r0!, {r0} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e8b50001 | ldmia r5!, {r0} | -
+e8bf0001 | ldmia pc!, {r0} | Error: r15 not allowed here
+e8b00020 | ldmia r0!, {r5} | -
+e8b50020 | ldmia r5!, {r5} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e8bf0020 | ldmia pc!, {r5} | Error: r15 not allowed here
+e8b00021 | ldmia r0!, {r0, r5} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e8b50021 | ldmia r5!, {r0, r5} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e8bf0021 | ldmia pc!, {r0, r5} | Error: r15 not allowed here
+e8b00060 | ldmia r0!, {r5, r6} | -
+e8b50060 | ldmia r5!, {r5, r6} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e8bf0060 | ldmia pc!, {r5, r6} | Error: r15 not allowed here
+e8b08020 | ldmia r0!, {r5, pc} | -
+e8b58020 | ldmia r5!, {r5, pc} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e8bf8020 | ldmia pc!, {r5, pc} | Error: r15 not allowed here
+e9100001 | ldmdb r0, {r0} | -
+e9150001 | ldmdb r5, {r0} | -
+e91f0001 | ldmdb pc, {r0} | Error: r15 not allowed here
+e9100020 | ldmdb r0, {r5} | -
+e9150020 | ldmdb r5, {r5} | -
+e91f0020 | ldmdb pc, {r5} | Error: r15 not allowed here
+e9100021 | ldmdb r0, {r0, r5} | -
+e9150021 | ldmdb r5, {r0, r5} | -
+e91f0021 | ldmdb pc, {r0, r5} | Error: r15 not allowed here
+e9100060 | ldmdb r0, {r5, r6} | -
+e9150060 | ldmdb r5, {r5, r6} | -
+e91f0060 | ldmdb pc, {r5, r6} | Error: r15 not allowed here
+e9108020 | ldmdb r0, {r5, pc} | -
+e9158020 | ldmdb r5, {r5, pc} | -
+e91f8020 | ldmdb pc, {r5, pc} | Error: r15 not allowed here
+e9300001 | ldmdb r0!, {r0} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e9350001 | ldmdb r5!, {r0} | -
+e93f0001 | ldmdb pc!, {r0} | Error: r15 not allowed here
+e9300020 | ldmdb r0!, {r5} | -
+e9350020 | ldmdb r5!, {r5} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e93f0020 | ldmdb pc!, {r5} | Error: r15 not allowed here
+e9300021 | ldmdb r0!, {r0, r5} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e9350021 | ldmdb r5!, {r0, r5} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e93f0021 | ldmdb pc!, {r0, r5} | Error: r15 not allowed here
+e9300060 | ldmdb r0!, {r5, r6} | -
+e9350060 | ldmdb r5!, {r5, r6} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e93f0060 | ldmdb pc!, {r5, r6} | Error: r15 not allowed here
+e9308020 | ldmdb r0!, {r5, pc} | -
+e9358020 | ldmdb r5!, {r5, pc} | Warning: writeback of base register when in register list is UNPREDICTABLE
+e93f8020 | ldmdb pc!, {r5, pc} | Error: r15 not allowed here
+e8800001 | stmia r0, {r0} | -
+e8850001 | stmia r5, {r0} | -
+e88f0001 | stmia pc, {r0} | Error: r15 not allowed here
+e8800020 | stmia r0, {r5} | -
+e8850020 | stmia r5, {r5} | -
+e88f0020 | stmia pc, {r5} | Error: r15 not allowed here
+e8800021 | stmia r0, {r0, r5} | -
+e8850021 | stmia r5, {r0, r5} | -
+e88f0021 | stmia pc, {r0, r5} | Error: r15 not allowed here
+e8800060 | stmia r0, {r5, r6} | -
+e8850060 | stmia r5, {r5, r6} | -
+e88f0060 | stmia pc, {r5, r6} | Error: r15 not allowed here
+e8808020 | stmia r0, {r5, pc} | -
+e8858020 | stmia r5, {r5, pc} | -
+e88f8020 | stmia pc, {r5, pc} | Error: r15 not allowed here
+e8a00001 | stmia r0!, {r0} | -
+e8a50001 | stmia r5!, {r0} | -
+e8af0001 | stmia pc!, {r0} | Error: r15 not allowed here
+e8a00020 | stmia r0!, {r5} | -
+e8a50020 | stmia r5!, {r5} | -
+e8af0020 | stmia pc!, {r5} | Error: r15 not allowed here
+e8a00021 | stmia r0!, {r0, r5} | -
+e8a50021 | stmia r5!, {r0, r5} | Warning: if writeback register is in list, it must be the lowest reg in the list
+e8af0021 | stmia pc!, {r0, r5} | Error: r15 not allowed here
+e8a00060 | stmia r0!, {r5, r6} | -
+e8a50060 | stmia r5!, {r5, r6} | -
+e8af0060 | stmia pc!, {r5, r6} | Error: r15 not allowed here
+e8a08020 | stmia r0!, {r5, pc} | -
+e8a58020 | stmia r5!, {r5, pc} | -
+e8af8020 | stmia pc!, {r5, pc} | Error: r15 not allowed here
+e9000001 | stmdb r0, {r0} | -
+e9050001 | stmdb r5, {r0} | -
+e90f0001 | stmdb pc, {r0} | Error: r15 not allowed here
+e9000020 | stmdb r0, {r5} | -
+e9050020 | stmdb r5, {r5} | -
+e90f0020 | stmdb pc, {r5} | Error: r15 not allowed here
+e9000021 | stmdb r0, {r0, r5} | -
+e9050021 | stmdb r5, {r0, r5} | -
+e90f0021 | stmdb pc, {r0, r5} | Error: r15 not allowed here
+e9000060 | stmdb r0, {r5, r6} | -
+e9050060 | stmdb r5, {r5, r6} | -
+e90f0060 | stmdb pc, {r5, r6} | Error: r15 not allowed here
+e9008020 | stmdb r0, {r5, pc} | -
+e9058020 | stmdb r5, {r5, pc} | -
+e90f8020 | stmdb pc, {r5, pc} | Error: r15 not allowed here
+e9200001 | stmdb r0!, {r0} | -
+e9250001 | stmdb r5!, {r0} | -
+e92f0001 | stmdb pc!, {r0} | Error: r15 not allowed here
+e9200020 | stmdb r0!, {r5} | -
+e9250020 | stmdb r5!, {r5} | -
+e92f0020 | stmdb pc!, {r5} | Error: r15 not allowed here
+e9200021 | stmdb r0!, {r0, r5} | -
+e9250021 | stmdb r5!, {r0, r5} | Warning: if writeback register is in list, it must be the lowest reg in the list
+e92f0021 | stmdb pc!, {r0, r5} | Error: r15 not allowed here
+e9200060 | stmdb r0!, {r5, r6} | -
+e9250060 | stmdb r5!, {r5, r6} | -
+e92f0060 | stmdb pc!, {r5, r6} | Error: r15 not allowed here
+e9208020 | stmdb r0!, {r5, pc} | -
+e9258020 | stmdb r5!, {r5, pc} | -
+e92f8020 | stmdb pc!, {r5, pc} | Error: r15 not allowed here

@@ -94,8 +94,12 @@ fn forms() -> Vec<AsmForm> {
     let far = target(["imm_20", "imm_19_12", "imm_11", "imm_10_1"]);
     forms.push(form("jal", "$rd, $target", [Operand::register("rd"), far]));
     let sets = ["pred", "succ"].map(fence_set);
-    forms.push(form("fence", "$pred, $succ", sets).side_effects());
-    forms.push(form("fence_tso", "", []).side_effects());
+    let effect = "keeps the memory and device accesses that `pred` and `succ` name \
+                  in order, as other harts and devices see them";
+    forms.push(form("fence", "$pred, $succ", sets).side_effects(effect));
+    let effect = "keeps the memory accesses before and after it in order, as other harts \
+                  see them, except that a load may still come before an earlier store";
+    forms.push(form("fence_tso", "", []).side_effects(effect));
     forms
 }
 
@@ -159,7 +163,10 @@ pub fn syntax() -> Syntax {
 /// `ecall` and `ebreak`, for an ISA that includes
 /// [`crate::definitions::encoding_only`] or a core profile that defines them.
 pub fn encoding_only() -> Vec<AsmForm> {
-    ["ecall", "ebreak"]
-        .map(|name| form(name, "", []).side_effects())
-        .into()
+    [
+        ("ecall", "requests a service from the execution environment"),
+        ("ebreak", "gives control to a debugger"),
+    ]
+    .map(|(name, effect)| form(name, "", []).side_effects(effect))
+    .into()
 }

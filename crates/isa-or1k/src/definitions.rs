@@ -28,7 +28,7 @@ use isa_spec::instruction_semantics::{
 pub use isa_spec::isa_specification::decode_word;
 use isa_spec::isa_specification::{
     ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, StackDirection,
-    StackPointer, c, dv,
+    StackPointer, c, dv, field_in,
 };
 
 /// GPR identifiers are the 5-bit register fields of the encoding.
@@ -50,6 +50,9 @@ pub const REG_F: Register = Register(33);
 pub const REG_CY: Register = Register(34);
 /// Overflow flag `SR[OV]` (section 4.6, bit 11).
 pub const REG_OV: Register = Register(35);
+
+/// Disjoint 5-bit patterns matching every register except `r9` (`LR`).
+const NON_LR_PATTERNS: [&str; 5] = ["1xxxx", "00xxx", "011xx", "0101x", "01000"];
 
 const OPCODE_J: &str = "000000";
 const OPCODE_JAL: &str = "000001";
@@ -416,22 +419,32 @@ fn unsigned_mul_effects() -> Vec<Effect> {
     vec![write_rd(extract(wide, 31, 0)), write_flag(REG_CY, overflow)]
 }
 
+const DIVIDES_BY_ZERO: &str = "the divisor in rB is 0";
+
+fn divides_by_zero() -> Expr {
+    equal(derived("b"), c32(0))
+}
+
+/// The signed quotient of `i32::MIN / -1` has no representation.
+fn quotient_overflows() -> Expr {
+    and_expr(
+        equal(derived("a"), c32(0x8000_0000)),
+        equal(derived("b"), c32(u32::MAX)),
+    )
+}
+
 /// Effects for `l.div` (section 5.3 p. 55).
 ///
 /// The manual leaves `rD` undefined on division by zero, and says nothing about
 /// `i32::MIN / -1`. This uses the results of RISC-V division, and sets `SR[OV]`
 /// in both cases. QEMU agrees on the flag for division by zero. It crashes on
-/// `i32::MIN / -1`, so nothing confirms that case.
+/// `i32::MIN / -1`, so nothing confirms that case. Both cases are marked with
+/// `undefined_if`.
 fn signed_div_effects() -> Vec<Effect> {
     let (a, b) = (derived("a"), derived("b"));
-    let div_zero = equal(b.clone(), c32(0));
-    let signed_overflow = and_expr(
-        equal(a.clone(), c32(0x8000_0000)),
-        equal(b.clone(), c32(u32::MAX)),
-    );
     vec![
         write_rd(riscv_signed_divide(a, b, 32)),
-        write_flag(REG_OV, or_expr(div_zero, signed_overflow)),
+        write_flag(REG_OV, or_expr(divides_by_zero(), quotient_overflows())),
     ]
 }
 
@@ -440,13 +453,12 @@ fn signed_div_effects() -> Vec<Effect> {
 /// The prose on p. 56 says "overflow flag" (an editorial typo), while both the
 /// pseudocode on p. 56 and `AECR[DBZE]` on p. 348 specify `SR[CY]`. On divide
 /// by zero `rD` is architecturally undefined; `unsigned_divide` yields
-/// `u32::MAX` (SMT-LIB `bvudiv`).
+/// `u32::MAX` (SMT-LIB `bvudiv`), and `undefined_if` marks the case.
 fn unsigned_div_effects() -> Vec<Effect> {
     let (a, b) = (derived("a"), derived("b"));
-    let div_zero = equal(b.clone(), c32(0));
     vec![
         write_rd(unsigned_divide(a, b)),
-        write_flag(REG_CY, div_zero),
+        write_flag(REG_CY, divides_by_zero()),
     ]
 }
 
@@ -549,13 +561,13 @@ fn pc_rel_jump(name: &str, opcode: &'static str, guard: Expr, link: bool) -> Ins
 /// Register-indirect jump (`l.jr`, `l.jalr`, section 5.3 pp. 67-68).
 ///
 /// Section 5.3 p. 67 forbids `rB == r9` on `l.jalr` because an exception in the
-/// delay slot may re-execute the instruction; decoding still accepts all 5-bit
-/// register fields (no Illegal Instruction exception is defined for it).
+/// delay slot may re-execute the instruction.
 fn reg_jump(name: &str, opcode: &'static str, link: bool) -> Instruction {
-    let form =
+    let mut form =
         InstructionForm::new("base").fields([c(opcode), c("0000000000"), rb(), c("00000000000")]);
     let mut effects = Vec::new();
     if link {
+        form = form.when(field_in("rb", NON_LR_PATTERNS));
         effects.push(write_lr(add(pc(), c32(8))));
     }
     effects.push(write_pc_if(bool_const(true), read_gpr("rb")));
@@ -690,8 +702,11 @@ pub fn instructions() -> Vec<Instruction> {
             vec![write_rd(select(read_flag(REG_F), a(), b()))],
         ),
         alu_rrr("l.mul", "11", "0110", signed_mul_effects()),
-        alu_rrr("l.div", "11", "1001", signed_div_effects()),
-        alu_rrr("l.divu", "11", "1010", unsigned_div_effects()),
+        alu_rrr("l.div", "11", "1001", signed_div_effects())
+            .undefined_if(divides_by_zero(), DIVIDES_BY_ZERO)
+            .undefined_if(quotient_overflows(), "it divides the smallest number by -1"),
+        alu_rrr("l.divu", "11", "1010", unsigned_div_effects())
+            .undefined_if(divides_by_zero(), DIVIDES_BY_ZERO),
         alu_rrr("l.mulu", "11", "1011", unsigned_mul_effects()),
         // Register shifts and rotate
         shift_rrr("l.sll", "0000", shift_left(a(), sh())),

@@ -4,7 +4,9 @@ use std::collections::HashSet;
 
 use isa_spec::{
     bit::BitPattern,
-    instruction_semantics::{Effect, concat, constant, read_register_field, register_field},
+    instruction_semantics::{
+        Effect, concat, constant, equal, read_register, read_register_field, register_field,
+    },
     isa_specification::{
         ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, Predicate,
         StackDirection, StackPointer, and, c, field_eq, field_in, fields_differ,
@@ -367,7 +369,7 @@ fn grouped_instructions_split_into_forms() {
         assert_eq!(error, format!("{bits:#x} {problem}"));
     }
     let error = syntax.instruction("LD", &[2, 0, 2, 7, 4]).unwrap_err();
-    assert_eq!(error, "LD: the ISA does not allow 0x9cf404");
+    assert_eq!(error, "LD: base cannot be register 7");
 }
 
 /// The first field of a value is the most significant, wherever it is.
@@ -681,7 +683,7 @@ fn equal_registers_are_no_instruction() {
         error("MUL", &[1, 1]),
         "MUL: s and d must be different registers"
     );
-    assert_eq!(error("NEG", &[2]), "NEG: the ISA does not allow 0x92");
+    assert_eq!(error("NEG", &[2]), "NEG: d cannot be register 2");
 }
 
 #[test]
@@ -711,16 +713,24 @@ fn bad_uses_of_different_registers_are_rejected() {
     });
     assert_eq!(message, "mul/base: a declared gap matches nothing");
     // `d` names the registers from 8 on, so equal fields are different registers.
-    let message = error(&|isa, _| {
-        let high = concat([constant(1, 1), register_field("d")]);
+    let high = || concat([constant(1, 1), register_field("d")]);
+    let in_effect = error(&|isa, _| {
         let value = read_register_field("s", 32);
-        isa.instructions[0].effects = vec![Effect::write_register(high, value)];
+        isa.instructions[0].effects = vec![Effect::write_register(high(), value)];
     });
-    assert_eq!(
-        message,
-        "MUL: fields `d` and `s` must differ, but the effects do not use them for the same \
-         registers"
-    );
+    let in_undefined_case = error(&|isa, _| {
+        let mul = isa.instructions.remove(0);
+        let condition = equal(read_register(high(), 32), read_register_field("s", 32));
+        isa.instructions
+            .push(mul.undefined_if(condition, "they are equal"));
+    });
+    for message in [in_effect, in_undefined_case] {
+        assert_eq!(
+            message,
+            "MUL: fields `d` and `s` must differ, but the effects do not use them for the same \
+             registers"
+        );
+    }
     // The values of two numbers can differ although the fields are equal.
     let message = error(&|isa, s| {
         let field = &mut isa.instructions[0].forms[0].fields[2];
@@ -734,6 +744,53 @@ fn bad_uses_of_different_registers_are_rejected() {
         message,
         "MUL: fields `d` and `s` must differ, so each must be fixed or a register operand"
     );
+}
+
+/// Two forms of the ISA, of which only the second needs registers that differ.
+/// What the first one has beside it are words in which they are equal.
+#[test]
+fn equal_registers_can_be_another_instruction() {
+    let same = InstructionForm::new("same").fields([c("00"), c("010"), c("010")]);
+    let fields = [c("00"), register("d", 3), register("s", 3)];
+    let differ = InstructionForm::new("differ").fields(fields);
+    let forms = [same, differ.when(fields_differ(["d", "s"]))];
+    let asm = |name: &str, isa_form, operands: &[Operand]| {
+        let text = name.to_lowercase();
+        let text = match operands {
+            [] => text,
+            _ => format!("{text} $d, $s"),
+        };
+        AsmForm::new(name, ("op", isa_form), text, operands.to_vec())
+    };
+    let [d, s] = ["d", "s"].map(Operand::register);
+    let table = table([asm("SAME", "same", &[]), asm("DIFFER", "differ", &[d, s])]);
+    // In both orders, because only one of the two forms has the rule.
+    for reversed in [false, true] {
+        let (mut forms, mut table) = (forms.clone(), table.clone());
+        if reversed {
+            forms.reverse();
+            table.forms.reverse();
+        }
+        let [a, b] = forms;
+        let isa = isa([Instruction::new("op", 8).form(a).form(b)]);
+        table.validate(&isa).unwrap();
+    }
+}
+
+/// Nothing is missing from a table that leaves out only words with equal fields.
+#[test]
+fn equal_registers_need_no_syntax() {
+    let (isa, mut syntax) = different_registers();
+    // `NEG` has the fixed `s` 2, so there is no instruction with `d` = 2.
+    let neg = syntax.forms.pop().unwrap();
+    let numbers = (0..8).filter(|number| *number != 2);
+    syntax.forms.extend(numbers.map(|number| {
+        let mut form = neg.clone().fix("d", &format!("{number:03b}"));
+        form.operands.clear();
+        (form.name, form.text) = (format!("NEG{number}"), format!("neg{number}"));
+        form
+    }));
+    syntax.validate(&isa).unwrap();
 }
 
 /// Forms of one instruction must differ even if the ISA separates them badly.
@@ -822,6 +879,10 @@ fn bad_selections_are_rejected() {
             &|_, s| {
                 s.forms[0].name = "or".into();
             },
+        ),
+        (
+            "OR: the effect that the ISA does not describe has no text",
+            &|_, s| s.forms[0].side_effects = Some(" ".into()),
         ),
         ("OR: the ISA has no form alu/bse", &|_, s| {
             s.forms[0].form = "bse".into()

@@ -256,6 +256,10 @@ fn data_processing() -> Vec<AsmForm> {
             }
             let is_mov = op == "mov";
             for last in second_operands(is_mov, !(is_mov && to_pc)) {
+                // A shift by a register cannot use the PC.
+                if to_pc && last.isa_form == "register_shifted_register" {
+                    continue;
+                }
                 let kind = match last.isa_form {
                     "immediate" => "imm",
                     _ => "reg",
@@ -276,8 +280,10 @@ fn data_processing() -> Vec<AsmForm> {
                     format!("{text}{}", last.text),
                     registers.iter().cloned().chain(last.operands),
                 );
-                // Also copies SPSR to CPSR, which the ISA leaves out.
-                form.side_effects = to_pc && set_flags;
+                if to_pc && set_flags {
+                    let effect = "copies the saved program status register (SPSR) to the CPSR";
+                    form = form.side_effects(effect);
+                }
                 let form = fix_all(fix_all(form, &fixed), &last.fixed);
                 forms.extend(with_condition(&mnemonic, form));
             }
@@ -313,14 +319,14 @@ fn single_transfers() -> Vec<AsmForm> {
             LastOperand::new("_RRX", by_register, "$sign$rm, rrx", signed, &RRX),
         ]
     };
-    // Suffixes of the mnemonic and the form, the P and W bits, and the text
-    // around the offset. `ldrt` is always post-indexed.
+    // Suffixes of the mnemonic, of our form and of the ISA's, the P and W bits,
+    // and the text around the offset. `ldrt` is always post-indexed.
     let modes = [
-        ("", "", "1", "0", "[$rn, ", "]"),
-        ("", "_PRE", "1", "1", "[$rn, ", "]!"),
-        ("", "_POST", "0", "0", "[$rn], ", ""),
-        ("", "_PCREL", "1", "0", "[pc, ", "]"),
-        ("t", "", "0", "1", "[$rn], ", ""),
+        ("", "", "", "1", "0", "[$rn, ", "]"),
+        ("", "_PRE", "_pre", "1", "1", "[$rn, ", "]!"),
+        ("", "_POST", "_post", "0", "0", "[$rn], ", ""),
+        ("", "_PCREL", "_pc_base", "1", "0", "[pc, ", "]"),
+        ("t", "", "_post", "0", "1", "[$rn], ", ""),
     ];
     let (byte, sh) = ("is_byte_tfr", "sh_bits");
     let mut forms = vec![];
@@ -336,27 +342,27 @@ fn single_transfers() -> Vec<AsmForm> {
     ] {
         let halfword = field == sh;
         let prefix = if halfword { "hwtfr_" } else { "" };
-        let targets = match mnemonic.starts_with("ld") {
-            true => vec![
-                (format!("{prefix}load_ops"), false),
-                (
-                    format!("branch_ops_{}", if halfword { "hwtfr" } else { "data_tfr" }),
-                    true,
-                ),
+        // Only a whole word can be loaded into the PC.
+        let targets = match mnemonic {
+            "ldr" => vec![
+                ("load_ops".into(), false),
+                ("branch_ops_data_tfr".into(), true),
             ],
-            false => vec![(format!("{prefix}store_ops"), false)],
+            "strb" => vec![("store_byte_ops".into(), false)],
+            _ if mnemonic.starts_with("ld") => vec![(format!("{prefix}load_ops"), false)],
+            _ => vec![(format!("{prefix}store_ops"), false)],
         };
         for (instruction, to_pc) in &targets {
-            for (t, mode, before, write, open, close) in modes {
+            for (t, mode, isa_mode, before, write, open, close) in modes {
                 let user = t == "t";
-                if user && halfword {
+                if user && (halfword || *to_pc) {
                     continue;
                 }
                 for last in offsets(halfword) {
                     let mnemonic = format!("{mnemonic}{t}");
                     let (rd, pc) = if *to_pc { ("pc", "_PC") } else { ("$rd", "") };
                     let name = format!("{}{}{mode}{pc}", mnemonic.to_uppercase(), last.suffix);
-                    let mut isa_form = last.isa_form.to_owned();
+                    let isa_form = format!("{}{isa_mode}", last.isa_form);
                     let mut fixed = vec![
                         ("is_pre_idx", before),
                         ("do_writeback", write),
@@ -369,7 +375,6 @@ fn single_transfers() -> Vec<AsmForm> {
                         operands.push(register("rd"));
                     }
                     if mode == "_PCREL" {
-                        isa_form += "_pc_base";
                         fixed.push(("rn_addr", PC));
                     } else {
                         operands.push(register("rn"));
@@ -377,8 +382,11 @@ fn single_transfers() -> Vec<AsmForm> {
                     operands.extend(last.operands);
                     let text = format!("{rd}, {open}{}{close}", last.text);
                     let mut form = AsmForm::new(name, (instruction, &*isa_form), text, operands);
-                    // Accesses memory with user rights, which the ISA leaves out.
-                    form.side_effects = user;
+                    if user {
+                        let effect =
+                            "accesses memory without privileges, even in a privileged mode";
+                        form = form.side_effects(effect);
+                    }
                     let form = fix_all(fix_all(form, &fixed), &last.fixed);
                     forms.extend(with_condition(&mnemonic, form));
                 }
@@ -472,7 +480,14 @@ fn multiplies() -> Vec<AsmForm> {
             let text = registers.join(", ");
             let name = mnemonic.to_uppercase();
             let form = AsmForm::new(name, isa_form, text, operands.clone());
-            let form = fix_all(form.fix("set_flags", set_flags), fixed);
+            let mut form = fix_all(form.fix("set_flags", set_flags), fixed);
+            // Sections 4.7.2 and 4.8.2.
+            if !s.is_empty() {
+                form = form.side_effects(match isa_form == long {
+                    true => "sets the carry and overflow flags to meaningless values",
+                    false => "sets the carry flag to a meaningless value",
+                });
+            }
             forms.extend(with_condition(&mnemonic, form));
         }
     }
@@ -501,10 +516,9 @@ fn branches_and_swaps() -> Vec<AsmForm> {
         let operands = ["rd", "rm", "rn"].map(register);
         let text = "$rd, $rm, [$rn]";
         let name = mnemonic.to_uppercase();
-        // Locks the bus between the load and the store, which the ISA leaves out.
         let form = AsmForm::new(name, ("swap_ops", "base"), text, operands)
             .fix("is_byte_tfr", byte)
-            .side_effects();
+            .side_effects("locks the memory bus between the load and the store");
         forms.extend(with_condition(mnemonic, form));
     }
     forms
@@ -558,12 +572,12 @@ fn gaps() -> Vec<Gap> {
             .fix("do_mul_accum", "0")
             .except("rn_addr", "0000"),
     ];
-    for instruction in ["hwtfr_load_ops", "hwtfr_store_ops", "branch_ops_hwtfr"] {
-        for form in ["immediate_offset", "register_offset"] {
+    for instruction in ["hwtfr_load_ops", "hwtfr_store_ops"] {
+        for form in ["immediate_offset_post", "register_offset_post"] {
             let reason = "the manual forbids the write-back bit with a post-indexed halfword, \
                           which updates the base anyway";
             let gap = Gap::new((instruction, form), reason);
-            gaps.push(gap.fix("is_pre_idx", "0").fix("do_writeback", "1"));
+            gaps.push(gap.fix("do_writeback", "1"));
         }
     }
     gaps

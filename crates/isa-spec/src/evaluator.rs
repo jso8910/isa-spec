@@ -13,7 +13,7 @@
 
 use crate::{
     instruction_semantics::{Effect, Expr, OperandRef, RegisterRef, constant},
-    isa_specification::{DecodedInstruction, ISA},
+    isa_specification::{DecodedInstruction, ISA, Undefined},
     machine::{DecodeError, Endianness, InstructionDecoder, Machine},
     semantic_matching::{BitWord, MachineState, bit_mask},
 };
@@ -135,9 +135,16 @@ pub struct WriteSet {
     registers: Vec<(BitWord, BitWord)>,
     memory: Vec<(u128, u8)>,
     pc: Option<u128>,
+    undefined: Option<String>,
 }
 
 impl WriteSet {
+    /// Why the manual does not define this instruction in this state, if so. The
+    /// writes are then an assumption of the ISA. See [`Undefined`].
+    pub fn undefined(&self) -> Option<&str> {
+        self.undefined.as_deref()
+    }
+
     /// `(selector, value)` pairs in effect order, including any PC write.
     pub fn registers(&self) -> &[(BitWord, BitWord)] {
         &self.registers
@@ -169,6 +176,7 @@ impl WriteSet {
 #[derive(Clone, Debug)]
 pub struct PreparedInstruction {
     effects: Vec<Effect>,
+    undefined: Vec<Undefined>,
     pc: BitWord,
     is_control_transfer: bool,
     /// Delay slots that this instruction has if it transfers control.
@@ -255,8 +263,19 @@ impl PreparedInstruction {
                 }
             });
         }
+        let mut undefined = Vec::new();
+        for case in &instruction.form.undefined {
+            let condition = resolve(case.condition.clone(), instruction, 0)?;
+            expect_width("undefined case", 1, check_width(&condition)?)?;
+            check_registers(&condition, isa)?;
+            if !statically_false(&condition) {
+                let reason = case.reason.clone();
+                undefined.push(Undefined { condition, reason });
+            }
+        }
         Ok(Self {
             effects,
+            undefined,
             pc,
             is_control_transfer,
             transfer_slots: 0,
@@ -324,6 +343,13 @@ impl PreparedInstruction {
         writes.registers.clear();
         writes.memory.clear();
         writes.pc = None;
+        writes.undefined = None;
+        for case in &self.undefined {
+            if eval(&case.condition, view)?.value == 1 {
+                writes.undefined = Some(case.reason.clone());
+                break;
+            }
+        }
         for effect in &self.effects {
             let (Effect::WriteRegister { guard, .. } | Effect::WriteMemory { guard, .. }) = effect;
             // A disabled effect has no reads, so a predicated load cannot fault.
@@ -423,6 +449,16 @@ impl PcConvention {
         Ok(writes.pc)
     }
 
+    /// Why the manual does not define `instruction` at the current PC, if so.
+    /// [`Self::step`] would run it anyway. See [`Undefined`].
+    pub fn undefined(
+        &self,
+        instruction: &PreparedInstruction,
+        state: &impl ReadState,
+    ) -> Result<Option<String>> {
+        Ok(self.writes(instruction, state)?.0.undefined)
+    }
+
     /// The writes of `instruction` at the current PC, and the address after it.
     fn writes(
         &self,
@@ -480,6 +516,8 @@ pub struct Step<'a> {
     /// The value it wrote to the PC, or `None` if it did not transfer control.
     /// This takes effect after the instruction's delay slots.
     pub target: Option<u128>,
+    /// See [`WriteSet::undefined`].
+    pub undefined: Option<String>,
 }
 
 /// Runs the program in a state's memory, one instruction at a time.
@@ -582,6 +620,7 @@ impl<'a> Runner<'a> {
             address: address.value,
             instruction: decoded,
             target: writes.pc,
+            undefined: writes.undefined,
         })
     }
 
@@ -1502,6 +1541,69 @@ mod tests {
         let mut rv = state();
         assert_eq!(PcConvention::RV32.step(&branch, &mut rv), Ok(Some(0x140)));
         assert_eq!(rv.registers[&1].value, 0x100);
+    }
+
+    /// The writes are still those of the effects.
+    #[test]
+    fn undefined_cases_are_reported_with_their_reason() {
+        let is = |value, expected: u32| equal(value, constant(expected.into(), 32));
+        let form = InstructionForm::new("cases")
+            .field(InstructionField::variable("rs", 4))
+            .derived_value(DerivedValue {
+                name: ValueName("operand".into()),
+                value: read_register_field("rs", 32),
+            })
+            .undefined_if(is(derived_value("operand"), 10), "rs holds 10")
+            .undefined_if(is(read(2), 21), "r2 holds 21")
+            .undefined_if(is(read(15), 0x108), "it is at 0x100");
+        // Neither the guard nor the new value of r2 matters.
+        let effects = vec![
+            Effect::write_register_if(bool_const(false), reg(3), read(1)),
+            Effect::write_register(reg(2), constant(21, 32)),
+        ];
+        let first = prepare_form(form.clone(), "0001", effects.clone()).unwrap();
+        let second = prepare_form(form, "0010", effects).unwrap();
+        let mut state = state();
+        let reason = |instruction: &PreparedInstruction, state: &MachineState| {
+            let writes = instruction.writes(state).unwrap();
+            assert_eq!(writes.registers()[0].1.value, 21);
+            writes.undefined().map(str::to_owned)
+        };
+        assert_eq!(reason(&first, &state).unwrap(), "rs holds 10");
+        assert_eq!(reason(&second, &state), None);
+        let at_pc = |convention: PcConvention| convention.undefined(&second, &state).unwrap();
+        assert_eq!(at_pc(PcConvention::ARM).unwrap(), "it is at 0x100");
+        assert_eq!(at_pc(PcConvention::RV32), None);
+        second.execute(&mut state).unwrap();
+        assert_eq!(reason(&second, &state).unwrap(), "r2 holds 21");
+        // A reused buffer forgets the reason.
+        let mut writes = first.writes(&state).unwrap();
+        state.registers.insert(2, BitWord::new(0, 32));
+        second.writes_into(&state, &mut writes).unwrap();
+        assert_eq!(writes.undefined(), None);
+    }
+
+    #[test]
+    fn undefined_cases_are_checked_like_effects() {
+        let prepare = |condition| {
+            let form = InstructionForm::new("cases").field(InstructionField::variable("rs", 4));
+            prepare_form(form.undefined_if(condition, "reason"), "0001", vec![])
+        };
+        let error = prepare(read(1)).unwrap_err();
+        assert!(matches!(error, EvalError::WidthMismatch { actual: 32, .. }));
+        let error = prepare(equal(read(9), constant(0, 32))).unwrap_err();
+        assert!(matches!(error, EvalError::UnknownRegister { .. }));
+        let error = prepare(field_is("none", 0, 4)).unwrap_err();
+        assert!(matches!(error, EvalError::Unresolved(_)));
+        // The encoding alone can decide it.
+        for (value, undefined) in [(1, Some("reason")), (2, None)] {
+            let writes = prepare(field_is("rs", value, 4)).unwrap();
+            assert_eq!(writes.writes(&state()).unwrap().undefined(), undefined);
+        }
+        // A read that fails is an error, not a defined instruction.
+        let load = equal(read_memory(constant(0x90, 32), 8), constant(0, 8));
+        let error = prepare(load).unwrap().writes(&state()).unwrap_err();
+        assert!(matches!(error, EvalError::Memory { address: 0x90, .. }));
     }
 
     #[test]
