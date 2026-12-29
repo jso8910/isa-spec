@@ -41,7 +41,9 @@ An alias operand is a name, a fixed value or, written `list+`, a register list w
 - `decode` and `encode` convert between bits and an `AsmInstruction`, which is a form and its operand values. A value that is out of range or misaligned is an error.
 - `format` prints an instruction. The caller supplies register names, which belong to the ABI, and the text of branch targets.
 - `forms[i].operands[j].bits` gives the instruction bit of every value bit, for generators.
-- `forms[i].encodings` gives every encoding of a form as bit patterns. `forms[i].distinct` lists the pairs of register operands that must differ. No pattern can say that, so the patterns also match words in which such registers are equal. These are not instructions, and `encode` and `decode` refuse them.
+- `forms[i].is_encoding(word)` says whether a word is an instruction of this form. Use it wherever there is a word.
+- `forms[i].distinct` lists the pairs of register operands that must differ. No single pattern can say that.
+- `forms[i].incomplete_patterns()` is for code that needs bit patterns, such as a generator of tables. They match every encoding of the form, but also words in which registers of `distinct` are equal. These are not instructions, so check `distinct` too.
 
 ## What is checked
 

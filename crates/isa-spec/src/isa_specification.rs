@@ -781,14 +781,14 @@ impl InstructionForm {
     /// [`Self::fields_to_encodings`] answers a narrower question. It needs
     /// the used values of each field, and refuses unnamed fields with free bits.
     pub(crate) fn matching_patterns(&self) -> Vec<Vec<Bit>> {
-        self.keep_fields_different(self.field_patterns())
+        self.keep_fields_different(self.incomplete_patterns())
     }
 
     /// Like [`Self::matching_patterns`], but without [`Predicate::FieldsDiffer`],
     /// so they also match words in which such fields are equal. Every other
     /// condition constrains each field on its own, so the patterns are the
     /// product of the choices for each field.
-    pub(crate) fn field_patterns(&self) -> Vec<Vec<Bit>> {
+    pub(crate) fn incomplete_patterns(&self) -> Vec<Vec<Bit>> {
         let mut patterns = vec![Vec::new()];
         let mut start = 0;
         for field in &self.fields {

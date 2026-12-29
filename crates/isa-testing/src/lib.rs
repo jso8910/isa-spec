@@ -63,9 +63,10 @@ pub fn check_records(
 pub fn random_words(syntax: &ResolvedSyntax, count: usize, mut use_word: impl FnMut(usize, u64)) {
     let mut rng = StdRng::seed_from_u64(1);
     for (index, form) in syntax.forms.iter().enumerate() {
+        let patterns = form.incomplete_patterns();
         let mut used = 0;
         while used < count {
-            let pattern = &form.encodings[rng.random_range(0..form.encodings.len())];
+            let pattern = &patterns[rng.random_range(0..patterns.len())];
             let word = pattern.bits.iter().fold(0, |word, bit| {
                 let set = match bit.is_concrete() {
                     true => *bit == Bit::High,
@@ -73,7 +74,7 @@ pub fn random_words(syntax: &ResolvedSyntax, count: usize, mut use_word: impl Fn
                 };
                 word << 1 | u64::from(set)
             });
-            if form.equal_operands(word).is_none() {
+            if form.is_encoding(word) {
                 use_word(index, word);
                 used += 1;
             }

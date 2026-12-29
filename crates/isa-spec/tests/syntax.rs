@@ -657,13 +657,25 @@ fn equal_registers_are_no_instruction() {
         let (op, d, s) = (bits >> 6, bits >> 3 & 7, bits & 7);
         let allowed = d != s && (op < 2 || op == 2 && s == 2);
         assert_eq!(syntax.decode(bits, 8).is_ok(), allowed, "{bits:#010b}");
-        // Consumers may use the patterns if they also check the pairs.
-        let word = BitPattern::parse(&format!("{bits:08b}"));
-        let mut forms = syntax.forms.iter();
-        let form = forms.find(|f| f.encodings.iter().any(|e| e.covers(&word)));
-        let listed = form.is_some_and(|f| f.equal_operands(bits).is_none());
-        assert_eq!(listed, allowed, "{bits:#010b}");
+        // `NEG` reads register 2 only, and no form has the last value of `op`.
+        for (index, form) in syntax.forms.iter().enumerate() {
+            let is_ours = allowed && index as u64 == op;
+            assert_eq!(form.is_encoding(bits), is_ours, "{bits:#010b}");
+        }
     }
+    let mul = &syntax.forms[0];
+    let matches = |word| {
+        let word = BitPattern::parse(word);
+        let mut patterns = mul.incomplete_patterns().iter();
+        patterns.any(|pattern| pattern.covers(&word))
+    };
+    assert!(mul.is_encoding(0b00_001_010) && matches("00001010"));
+    // The patterns cannot say that the registers are equal.
+    assert!(!mul.is_encoding(0b00_001_001) && matches("00001001"));
+    // Another form.
+    assert!(!mul.is_encoding(0b01_001_010) && !matches("01001010"));
+    // Too many bits.
+    assert!(!mul.is_encoding(0b1_00_001_010));
     let error = |form, operands: &[i64]| syntax.instruction(form, operands).unwrap_err();
     assert_eq!(
         error("MUL", &[1, 1]),
