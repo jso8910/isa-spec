@@ -845,7 +845,18 @@ impl<'a> ResolvedForm<'a> {
             return Err(at(format!("{a} and {b} must be different registers")));
         }
         if !self.is_encoding(bits) {
-            return Err(at(format!("the ISA does not allow {bits:#x}")));
+            // One register is often the reason, whatever the other operands are.
+            let forbidden = self.operands.iter().zip(values).find(|(operand, _)| {
+                let raw = operand.raw_bits(operand.extract(bits));
+                operand.operand.kind == OperandKind::Register
+                    && !self.shares(&[operand.fix(self.pattern.clone(), &raw)])
+            });
+            return Err(at(match forbidden {
+                Some((operand, value)) => {
+                    format!("{} cannot be register {value}", operand.operand.name)
+                }
+                None => format!("the ISA does not allow {bits:#x}"),
+            }));
         }
         Ok(bits)
     }
@@ -1572,8 +1583,6 @@ fn selectors(instruction: &Instruction, encoding: &InstructionForm, field: &str)
     search.found
 }
 
-/// Patterns of exactly the encodings that the form's predicate allows, sorted
-/// unless some fields must differ.
 fn patterns(patterns: Vec<Vec<Bit>>) -> Vec<BitPattern> {
     patterns.into_iter().map(BitPattern::new).collect()
 }

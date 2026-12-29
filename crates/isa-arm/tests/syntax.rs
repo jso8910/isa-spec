@@ -144,7 +144,7 @@ fn impossible_operands_are_rejected() {
         ("ADD_R_COND", &[1, 2, 3, 14], "cond 14 has no name"),
         ("LDR_I", &[1, 2, 4096], "offset 4096 is out of range"),
         ("LDRH_I", &[1, 2, -256], "offset -256 is out of range"),
-        ("LDR_I", &[15, 2, 0], "the ISA does not allow 0xe592f000"),
+        ("LDR_I", &[15, 2, 0], "rd cannot be register 15"),
         ("MUL", &[1, 1, 2], "rd and rm must be different registers"),
         (
             "MLAS_COND",
@@ -167,10 +167,10 @@ fn impossible_operands_are_rejected() {
             "rdhi and rm must be different registers",
         ),
         // The PC in a multiplication, as an amount of a shift and in `bx`.
-        ("MUL", &[15, 1, 2], "the ISA does not allow 0xe00f0291"),
-        ("SMLAL", &[1, 2, 3, 15], "the ISA does not allow 0xe0e21f93"),
-        ("LSL_R", &[0, 1, 15], "the ISA does not allow 0xe1a00f11"),
-        ("BX", &[15], "the ISA does not allow 0xe12fff1f"),
+        ("MUL", &[15, 1, 2], "rd cannot be register 15"),
+        ("SMLAL", &[1, 2, 3, 15], "rs cannot be register 15"),
+        ("LSL_R", &[0, 1, 15], "rs cannot be register 15"),
+        ("BX", &[15], "rn cannot be register 15"),
         (
             "LDR_R_POST",
             &[0, 1, 1, 1, 0],
@@ -188,12 +188,8 @@ fn impossible_operands_are_rejected() {
             "rd and rn must be different registers",
         ),
         ("SWP", &[1, 2, 1], "rd and rn must be different registers"),
-        ("STRB_I", &[15, 1, 0], "the ISA does not allow 0xe5c1f000"),
-        (
-            "ADD_RSR",
-            &[0, 15, 1, 0, 2],
-            "the ISA does not allow 0xe08f0211",
-        ),
+        ("STRB_I", &[15, 1, 0], "rd cannot be register 15"),
+        ("ADD_RSR", &[0, 15, 1, 0, 2], "rn cannot be register 15"),
         ("LDM", &[1, 0], "the ISA does not allow 0xe8910000"),
         ("B", &[6], "target 6 is not 8 plus a multiple of 4"),
         ("B", &[(1 << 25) + 8], "target 33554440 is out of range"),
