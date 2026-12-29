@@ -97,12 +97,13 @@ Source: the instruction set document, by section.
 | Instruction | Restriction | Source | In the specification |
 |---|---|---|---|
 | `sh`, `sha` with a constant | The amount is from -31 to 31 | "RI" | Not an instruction |
-| `sh`, `sha` with a register, also in an address | The value of Rs2 is from -31 to 31 | `sh` and `sha` in the list of instructions | Undefined case |
+| `sh`, `sha` with a register, also in an address | The value of Rs2 is from -31 to 31, even if the condition of the instruction is false. The manual makes no exception for that. | `sh` and `sha` in the list of instructions | Undefined case |
 | `popc`, `leadz`, `trailz` | F is 0. The manual does not say how they set the flags. LLVM does not know them with F = 1, so they have no syntax either. | "Population Count" and the two before | Undefined case |
 | RR other than `select`, to `%pc` | The condition is "always" | "RR" | Not an instruction |
 | RR, RRM | No reserved `JJJJJ` and `YL` | "RR", "RRM" | Not an instruction |
 | Stores | No register is `%pc` | "Instruction Interpretation" | Not an instruction |
 | Loads that update their base | Rd is not Rs1. The manual does not say which value wins. | None | Not an instruction |
+| Loads that update their base, with two registers as the address | Rd is not Rs2. The manual writes `RDEST <- mem(SRC1 OP2 SRC2)` and then `SRC1 <- SRC1 OP2 SRC2`, without saying whether the second uses the loaded value. This includes `r0` and `r1`, where it would not matter. | None | Not an instruction |
 | Loads that update their base | Rs1 is not `%pc`. The manual does not mention such a jump. | None | Not an instruction |
 | Stores that update their base | Rd is not Rs1, as in `st %r5, 4[*%r5]`. The manual does not say clearly whether the old or the new value is stored. | None | Not an instruction |
 
