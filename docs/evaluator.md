@@ -202,10 +202,10 @@ code, so the next signal shows every register, every changed byte and where a
 jump landed. The states often have limits, equal values and addresses that the
 instruction can use. The script fails if a form differs.
 
-Each form has 200 runs, except `mvn` and `mvns` of a constant into the PC, whose
-result is rarely an address that can be compared. They have 56 to 184. At most
-half of the runs of a form have no effect, such as those with a false condition.
-Every form has at least 53 runs with one, except `fence` and `fence.tso`, which
+Each form has 200 runs, except seven for `mvn` and `mvns` of a constant into the
+PC, whose result is rarely an address that can be compared. They have 56 to 184.
+At most half of the runs of a form have no effect, such as those with a false
+condition. Every form has at least 53 runs with one, except `fence` and `fence.tso`, which
 have none that a program can see. The script prints these numbers.
 
 Some runs of each form are recorded in `tests/data/qemu.txt` of the ISA's crate.
