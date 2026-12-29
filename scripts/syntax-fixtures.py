@@ -168,9 +168,10 @@ def lanai_templates():
             # LLVM writes `uld` with a constant offset as `ld`.
             loads = f"ld{sizes}" if not sizes and "x" not in address and "y" not in address else f"ld{sizes} uld{sizes}"
             # Neither can update the register that it loads or stores, and a store
-            # cannot use the PC.
-            yield loads, address.replace("{r}", "{e}") + ", {e}"
-            yield loads, address + ", %pc"
+            # cannot use the PC. A load that updates cannot load its index.
+            index, index_of_jump = ("{d}", "{m}") if "*" in address else ("{n}", "{n}")
+            yield loads, address.replace("{r}", "{e}").replace("{n}", index) + ", {e}"
+            yield loads, address.replace("{n}", index_of_jump) + ", %pc"
             yield f"st{sizes}", "{e}, " + address.replace("{r}", "{e}").replace("{n}", "{m}")
     yield "ld", "[{w}], {r}"
     yield "ld", "[{w}], %pc"
@@ -188,7 +189,7 @@ TARGETS = {
         "big_endian": True,
         "operands": {
             "r": choice(LANAI_REGISTERS), "e": choice(LANAI_REGISTERS),
-            "n": choice([*LANAI_REGISTERS, "%r1", "%pc"]), "m": choice([*LANAI_REGISTERS, "%r1"]),
+            "n": choice([*LANAI_REGISTERS, "%r1", "%pc"]), "d": choice([*LANAI_REGISTERS, "%r1", "%pc"]), "m": choice([*LANAI_REGISTERS, "%r1"]),
             "c": choice(LANAI_CONDITIONS), "k": lanai_constant(0), "a": lanai_constant(0xFFFF),
             # `and %r1, 0xffff...` is a `mov`.
             "o": lambda rng: str(0xFFFF0000 | rng.randrange(1 << 16)),
@@ -199,7 +200,7 @@ TARGETS = {
             "w": number(0, (1 << 21) - 1, 4),
             "x": choice("add addc sub subb and or xor".split()), "y": choice(["sh", "sha"]),
         },
-        "distinct": "e",
+        "distinct": "de",
         "templates": list(lanai_templates()),
         "samples": 3,
     },
