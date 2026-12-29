@@ -1,6 +1,6 @@
 //! Compares the syntax table with llvm-mc, whose output
 //! `scripts/syntax-fixtures.py` recorded, and the effects with a second reading
-//! of the manual. No emulator of the Lanai was found to compare with.
+//! of the manual.
 use std::{collections::HashSet, sync::LazyLock};
 
 use isa_lanai::{
@@ -558,14 +558,61 @@ fn names_agree_with_effects() {
     assert_eq!(conditional.len(), 18 + 14);
 }
 
+fn encode(form: &str, operands: &[i64]) -> u32 {
+    let instruction = SYNTAX.instruction(form, operands).unwrap();
+    SYNTAX.encode(&instruction).unwrap() as u32
+}
+
+/// `sub.f` and `subb` together subtract numbers of 64 bits, as LLVM uses them for
+/// `subc` and `sube`. That only works if `subb` is `a + ~b + C`.
+#[test]
+fn two_subtractions_make_one_of_64_bits() {
+    let mut runner = Runner::new(&MACHINE).unwrap();
+    for (a, b, has_borrow) in [
+        (0x7_0000_0005_u64, 0x2_0000_0003_u64, false),
+        (0x7_0000_0005, 0x2_0000_0005, false),
+        (0x7_0000_0005, 0x2_0000_0006, true),
+        (0x1_0000_0000, 1, true),
+        (0, 1, true),
+        (0, 0, false),
+        (0x8000_0000_0000_0000, 0xffff, true),
+    ] {
+        let halves = |number: u64| [number as u32, (number >> 32) as u32];
+        let ([a_low, a_high], [b_low, b_high]) = (halves(a), halves(b));
+        assert_eq!(a_low < b_low, has_borrow);
+        let with_registers = [encode("SUBS_R", &[6, 8, 10]), encode("SUBB_R", &[7, 9, 11])];
+        // Both halves of each `b` fit into 16 bits.
+        let with_constants = [
+            encode("SUBS_RI_LO", &[6, b_low.into(), 10]),
+            encode("SUBB_RI_LO", &[7, b_high.into(), 11]),
+        ];
+        // The first instruction sets the carry flag, whatever it was before.
+        for (program, carry) in [
+            (with_registers, false),
+            (with_registers, true),
+            (with_constants, false),
+            (with_constants, true),
+        ] {
+            let mut cpu = Cpu {
+                registers: [0; 32],
+                flags: [false, false, false, carry],
+            };
+            cpu.registers[2] = 0x1000;
+            cpu.registers[6..10].copy_from_slice(&[a_low, a_high, b_low, b_high]);
+            let mut found = state(&cpu, &program);
+            for _ in program {
+                runner.step(&mut found).unwrap();
+            }
+            let result = [10, 11].map(|number| found.registers[&number].value as u32);
+            assert_eq!(result, halves(a.wrapping_sub(b)), "{a:#x} - {b:#x}");
+        }
+    }
+}
+
 /// The call that `LanaiAsmPrinter` writes, and the return sequence under
 /// "Writing the Program Counter".
 #[test]
 fn a_call_returns_through_its_delay_slots() {
-    let encode = |form: &str, operands: &[i64]| {
-        let instruction = SYNTAX.instruction(form, operands).unwrap();
-        SYNTAX.encode(&instruction).unwrap() as u32
-    };
     let [pc_, sp, fp, rca] = [REG_PC, REG_SP, REG_FP, REG_RCA].map(|r| i64::from(r.0));
     let start = 0x1000;
     let program = [
@@ -613,10 +660,7 @@ fn a_call_returns_through_its_delay_slots() {
 #[test]
 fn relocations_fill_the_operand() {
     let elf = abi().elf;
-    let word = |form, operands: &[i64]| {
-        let instruction = SYNTAX.instruction(form, operands).unwrap();
-        (SYNTAX.encode(&instruction).unwrap() as u32).to_be_bytes()
-    };
+    let word = |form, operands: &[i64]| encode(form, operands).to_be_bytes();
     let symbol = 0x1234_8765;
     for (name, form, symbol, before, after) in [
         (

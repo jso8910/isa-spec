@@ -293,7 +293,10 @@ const ALU_OPS: [(&str, &str, AluOp); 7] = [
 
 impl AluOp {
     /// The addends and carry of an arithmetic operation. By the manual ("RI"),
-    /// `sub` is `a + ~b + 1` and `subb` is `a + ~b + C`.
+    /// `sub` is `a + ~b + 1` and `subb` is `a + ~b + C`. Its list of assembler
+    /// instructions says `a - b + C` for `subb`, which is one more. LLVM agrees
+    /// with "RI": `LanaiInstrInfo.td` uses `sub.f` for `subc` and `subb` for `sube`,
+    /// the two halves of a longer subtraction, which the carry flag links.
     fn sum(self, a: Expr, b: Expr) -> Option<(Expr, Expr, Expr)> {
         let carry = read_flag(REG_C);
         match self {

@@ -114,6 +114,8 @@ The manual contradicts itself about the amount of a register shift:
 
 The specification takes the second for what is undefined, because it is stricter, and the first for the value that the effects assume.
 
+It also contradicts itself about `subb`. The specification takes `a + ~b + C` from "RI". The list of instructions says `SRC1 - SRC2 + C`, which is one more. LLVM's `LanaiInstrInfo.td` agrees with "RI": it uses `sub.f` for `subc` and `subb` for `sube`, its two halves of a longer subtraction. A test subtracts 64-bit numbers with both.
+
 Allowed, but not fully defined:
 
 - `%pc` is undefined in a delay slot ("Instruction Interpretation"). No condition on operands can exclude it. `Runner` gives the address of the instruction itself.
