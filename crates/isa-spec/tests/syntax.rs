@@ -823,6 +823,10 @@ fn bad_selections_are_rejected() {
                 s.forms[0].name = "or".into();
             },
         ),
+        (
+            "OR: the effect that the ISA does not describe has no text",
+            &|_, s| s.forms[0].side_effects = Some(" ".into()),
+        ),
         ("OR: the ISA has no form alu/bse", &|_, s| {
             s.forms[0].form = "bse".into()
         }),

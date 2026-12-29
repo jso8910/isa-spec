@@ -85,11 +85,17 @@ fn names_agree_with_effects() {
         let writes_memory = !accesses.memory_writes.is_empty();
         assert_eq!(writes_memory, starts(&["ST", "SWP"]), "{name} {word:#x}");
 
-        // An exception return, an access with user rights, and a bus lock.
-        let hidden = to_pc && mnemonic.ends_with('S')
-            || starts(&["LDR", "STR"]) && mnemonic.ends_with('T')
-            || starts(&["SWP"]);
-        assert_eq!(SYNTAX.forms[form].form.side_effects, hidden, "{name}");
+        let hidden = if to_pc && mnemonic.ends_with('S') {
+            Some("SPSR")
+        } else if starts(&["LDR", "STR"]) && mnemonic.ends_with('T') {
+            Some("without privileges")
+        } else {
+            starts(&["SWP"]).then_some("locks the memory bus")
+        };
+        match (&SYNTAX.forms[form].form.side_effects, hidden) {
+            (Some(effect), Some(part)) => assert!(effect.contains(part), "{name}: {effect}"),
+            (effect, hidden) => assert_eq!(effect.as_deref(), hidden, "{name}"),
+        }
 
         let compares = starts(&["TST", "TEQ", "CMP", "CMN"]);
         let sets_flags = compares || mnemonic.ends_with('S') && !jumps && !to_pc;

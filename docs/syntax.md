@@ -32,6 +32,8 @@ In `text`, `$name` stands for an operand. Write `${name}` inside a word, as in `
 
 `except` leaves encodings out of a form when their text would mean something else. If one form writes a constant to the low half of a register and another to the high half, a constant of 0 has the same text in both. The second form excepts it, and a gap says why. A gap can have `except` too, for example for every value of an ignored field but zero.
 
+`side_effects("...")` marks a form that does something the ISA does not describe, such as a memory barrier. The text says what, as the end of a sentence that starts with "it", and tools show it when they refuse the instruction. An ISA without such a mark on any form claims that its effects are complete.
+
 An alias operand is a name, a fixed value or, written `list+`, a register list with at least two registers. ARM's `pop {r0, r1}` needs the last one, because `pop {r0}` means a different instruction.
 
 ## Using it
@@ -49,6 +51,7 @@ An alias operand is a name, a fixed value or, written `list+`, a register list w
 
 `syntax.validate(&isa)` performs only the checks. Each error names the form and the problem.
 
+- The text of a side effect is not empty.
 - Every form, field and alias target exists, and fixed values fit the ISA's fields.
 - Each field with free bits is either fixed or in exactly one operand. Fields already constant in the ISA may be left out.
 - The operand's fields suit its kind. `Register` operands use the ISA's register fields, and other kinds do not.
@@ -75,7 +78,7 @@ The table covers the 47 instructions of `isa_riscv::definitions::isa()`. That IS
 The table has 1,059 forms for the 23 instructions and 188 ISA forms of `isa_arm::definitions::isa()`, in the unified syntax (UAL) that LLVM prints for `armv4t`. `crates/isa-arm/src/syntax.rs` explains the names of the forms. An instruction has one form that always runs and one that takes the other 14 conditions, except that `b` has a form for each condition.
 
 - Two kinds of encodings are gaps: `mul` with a register in the field it ignores, and post-indexed halfword accesses with the write-back bit. The manual says not to use either.
-- Some forms are marked as having effects that the ISA leaves out. `ldrt` and similar use user-mode access rights, flag-setting instructions with the destination PC restore the CPSR, and `swp` locks the bus.
+- Some forms are [marked](#the-table) as having effects that the ISA leaves out. `ldrt` and similar access memory without privileges, flag-setting instructions with the destination PC restore the CPSR, and `swp` locks the bus.
 - `_RSI` forms and register offsets never encode `rrx`, so they do not read the carry flag for it. Their effects still mention it, and only the encodings show that it is not used.
 - In `mul` and `mla`, Rd differs from Rm. In long multiplies, RdHi, RdLo and Rm all differ. The ISA says so with `fields_differ`, so other encodings are not instructions. A code generator finds the pairs in `forms[i].distinct`.
 - The manual also forbids the PC in every multiply. The ISA, and so the table, still allows it. A code generator must leave out the PC itself.

@@ -68,8 +68,10 @@ pub struct AsmForm {
     /// `lw $rd, $offset($base)`. `$$` is a dollar sign.
     pub text: String,
     pub operands: Vec<Operand>,
-    /// Has an effect that the ISA does not describe, such as a memory barrier.
-    pub side_effects: bool,
+    /// What the instruction does that the ISA does not describe, as the end of
+    /// a sentence that starts with "it", such as "locks the memory bus". Tools
+    /// show it wherever they refuse the instruction because of this effect.
+    pub side_effects: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -185,7 +187,7 @@ impl AsmForm {
             except: vec![],
             text: text.into(),
             operands: operands.into_iter().collect(),
-            side_effects: false,
+            side_effects: None,
         }
     }
 
@@ -199,8 +201,9 @@ impl AsmForm {
         self
     }
 
-    pub fn side_effects(mut self) -> Self {
-        self.side_effects = true;
+    /// See [`Self::side_effects`](#structfield.side_effects).
+    pub fn side_effects(mut self, effect: &str) -> Self {
+        self.side_effects = Some(effect.into());
         self
     }
 }
@@ -738,6 +741,9 @@ impl<'a> ResolvedForm<'a> {
         if !form.name.starts_with(|c: char| c.is_ascii_uppercase()) || !form.name.chars().all(valid)
         {
             return Err("a name needs upper-case letters, digits and `_`".into());
+        }
+        if matches!(&form.side_effects, Some(effect) if effect.trim().is_empty()) {
+            return Err("the effect that the ISA does not describe has no text".into());
         }
         let (instruction, encoding) = find_form(isa, &form.instruction, &form.form)?;
         let fields = fields(encoding)?;

@@ -276,8 +276,10 @@ fn data_processing() -> Vec<AsmForm> {
                     format!("{text}{}", last.text),
                     registers.iter().cloned().chain(last.operands),
                 );
-                // Also copies SPSR to CPSR, which the ISA leaves out.
-                form.side_effects = to_pc && set_flags;
+                if to_pc && set_flags {
+                    let effect = "copies the saved program status register (SPSR) to the CPSR";
+                    form = form.side_effects(effect);
+                }
                 let form = fix_all(fix_all(form, &fixed), &last.fixed);
                 forms.extend(with_condition(&mnemonic, form));
             }
@@ -377,8 +379,11 @@ fn single_transfers() -> Vec<AsmForm> {
                     operands.extend(last.operands);
                     let text = format!("{rd}, {open}{}{close}", last.text);
                     let mut form = AsmForm::new(name, (instruction, &*isa_form), text, operands);
-                    // Accesses memory with user rights, which the ISA leaves out.
-                    form.side_effects = user;
+                    if user {
+                        let effect =
+                            "accesses memory without privileges, even in a privileged mode";
+                        form = form.side_effects(effect);
+                    }
                     let form = fix_all(fix_all(form, &fixed), &last.fixed);
                     forms.extend(with_condition(&mnemonic, form));
                 }
@@ -501,10 +506,9 @@ fn branches_and_swaps() -> Vec<AsmForm> {
         let operands = ["rd", "rm", "rn"].map(register);
         let text = "$rd, $rm, [$rn]";
         let name = mnemonic.to_uppercase();
-        // Locks the bus between the load and the store, which the ISA leaves out.
         let form = AsmForm::new(name, ("swap_ops", "base"), text, operands)
             .fix("is_byte_tfr", byte)
-            .side_effects();
+            .side_effects("locks the memory bus between the load and the store");
         forms.extend(with_condition(mnemonic, form));
     }
     forms
