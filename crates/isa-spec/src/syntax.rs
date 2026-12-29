@@ -18,7 +18,9 @@ use std::{
 
 use crate::{
     bit::{Bit, BitPattern, common_pattern, show},
-    instruction_semantics::FieldName,
+    instruction_semantics::{
+        Effect, Expr, FieldName, OperandRef, RegisterRef, immediate_field, register_field,
+    },
     isa_specification::{DecodeIndex, ISA, Instruction, InstructionField, InstructionForm},
     machine::word_to_bits,
 };
@@ -287,7 +289,7 @@ pub struct ResolvedForm<'a> {
     /// a word is not an instruction, so check `distinct` as well.
     pub encodings: Vec<BitPattern>,
     /// Pairs of operands that must not be equal, as indexes in `operands`, the
-    /// lower one first. Both are registers with the same encoding.
+    /// lower one first. Both are registers, and equal bits mean the same one.
     pub distinct: Vec<[usize; 2]>,
     /// Exactly the encodings of this form that the ISA allows. They never overlap
     /// those of another form of the instruction.
@@ -786,7 +788,14 @@ impl<'a> ResolvedForm<'a> {
         }
         let selection = leave_out(encoding, &fields, selection, &form.except)?;
         let mut encodings = intersect(&allowed, &selection);
-        let distinct = distinct_operands(encoding, &fields, &pattern, &operands, &mut encodings)?;
+        let distinct = distinct_operands(
+            instruction,
+            encoding,
+            &fields,
+            &pattern,
+            &operands,
+            &mut encodings,
+        )?;
         let exact = match distinct[..] {
             [] => encodings.clone(),
             _ => intersect(&allowed_encodings(encoding), &selection),
@@ -1415,6 +1424,7 @@ fn leave_out(
 /// The pairs of operands that a condition of the form keeps different. If one
 /// side is fixed instead of an operand, its value is removed from `encodings`.
 fn distinct_operands(
+    instruction: &Instruction,
     encoding: &InstructionForm,
     fields: &Fields,
     pattern: &BitPattern,
@@ -1453,11 +1463,91 @@ fn distinct_operands(
                 "fields `{a}` and `{b}` must differ, so each must be fixed or a register operand"
             ));
         };
+        let [ours, theirs] = names.map(|name| selectors(instruction, encoding, name));
+        if ours != theirs {
+            let [a, b] = names;
+            return Err(format!(
+                "fields `{a}` and `{b}` must differ, but the effects do not use them for the \
+                 same registers"
+            ));
+        }
         distinct.push([a.min(b), a.max(b)]);
     }
     distinct.sort_unstable();
     distinct.dedup();
     Ok(distinct)
+}
+
+/// Every way in which the effects calculate a register's number from a field,
+/// with an empty name for the field, so that those of two fields can be compared.
+fn selectors(instruction: &Instruction, encoding: &InstructionForm, field: &str) -> HashSet<Expr> {
+    struct Search<'a> {
+        encoding: &'a InstructionForm,
+        field: &'a str,
+        found: HashSet<Expr>,
+    }
+    impl Search<'_> {
+        /// The expression without derived values, and with a nameless field.
+        fn resolve(&self, expression: Expr) -> Expr {
+            match expression {
+                Expr::DerivedValue(name) => {
+                    let mut derived = self.encoding.derived_values.iter();
+                    match derived.find(|value| value.name == name) {
+                        Some(value) => self.resolve(value.value.clone()),
+                        None => Expr::DerivedValue(name),
+                    }
+                }
+                Expr::Operand(OperandRef::RegisterField(RegisterRef::FromField(name)))
+                    if name == self.field =>
+                {
+                    register_field("")
+                }
+                Expr::Operand(OperandRef::ImmediateField(name)) if name == self.field => {
+                    immediate_field("")
+                }
+                other => other.map_children(|child| self.resolve(child)),
+            }
+        }
+
+        /// Takes a register's number if it depends on the field.
+        fn select(&mut self, number: &Expr) {
+            if uses_nameless_field(number) {
+                self.found.insert(number.clone());
+            }
+        }
+
+        fn visit(&mut self, expression: &Expr) {
+            if let Expr::ReadRegister { register, .. } = expression {
+                self.select(register);
+            }
+            expression.visit_children(|child| self.visit(child));
+        }
+    }
+    fn uses_nameless_field(expression: &Expr) -> bool {
+        let mut uses = *expression == register_field("") || *expression == immediate_field("");
+        expression.visit_children(|child| uses |= uses_nameless_field(child));
+        uses
+    }
+
+    let mut search = Search {
+        encoding,
+        field,
+        found: HashSet::new(),
+    };
+    for effect in &instruction.effects {
+        let number = search.resolve(effect.destination().clone());
+        if !effect.is_memory() {
+            search.select(&number);
+        }
+        search.visit(&number);
+        let (Effect::WriteRegister { guard, value, .. } | Effect::WriteMemory { guard, value, .. }) =
+            effect;
+        for part in [guard, value] {
+            let part = search.resolve(part.clone());
+            search.visit(&part);
+        }
+    }
+    search.found
 }
 
 /// Patterns of exactly the encodings that the form's predicate allows, sorted

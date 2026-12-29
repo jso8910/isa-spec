@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use isa_spec::{
     bit::BitPattern,
+    instruction_semantics::{Effect, concat, constant, read_register_field, register_field},
     isa_specification::{
         ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, Predicate,
         StackDirection, StackPointer, and, c, field_eq, field_in, fields_differ,
@@ -697,6 +698,17 @@ fn bad_uses_of_different_registers_are_rejected() {
         s.gaps.push(gap.fix("d", "010").fix("s", "010"));
     });
     assert_eq!(message, "mul/base: a declared gap matches nothing");
+    // `d` names the registers from 8 on, so equal fields are different registers.
+    let message = error(&|isa, _| {
+        let high = concat([constant(1, 1), register_field("d")]);
+        let value = read_register_field("s", 32);
+        isa.instructions[0].effects = vec![Effect::write_register(high, value)];
+    });
+    assert_eq!(
+        message,
+        "MUL: fields `d` and `s` must differ, but the effects do not use them for the same \
+         registers"
+    );
     // The values of two numbers can differ although the fields are equal.
     let message = error(&|isa, s| {
         let field = &mut isa.instructions[0].forms[0].fields[2];

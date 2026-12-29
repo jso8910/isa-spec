@@ -93,8 +93,8 @@ The table has 1,059 forms for the 23 instructions and 188 ISA forms of `isa_arm:
 
 The tests of RV32IM, ARM and Lanai use the checks in `crates/isa-testing`. They compare a table with recorded output from `llvm-mc` 23.1.7, for random operands of every form and alias. They also decode, print and encode random words of every form, and require a different text for each word.
 
-- `crates/isa-arm/tests/syntax.rs` has 2,388 records for ARM, with no allowed difference. LLVM cannot print ARM without aliases. It refuses to assemble some instructions with the destination PC, such as `ldrb pc, [r0]`, so only its disassembler checks those. Another test compares the names of the forms with the ISA's effects: when they write registers, the PC, memory and flags, and when they read flags.
+- `crates/isa-arm/tests/syntax.rs` has 2,388 records for ARM, with no allowed difference. LLVM cannot print ARM without aliases. It refuses to assemble some instructions with the destination PC, such as `ldrb pc, [r0]`, so only its disassembler checks those. `crates/isa-arm/tests/decode.rs` compares the multiplications that need different registers with the manual's rule, for every choice of registers, and with recorded warnings of the GNU assembler, because `llvm-mc` accepts them all. Another test compares the names of the forms with the ISA's effects: when they write registers, the PC, memory and flags, and when they read flags.
 - `crates/isa-riscv/tests/syntax.rs` has 883 records for RV32IM. Encodings and text must match, both with and without aliases. One difference is allowed: LLVM prints `auipc zero, N` as `lpad N`, from an extension that RV32IM does not have.
 - `crates/isa-spec/tests/syntax.rs` tests each operand kind on all encodings of a small ISA, and each validation error with a table that has that mistake.
 
-Run `scripts/syntax-fixtures.py` to record the data again. To test another ISA that LLVM supports, add its operand templates there.
+Run `scripts/syntax-fixtures.py` and `scripts/arm-register-fixtures.py` to record the data again. To test another ISA that LLVM supports, add its operand templates there.
