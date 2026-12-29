@@ -256,6 +256,10 @@ fn data_processing() -> Vec<AsmForm> {
             }
             let is_mov = op == "mov";
             for last in second_operands(is_mov, !(is_mov && to_pc)) {
+                // A shift by a register cannot use the PC.
+                if to_pc && last.isa_form == "register_shifted_register" {
+                    continue;
+                }
                 let kind = match last.isa_form {
                     "immediate" => "imm",
                     _ => "reg",
@@ -338,20 +342,20 @@ fn single_transfers() -> Vec<AsmForm> {
     ] {
         let halfword = field == sh;
         let prefix = if halfword { "hwtfr_" } else { "" };
-        let targets = match mnemonic.starts_with("ld") {
-            true => vec![
-                (format!("{prefix}load_ops"), false),
-                (
-                    format!("branch_ops_{}", if halfword { "hwtfr" } else { "data_tfr" }),
-                    true,
-                ),
+        // Only a whole word can be loaded into the PC.
+        let targets = match mnemonic {
+            "ldr" => vec![
+                ("load_ops".into(), false),
+                ("branch_ops_data_tfr".into(), true),
             ],
-            false => vec![(format!("{prefix}store_ops"), false)],
+            "strb" => vec![("store_byte_ops".into(), false)],
+            _ if mnemonic.starts_with("ld") => vec![(format!("{prefix}load_ops"), false)],
+            _ => vec![(format!("{prefix}store_ops"), false)],
         };
         for (instruction, to_pc) in &targets {
             for (t, mode, isa_mode, before, write, open, close) in modes {
                 let user = t == "t";
-                if user && halfword {
+                if user && (halfword || *to_pc) {
                     continue;
                 }
                 for last in offsets(halfword) {
@@ -561,7 +565,7 @@ fn gaps() -> Vec<Gap> {
             .fix("do_mul_accum", "0")
             .except("rn_addr", "0000"),
     ];
-    for instruction in ["hwtfr_load_ops", "hwtfr_store_ops", "branch_ops_hwtfr"] {
+    for instruction in ["hwtfr_load_ops", "hwtfr_store_ops"] {
         for form in ["immediate_offset_post", "register_offset_post"] {
             let reason = "the manual forbids the write-back bit with a post-indexed halfword, \
                           which updates the base anyway";

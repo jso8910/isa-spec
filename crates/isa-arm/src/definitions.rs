@@ -732,21 +732,6 @@ fn transfer_writes_back(pre_field: &str, writeback_field: &str) -> Expr {
     or_expr(if_field(pre_field, 0), if_field(writeback_field, 1))
 }
 
-/// Manual 10.7: a load writes the base back in its second cycle and the
-/// loaded data in its third, so with Rd = Rn the loaded value wins.
-fn load_writeback_guard(mode: TransferMode, guard: Expr) -> Expr {
-    match mode {
-        TransferMode::Load => guard_and(
-            guard,
-            not_expr(equal(
-                immediate_field("rn_addr"),
-                immediate_field("rd_addr"),
-            )),
-        ),
-        TransferMode::Store => guard,
-    }
-}
-
 fn byte_or_word_load_value(address: Expr) -> Expr {
     select(
         if_field("is_byte_tfr", 1),
@@ -776,10 +761,7 @@ fn data_transfer_effects(mode: TransferMode) -> Vec<Effect> {
         TransferMode::Load => bool_const(false),
         TransferMode::Store => guard.clone(),
     };
-    let writeback_guard = load_writeback_guard(
-        mode,
-        guard_all([guard, transfer_writes_back("is_pre_idx", "do_writeback")]),
-    );
+    let writeback_guard = guard_and(guard, transfer_writes_back("is_pre_idx", "do_writeback"));
 
     // Non-simplified ARM7TDMI word-load behavior for little-endian unaligned addresses:
     // let precise_word = rotate_right(
@@ -840,10 +822,7 @@ fn hwtfr_effects(mode: TransferMode) -> Vec<Effect> {
             field_is("sh_bits", HWTFR_SH_UNSIGNED_HALFWORD, 2),
         ]),
     };
-    let writeback_guard = load_writeback_guard(
-        mode,
-        guard_all([guard, transfer_writes_back("is_pre_idx", "do_writeback")]),
-    );
+    let writeback_guard = guard_and(guard, transfer_writes_back("is_pre_idx", "do_writeback"));
 
     // Non-simplified ARM7TDMI halfword behavior depends on BIGEND and returns
     // unpredictable data when bit 0 of a halfword address is set. The simplified
@@ -857,7 +836,7 @@ fn hwtfr_effects(mode: TransferMode) -> Vec<Effect> {
         Effect::write_memory_if(
             store_guard,
             address,
-            extract(read_register_field_with_pc_delta("rd_addr", 4), 15, 0),
+            extract(read_register_field("rd_addr", 32), 15, 0),
             16,
         ),
         Effect::write_register_if(
@@ -1324,13 +1303,18 @@ fn swp_valid_predicate() -> Predicate {
         not_pc("rn_addr"),
         not_pc("rd_addr"),
         not_pc("rm_addr"),
+        // Pages A4-213 and A4-215 of the ARM Architecture Reference Manual.
+        fields_differ(["rn_addr", "rd_addr"]),
+        fields_differ(["rn_addr", "rm_addr"]),
     ])
 }
 
 /// The ways in which a load or store uses its base register, as endings of the
 /// names of forms. `_pre` and `_post` update it, before and after the access.
 ///
-/// The PC cannot be updated (sections 4.9.4 and 4.10.5).
+/// The PC cannot be updated (sections 4.9.4 and 4.10.5 of the data sheet), and
+/// neither can the register that is loaded or stored (chapter A4 of the ARM
+/// Architecture Reference Manual, at each instruction).
 fn base_modes() -> [(&'static str, Predicate); 4] {
     let bits = |pre, writeback| {
         and([
@@ -1339,15 +1323,25 @@ fn base_modes() -> [(&'static str, Predicate); 4] {
         ])
     };
     let pc_base = field_eq("rn_addr", REG_PC_BITS);
+    let updated = and([not_pc("rn_addr"), fields_differ(["rn_addr", "rd_addr"])]);
     [
         ("", and([not_pc("rn_addr"), bits(BIT_SET, BIT_CLEAR)])),
-        ("_pre", and([not_pc("rn_addr"), bits(BIT_SET, BIT_SET)])),
-        (
-            "_post",
-            and([not_pc("rn_addr"), field_eq("is_pre_idx", BIT_CLEAR)]),
-        ),
+        ("_pre", and([updated.clone(), bits(BIT_SET, BIT_SET)])),
+        ("_post", and([updated, field_eq("is_pre_idx", BIT_CLEAR)])),
         ("_pc_base", and([pc_base, bits(BIT_SET, BIT_CLEAR)])),
     ]
+}
+
+/// The offset register of a load or store. An update of the base by itself is
+/// forbidden in section 4.9.5 of the data sheet for a post-indexed `ldr` or
+/// `str`, and on pages A5-25 to A5-40 of the ARM Architecture Reference Manual
+/// for the others.
+fn offset_register_predicate(mode: &str) -> Predicate {
+    let differs = match mode {
+        "_pre" | "_post" => fields_differ(["rn_addr", "rm_addr"]),
+        _ => Predicate::Always,
+    };
+    and([not_pc("rm_addr"), differs])
 }
 
 fn dproc_operand_predicate(mnemonic: &str) -> Predicate {
@@ -1374,14 +1368,11 @@ fn dproc_register_shifted_register_form(
             c(ENC_BIT_HIGH),
             rm_addr(),
         ])
-        .derived_value(dv(
-            "operand1",
-            read_register_field_with_pc_delta("rn_addr", 4),
-        ))
+        .derived_value(dv("operand1", read_register_field("rn_addr", 32)))
         .derived_value(dv(
             "operand2",
             arm_shift(
-                read_register_field_with_pc_delta("rm_addr", 4),
+                read_register_field("rm_addr", 32),
                 immediate_field("op2_shift_type"),
                 extract(read_register_field("rs_addr", 32), 7, 0),
                 true,
@@ -1390,15 +1381,16 @@ fn dproc_register_shifted_register_form(
         .derived_value(dv(
             "shifter_carry_out",
             arm_shift_carry_out(
-                read_register_field_with_pc_delta("rm_addr", 4),
+                read_register_field("rm_addr", 32),
                 immediate_field("op2_shift_type"),
                 extract(read_register_field("rs_addr", 32), 7, 0),
                 true,
             ),
         ))
         .when(and([
-            // Section 4.5.2.
-            not_pc("rs_addr"),
+            // Section 4.5.2 of the data sheet forbids Rs. Pages A5-10 to A5-16 of
+            // the ARM Architecture Reference Manual forbid all four registers.
+            and(["rn_addr", "rd_addr", "rs_addr", "rm_addr"].map(not_pc)),
             field_eq("data_proc_opcode", opcode_bits),
             set_flags_predicate,
             rd_predicate,
@@ -1691,13 +1683,6 @@ pub fn branch_ops_dproc() -> Instruction {
                 dproc_operand_predicate(mnemonic),
             ]);
             instruction = instruction
-                .form(dproc_register_shifted_register_form(
-                    format!("{form_prefix}_register_shifted_register"),
-                    opcode_bits,
-                    set_flags(),
-                    field_eq("set_flags", set_flags_bits),
-                    extra_predicate.clone(),
-                ))
                 .form(dproc_register_immediate_shift_form(
                     format!("{form_prefix}_register_immediate_shift"),
                     opcode_bits,
@@ -1877,11 +1862,7 @@ fn hwtfr_reg_offset_form(
                 "is_up_offset",
             ),
         ))
-        .when(and([
-            cond_valid_predicate(),
-            not_pc("rm_addr"),
-            extra_predicate,
-        ]))
+        .when(and([cond_valid_predicate(), extra_predicate]))
 }
 
 fn hwtfr_imm_offset_form(
@@ -1950,7 +1931,7 @@ fn hwtfr_category(
             .form(hwtfr_reg_offset_form(
                 &format!("register_offset{suffix}"),
                 is_load_bits,
-                allowed.clone(),
+                and([allowed.clone(), offset_register_predicate(suffix)]),
             ))
             .form(hwtfr_imm_offset_form(
                 &format!("immediate_offset{suffix}"),
@@ -1961,6 +1942,8 @@ fn hwtfr_category(
     instruction.effects(hwtfr_effects(mode))
 }
 
+/// Loading the PC is forbidden on pages A4-54, A4-56 and A4-58 of the ARM
+/// Architecture Reference Manual.
 pub fn hwtfr_load_ops() -> Instruction {
     hwtfr_category(
         "hwtfr_load_ops",
@@ -1983,24 +1966,10 @@ pub fn hwtfr_store_ops() -> Instruction {
     hwtfr_category(
         "hwtfr_store_ops",
         BIT_CLEAR,
-        and([field_eq("sh_bits", HWTFR_SH_UNSIGNED_HALFWORD_BITS)]),
-    )
-}
-
-pub fn branch_ops_hwtfr() -> Instruction {
-    hwtfr_category(
-        "branch_ops_hwtfr",
-        BIT_SET,
+        // Page A4-204 of the ARM Architecture Reference Manual forbids the PC.
         and([
-            field_eq("rd_addr", REG_PC_BITS),
-            field_in(
-                "sh_bits",
-                [
-                    HWTFR_SH_UNSIGNED_HALFWORD_BITS,
-                    HWTFR_SH_SIGNED_BYTE_BITS,
-                    HWTFR_SH_SIGNED_HALFWORD_BITS,
-                ],
-            ),
+            not_pc("rd_addr"),
+            field_eq("sh_bits", HWTFR_SH_UNSIGNED_HALFWORD_BITS),
         ]),
     )
 }
@@ -2044,11 +2013,7 @@ fn data_tfr_register_offset_form(
                 "is_up_offset",
             ),
         ))
-        .when(and([
-            cond_valid_predicate(),
-            not_pc("rm_addr"),
-            extra_predicate,
-        ]))
+        .when(and([cond_valid_predicate(), extra_predicate]))
 }
 
 fn data_tfr_immediate_offset_form(
@@ -2100,12 +2065,13 @@ fn data_tfr_category(
     };
     let mut instruction = Instruction::new(name, 32);
     for (suffix, base) in base_modes() {
-        let allowed = and([extra_predicate.clone(), base]);
-        // Section 4.9.5: post-indexing by the base register itself.
-        let offset = match suffix {
-            "_post" => fields_differ(["rn_addr", "rm_addr"]),
+        // `ldrt` cannot load the PC (page A4-60 of the ARM Architecture Reference
+        // Manual). It is the post-indexed load with the write-back bit.
+        let user = match (name, suffix) {
+            ("branch_ops_data_tfr", "_post") => field_eq("do_writeback", BIT_CLEAR),
             _ => Predicate::Always,
         };
+        let allowed = and([extra_predicate.clone(), base, user]);
         let mut by_number = data_tfr_immediate_offset_form(
             &format!("immediate_offset{suffix}"),
             is_load_bits,
@@ -2116,7 +2082,7 @@ fn data_tfr_category(
             .form(data_tfr_register_offset_form(
                 &format!("register_offset{suffix}"),
                 is_load_bits,
-                and([allowed, offset]),
+                and([allowed, offset_register_predicate(suffix)]),
             ))
             .form(by_number);
     }
@@ -2128,14 +2094,26 @@ pub fn load_ops() -> Instruction {
 }
 
 pub fn store_ops() -> Instruction {
-    data_tfr_category("store_ops", BIT_CLEAR, Predicate::Always)
+    data_tfr_category("store_ops", BIT_CLEAR, field_eq("is_byte_tfr", BIT_CLEAR))
 }
 
+/// Unlike a word, a byte of the PC cannot be stored (pages A4-195 and A4-197 of
+/// the ARM Architecture Reference Manual).
+pub fn store_byte_ops() -> Instruction {
+    let allowed = and([field_eq("is_byte_tfr", BIT_SET), not_pc("rd_addr")]);
+    data_tfr_category("store_byte_ops", BIT_CLEAR, allowed)
+}
+
+/// Pages A4-46 and A4-48 of the ARM Architecture Reference Manual forbid loading
+/// a byte into the PC.
 pub fn branch_ops_data_tfr() -> Instruction {
     mark_unrestrictable_forms(data_tfr_category(
         "branch_ops_data_tfr",
         BIT_SET,
-        field_eq("rd_addr", REG_PC_BITS),
+        and([
+            field_eq("rd_addr", REG_PC_BITS),
+            field_eq("is_byte_tfr", BIT_CLEAR),
+        ]),
     ))
 }
 
@@ -2215,6 +2193,7 @@ pub fn instructions() -> Vec<Instruction> {
         hwtfr_load_ops(),
         block_load_ops(),
         store_ops(),
+        store_byte_ops(),
         hwtfr_store_ops(),
         block_store_ops(),
         arithmetic_s0_reg_op2(),
@@ -2232,7 +2211,6 @@ pub fn instructions() -> Vec<Instruction> {
         branch_ops_bx(),
         branch_ops_dproc(),
         branch_ops_data_tfr(),
-        branch_ops_hwtfr(),
         branch_ops_block_tfr(),
     ]
 }

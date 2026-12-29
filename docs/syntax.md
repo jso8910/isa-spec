@@ -75,7 +75,7 @@ The table covers the 47 instructions of `isa_riscv::definitions::isa()`. That IS
 
 ## ARM7TDMI
 
-The table has 1,059 forms for the 23 instructions and 188 ISA forms of `isa_arm::definitions::isa()`, in the unified syntax (UAL) that LLVM prints for `armv4t`. `crates/isa-arm/src/syntax.rs` explains the names of the forms. An instruction has one form that always runs and one that takes the other 14 conditions, except that `b` has a form for each condition.
+The table has 915 forms for the 23 instructions and 188 ISA forms of `isa_arm::definitions::isa()`, in the unified syntax (UAL) that LLVM prints for `armv4t`. `crates/isa-arm/src/syntax.rs` explains the names of the forms. An instruction has one form that always runs and one that takes the other 14 conditions, except that `b` has a form for each condition.
 
 - Two kinds of encodings are gaps: `mul` with a register in the field it ignores, and post-indexed halfword accesses with the write-back bit. The manual says not to use either.
 - Some forms are [marked](#the-table) as having effects that the ISA leaves out. `ldrt` and similar access memory without privileges, flag-setting instructions with the destination PC restore the CPSR, and `swp` locks the bus.
@@ -97,7 +97,7 @@ The table has 1,059 forms for the 23 instructions and 188 ISA forms of `isa_arm:
 
 The tests of RV32IM, ARM and Lanai use the checks in `crates/isa-testing`. They compare a table with recorded output from `llvm-mc` 23.1.7, for random operands of every form and alias. They also decode, print and encode random words of every form, and require a different text for each word.
 
-- `crates/isa-arm/tests/syntax.rs` has 2,388 records for ARM, with no allowed difference. LLVM cannot print ARM without aliases. It refuses to assemble some instructions with the destination PC, such as `ldrb pc, [r0]`, so only its disassembler checks those. `crates/isa-arm/tests/decode.rs` compares the instructions that forbid some registers with the manual, for every choice of registers, and with recorded messages of the GNU assembler, because `llvm-mc` accepts most of them. Another test compares the names of the forms with the ISA's effects: when they write registers, the PC, memory and flags, and when they read flags.
+- `crates/isa-arm/tests/syntax.rs` has 2,035 records for ARM, with no allowed difference. LLVM cannot print ARM without aliases. `crates/isa-arm/tests/decode.rs` compares the instructions that forbid some registers with the manuals, for every choice of registers, and with recorded messages of the GNU assembler, because `llvm-mc` accepts most of them. Another test compares the names of the forms with the ISA's effects: when they write registers, the PC, memory and flags, and when they read flags.
 - `crates/isa-riscv/tests/syntax.rs` has 883 records for RV32IM. Encodings and text must match, both with and without aliases. One difference is allowed: LLVM prints `auipc zero, N` as `lpad N`, from an extension that RV32IM does not have.
 - `crates/isa-spec/tests/syntax.rs` tests each operand kind on all encodings of a small ISA, and each validation error with a table that has that mistake.
 

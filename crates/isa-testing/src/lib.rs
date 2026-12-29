@@ -44,7 +44,7 @@ pub fn check_records(
 
         // The other tool assembled the input to this word, so it must be one of
         // our spellings of the same word.
-        let mut spelled = input == "-" || input == ours;
+        let mut spelled = input == ours;
         for alias in syntax.aliases_of(&instruction) {
             let text = text(&alias.text);
             spelled |= text == input;

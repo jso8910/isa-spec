@@ -55,9 +55,14 @@ fn structured_words(isa: &ISA, per_form: usize, rng: &mut StdRng) -> Vec<u32> {
         .collect()
 }
 
-/// Whether the manual allows this word and [`isa`] has its instruction. Written
-/// from chapter 4 of ARM DDI 0029E, not from the ISA.
+/// Whether [`isa`] has the word's instruction and both manuals allow the word.
 fn is_instruction(word: u32) -> bool {
+    is_in_data_sheet(word) && is_predictable(word)
+}
+
+/// Whether the instructions of the data sheet that [`isa`] has allow this word.
+/// Written from chapter 4 of ARM DDI 0029E, not from the ISA.
+fn is_in_data_sheet(word: u32) -> bool {
     let bits = |low: u32, width: u32| word >> low & ((1 << width) - 1);
     let bit = |index: u32| bits(index, 1) == 1;
     let (rn, rd, rs, rm) = (bits(16, 4), bits(12, 4), bits(8, 4), bits(0, 4));
@@ -106,6 +111,37 @@ fn is_instruction(word: u32) -> bool {
         4 => !bit(22) && bits(0, 16) != 0 && rn != 15,
         5 => true,
         _ => false,
+    }
+}
+
+/// Whether ARM DDI 0100I leaves the registers of this word predictable. Written
+/// from its pages, not from the ISA, for words that [`is_in_data_sheet`] allows.
+fn is_predictable(word: u32) -> bool {
+    let bits = |low: u32, width: u32| word >> low & ((1 << width) - 1);
+    let bit = |index: u32| bits(index, 1) == 1;
+    let (rn, rd, rs, rm) = (bits(16, 4), bits(12, 4), bits(8, 4), bits(0, 4));
+    let updates_base = !bit(24) || bit(21);
+    match (bits(25, 3), bit(7), bit(4)) {
+        (0, true, true) => match (bits(5, 2), bit(24)) {
+            // Multiplications. The data sheet forbids more.
+            (0, false) => true,
+            // `swp`, A4-213 and A4-215.
+            (0, true) => rn != rd && rn != rm,
+            // Halfwords, A4-54 to A4-59, A4-204, A4-205, A5-38 and A5-40.
+            _ => rd != 15 && !(updates_base && (rn == rd || !bit(22) && rn == rm)),
+        },
+        // `bx`, A4-20.
+        (0, false, true) if bits(20, 5) == 0b10010 => true,
+        // A shift by a register, A5-10 to A5-16.
+        (0, false, true) => [rn, rd, rs, rm].iter().all(|&r| r != 15),
+        // Words and bytes, A4-43 to A4-48, A4-60, A4-61, A4-193 to A4-197, A4-206,
+        // A4-207, A5-25, A5-27, A5-30 and A5-32.
+        (class @ (2 | 3), _, _) => {
+            let (is_load, is_byte, is_user) = (bit(20), bit(22), !bit(24) && bit(21));
+            !(rd == 15 && (is_byte || is_load && is_user))
+                && !(updates_base && (rn == rd || class == 3 && rn == rm))
+        }
+        _ => true,
     }
 }
 
@@ -209,21 +245,10 @@ fn another_assembler_agrees_on_registers() {
             *differences.entry(parts[2]).or_insert(0) += 1;
         }
     }
-    let r15 = "Warning: using r15 results in unpredictable behaviour";
-    let twice = format!("{r15}; {r15}");
-    let thrice = format!("{twice}; {r15}");
     let expected = [
-        // It accepts post-indexed accesses with Rm = Rn, which 4.9.5 forbids.
-        ("-", 22),
-        // The data sheet defines the others or does not mention them.
-        ("Error: Rn must not overlap other operands", 12),
-        ("Error: r15 not allowed here", 134),
-        ("Warning: destination register same as write-back base", 64),
-        ("Warning: source register same as write-back base", 40),
-        (r15, 40),
-        (&*twice, 16),
-        (&*thrice, 2),
-        // Section 4.11.6 defines both.
+        // It accepts updates of a base by itself.
+        ("-", 50),
+        // Section 4.11.6 of the data sheet defines both.
         (
             "Warning: writeback of base register when in register list is UNPREDICTABLE",
             12,

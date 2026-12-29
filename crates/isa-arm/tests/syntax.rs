@@ -1,6 +1,6 @@
 //! Compares the assembly syntax table with llvm-mc, whose output
 //! `scripts/syntax-fixtures.py` recorded, and with the ISA's effects.
-use std::{collections::HashSet, sync::LazyLock};
+use std::sync::LazyLock;
 
 use isa_arm::{
     definitions::{flags, gpr},
@@ -32,7 +32,7 @@ fn with_names(check: impl Fn(&OperandNames)) {
 #[test]
 fn the_machine_is_consistent() {
     MACHINE.validate().unwrap();
-    assert_eq!(SYNTAX.forms.len(), 1059);
+    assert_eq!(SYNTAX.forms.len(), 915);
     // As in llvm-mc's `@ encoding:`.
     assert_eq!(MACHINE.syntax.comment, "@");
 }
@@ -53,7 +53,6 @@ fn random_encodings_round_trip() {
 fn names_agree_with_effects() {
     let isa = &MACHINE.isa;
     let decoder = isa.decode_index();
-    let (mut readers, mut idle) = (HashSet::new(), HashSet::new());
     random_words(&SYNTAX, 5, |form, word| {
         let name = &SYNTAX.forms[form].form.name;
         let decoded = decoder.decode(&word_to_bits(word.into(), 32)).unwrap();
@@ -102,19 +101,9 @@ fn names_agree_with_effects() {
         if always && !sets_flags {
             let reads_flags = flags().iter().any(|f| accesses.registers_read.contains(f));
             let uses_carry = starts(&["ADC", "SBC", "RSC"]) || name.contains("RRX");
-            assert!(uses_carry || !reads_flags, "{name} {word:#x}");
-            // `ldr r0, [r0], r1, rrx` does not read it, because the loaded value
-            // replaces the updated base. Other words of the form do.
-            if uses_carry && !readers.contains(name) {
-                idle.insert(name);
-            }
-            if reads_flags {
-                idle.remove(name);
-                readers.insert(name);
-            }
+            assert_eq!(uses_carry, reads_flags, "{name} {word:#x}");
         }
     });
-    assert!(idle.is_empty(), "never read the carry flag: {idle:?}");
 }
 
 /// `BEQ` to `BLE`, which are forms of their own.
@@ -183,6 +172,24 @@ fn impossible_operands_are_rejected() {
             &[0, 1, 1, 1, 0],
             "rn and rm must be different registers",
         ),
+        // Forbidden by ARM DDI 0100I only.
+        (
+            "STRH_R_PRE",
+            &[0, 1, 1, 1],
+            "rn and rm must be different registers",
+        ),
+        (
+            "LDRB_I_POST",
+            &[1, 1, 4],
+            "rd and rn must be different registers",
+        ),
+        ("SWP", &[1, 2, 1], "rd and rn must be different registers"),
+        ("STRB_I", &[15, 1, 0], "the ISA does not allow 0xe5c1f000"),
+        (
+            "ADD_RSR",
+            &[0, 15, 1, 0, 2],
+            "the ISA does not allow 0xe08f0211",
+        ),
         ("LDM", &[1, 0], "the ISA does not allow 0xe8910000"),
         ("B", &[6], "target 6 is not 8 plus a multiple of 4"),
         ("B", &[(1 << 25) + 8], "target 33554440 is out of range"),
@@ -207,6 +214,10 @@ fn unsupported_words_are_rejected() {
         (0xe081_1392, unsupported), // umull r1, r1, r2, r3
         (0xe082_1391, unsupported), // umull r1, r2, r1, r3
         (0xe0c2_1392, unsupported), // smull r1, r2, r2, r3
+        (0xe5d1_f000, unsupported), // ldrb pc, [r1]
+        (0xe1d1_f0b0, unsupported), // ldrh pc, [r1]
+        (0xe4b1_f000, unsupported), // ldrt pc, [r1]
+        (0xe1a0_f211, unsupported), // lsl pc, r1, r2
         // `mul` with a register in the unused field, then `ldrh` with the
         // write-back bit after a post-indexed access.
         (
