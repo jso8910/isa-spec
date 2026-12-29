@@ -46,14 +46,15 @@ ARM DDI 0100I ("ARM" below) calls more cases unpredictable, some of which the da
 
 So `push {sp}` and `pop {sp}`, which are a `str` and a `ldr` with write-back, are not instructions either.
 
-**The next two are also provisional, with a number of their own (Q44).** Revert the commit that added them to undo it.
+**The next three are also provisional, with a number of their own (Q44).** Revert the commits that added them to undo it.
 
 | Instruction | Restriction | Source | In the specification |
 |---|---|---|---|
 | `ldm` | With write-back, the list does not contain the base. The data sheet defines it (DS 4-44). | ARM A4-37, A4-41 | Undefined case |
 | `stm` | With write-back, the list does not contain the base, or the base is its lowest register. The data sheet defines the rest (DS 4-44). | ARM A4-190 | Undefined case |
+| `ldm`, `stm` | The words do not go on at address 0 after the last word of memory. Ending exactly at the top is fine. The data sheet does not mention it. | ARM A2-31 | Undefined case |
 
-The encoding alone decides them, so they could be no instructions instead. But no predicate of a form can say that a list contains the register of another field.
+The encoding alone decides the first two, so they could be no instructions instead. But no predicate of a form can say that a list contains the register of another field.
 
 ### Allowed, but not fully defined
 

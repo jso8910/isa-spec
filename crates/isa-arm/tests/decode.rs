@@ -261,24 +261,28 @@ fn another_assembler_agrees_on_registers() {
     assert_eq!(differences, BTreeMap::from(expected));
 }
 
-/// ARM DDI 0100I, pages A4-37, A4-41 and A4-190.
+/// Why a block transfer is undefined, with this value in every register.
+fn undefined_block_transfer(isa: &ISA, word: u32, base: u32) -> Option<String> {
+    let near = (-0x100..0x100).map(|distance| base.wrapping_add_signed(distance));
+    let state = MachineState {
+        registers: (0..20)
+            .map(|r| (r, BitWord::new(base.into(), 32)))
+            .collect(),
+        memory: near.map(|a| ((a.into(), 8), BitWord::new(0, 8))).collect(),
+        ..Default::default()
+    };
+    let decoded = decode_word(isa, word).expect("legal encoding");
+    let prepared = PreparedInstruction::new(&decoded, isa).unwrap();
+    let writes = prepared.writes(&state).unwrap();
+    writes.undefined().map(str::to_owned)
+}
+
+/// ARM DDI 0100I, pages A4-37 and A4-190.
 #[test]
 fn block_transfers_of_the_base() {
     let isa = isa();
     let mut rng = StdRng::seed_from_u64(44);
-    let state = MachineState {
-        registers: (0..20).map(|r| (r, BitWord::new(0x1000, 32))).collect(),
-        memory: (0xf00..0x1100)
-            .map(|a| ((a, 8), BitWord::new(0, 8)))
-            .collect(),
-        ..Default::default()
-    };
-    let undefined = |word| {
-        let decoded = decode_word(&isa, word).expect("legal encoding");
-        let prepared = PreparedInstruction::new(&decoded, &isa).unwrap();
-        let writes = prepared.writes(&state).unwrap();
-        writes.undefined().map(str::to_owned)
-    };
+    let undefined = |word| undefined_block_transfer(&isa, word, 0x1000);
     let mut counts = [0; 2];
     for _ in 0..10_000 {
         let base = rng.random_range(0..15);
@@ -315,6 +319,46 @@ fn block_transfers_of_the_base() {
             );
         }
     }
+}
+
+/// ARM DDI 0100I, page A2-31.
+#[test]
+fn block_transfers_over_the_top() {
+    let isa = isa();
+    let mut rng = StdRng::seed_from_u64(31);
+    let text = Some("it runs over the top of the address space");
+    let mut counts = [0; 2];
+    for _ in 0..10_000 {
+        let base = 4 * rng.random_range(-20..20);
+        // Without the base, whose own cases are in the test above.
+        let list = rng.random_range(1..1 << 13) & rng.random::<u32>();
+        if list == 0 {
+            continue;
+        }
+        let mode = rng.random_range(0..4);
+        let flags = mode << 23 | rng.random_range(0..4) << 20;
+        let word = 0xe800_0000 | flags | 13 << 16 | list;
+        // 4.11.3: the lowest address, without wrapping around.
+        let bytes = 4 * i64::from(list.count_ones());
+        let lowest = i64::from(base)
+            + match mode {
+                0 => 4 - bytes,
+                1 => 0,
+                2 => -bytes,
+                _ => 4,
+            };
+        // Addresses below 0 are at the top of memory.
+        let expected = lowest < 0 && lowest + bytes > 0;
+        let reason = undefined_block_transfer(&isa, word, base as u32);
+        let expected_text = if expected { text } else { None };
+        assert_eq!(reason.as_deref(), expected_text, "{word:08x} {base}");
+        counts[usize::from(expected)] += 1;
+    }
+    assert!(counts.iter().all(|&count| count > 200), "{counts:?}");
+    // stm r2, {r3, r4}, and stm r2, {r3}, which ends exactly at the top.
+    let undefined = |word| undefined_block_transfer(&isa, word, 0xffff_fffc);
+    assert_eq!(undefined(0xe882_0018).as_deref(), text);
+    assert_eq!(undefined(0xe882_0008), None);
 }
 
 #[test]

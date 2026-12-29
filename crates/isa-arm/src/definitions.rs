@@ -914,7 +914,7 @@ fn block_lists_base() -> Expr {
 
 /// When the ARM Architecture Reference Manual leaves a block transfer
 /// unpredictable that section 4.11.6 of the data sheet defines, and why: after a
-/// load of an updated base (pages A4-37 and A4-41), and for the stored value of
+/// load of an updated base (page A4-37), and for the stored value of
 /// one that is not the lowest register (page A4-190).
 fn block_undefined_case(mode: TransferMode) -> (Expr, &'static str) {
     let updates_listed_base = guard_and(if_field("do_writeback_block", 1), block_lists_base());
@@ -933,6 +933,15 @@ fn block_undefined_case(mode: TransferMode) -> (Expr, &'static str) {
             "it updates the base register and stores it, but not first",
         ),
     }
+}
+
+/// Whether a block transfer accesses address 0 right after the last word of
+/// memory, which the ARM Architecture Reference Manual leaves unpredictable (page
+/// A2-31). The lowest address can be 0 itself, also if the base wraps around.
+fn block_runs_over_the_top() -> Expr {
+    let start = derived("start_address");
+    let after_first = sub(block_transfer_byte_count(), constant(4, 32));
+    unsigned_less_than(add(start.clone(), after_first), start)
 }
 
 /// Manual 4.11.6: the base is written back after the first store, so an STM
@@ -2175,6 +2184,10 @@ fn block_tfr_category(
     instruction
         .effects(block_tfr_effects(mode))
         .undefined_if(condition, reason)
+        .undefined_if(
+            block_runs_over_the_top(),
+            "it runs over the top of the address space",
+        )
 }
 
 pub fn block_load_ops() -> Instruction {
