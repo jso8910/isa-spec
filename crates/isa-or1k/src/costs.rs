@@ -9,7 +9,9 @@ use isa_spec::cost::CostTable;
 pub fn table() -> CostTable {
     CostTable::new("OR1200")
         // Table 3.2: "Arithmetic except Multiply/Divide", "Compare", "Logical",
-        // "Rotate and Shift" and "Others" take 1.
+        // "Rotate and Shift" and "Others" take 1. That includes `l.ror` and `l.rori`,
+        // although the default core is built without them (`OR1200_IMPL_ALU_ROTATE`
+        // in `rtl/verilog/or1200_defines.v`, line 357).
         .row(
             [
                 "l.add", "l.addc", "l.addi", "l.addic", "l.and", "l.andi", "l.cmov", "l.extbs",
@@ -29,7 +31,7 @@ pub fn table() -> CostTable {
         )
         .row(["l.bf", "l.bnf", "l.j", "l.jal", "l.jalr", "l.jr"], 1)
         .row(["l.nop"], 1)
-        // Provisional: the approved table does not name it. The OR1200 does not have it
+        // Provisional: the approved table does not name it (question Q90). The OR1200 does not have it
         // (`rtl/verilog/or1200_ctrl.v`), and no assembly form uses it.
         .row(["l.adrp"], 1)
         // Table 3.2: "Multiply" and "Divide".
