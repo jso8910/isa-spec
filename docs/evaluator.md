@@ -213,15 +213,49 @@ What this comparison cannot show:
   order of accesses is not visible to one program.
 - A load into `x0` is left out. RISC-V still makes the access, which can fault,
   but in our definitions it reads nothing.
-- ARM instructions that copy the SPSR to the CPSR need a processor mode that has
-  one. In user mode, QEMU refuses 26 forms, and sets flags for the other 100.
+- 126 ARM forms copy the SPSR to the CPSR, see below.
 - ARM's `t` forms are only compared in user mode, where they are like the others.
   `swp` is compared without its lock of the bus.
 - A jump is only compared if its target is a multiple of 4. The others are not
   allowed, or start Thumb code.
 
+#### ARM forms that copy the SPSR
+
+These are the data processing instructions with `s` that write the PC. They
+return from exceptions, so they need a processor mode that has an SPSR. In User
+mode, the ARM Architecture Reference Manual calls them UNPREDICTABLE, because
+that mode has none (section A2.5 and each instruction in A4). QEMU's user mode
+runs programs in User mode.
+
+QEMU 11.2 refuses 26 of them with an illegal instruction signal (SIGILL) at their
+own address. It does so with all processors that were tried: SA-1110, ARM926,
+Cortex-A15 and `max`. If the condition of a `_COND` form is false, it goes on
+with the next instruction, as ours does. Nothing of them is compared:
+
+| Forms | Instruction |
+|---|---|
+| `SUBS_I_PC`, `SUBS_I_PC_COND` | `subs pc, rn, #n` |
+| `SUBS_IR_PC`, `SUBS_IR_PC_COND` | The same, with the constant's rotation written out |
+| `SUBS_R_PC`, `SUBS_R_PC_COND` | `subs pc, rn, rm` |
+| `SUBS_RRX_PC`, `SUBS_RRX_PC_COND` | `subs pc, rn, rm, rrx` |
+| `SUBS_RSI_PC`, `SUBS_RSI_PC_COND` | `subs pc, rn, rm, lsl #n`, and the other shifts |
+| `MOVS_I_PC`, `MOVS_I_PC_COND` | `movs pc, #n` |
+| `MOVS_IR_PC`, `MOVS_IR_PC_COND` | The same, with the constant's rotation written out |
+| `MOVS_R_PC`, `MOVS_R_PC_COND` | `movs pc, rm` |
+| `RRXS_PC`, `RRXS_PC_COND` | `rrxs pc, rm` |
+| `LSLS_I_PC`, `LSLS_I_PC_COND` | `lsls pc, rm, #n` |
+| `LSRS_I_PC`, `LSRS_I_PC_COND` | `lsrs pc, rm, #n` |
+| `ASRS_I_PC`, `ASRS_I_PC_COND` | `asrs pc, rm, #n` |
+| `RORS_I_PC`, `RORS_I_PC_COND` | `rors pc, rm, #n` |
+
+The other 100 forms are those of `rsb`, `add`, `adc`, `sbc`, `rsc`, `and`, `eor`,
+`orr`, `bic` and `mvn`, each with the same five operands, and with and without a
+condition. QEMU jumps to their result, which is compared. It also sets the flags
+of the result, where our definitions leave the flags alone and the syntax table
+says that the copy is not described. So the flags are not compared.
+
 OpenRISC has a comparison of its own, `scripts/or1k-fixtures.py`, because it
-needs GNU's assembler and has delay slots. No emulator was found for Lanai.
+needs GNU's assembler and has delay slots.
 
 `cargo test -p isa-spec division` checks the signed rules over all 4-bit inputs
 and proves them for all 8-bit inputs. Constant folding in `Expr::collapse` shares its arithmetic with the
