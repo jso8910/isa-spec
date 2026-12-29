@@ -4,7 +4,7 @@ Executable instruction-set specifications in Rust. One description of each instr
 
 | Crate | Contents |
 |---|---|
-| `isa-spec` | Bit patterns, encodings, assembly syntax, instruction effects, evaluator, access analysis and Z3 checker. Independent of any ISA. |
+| `isa-spec` | Bit patterns, encodings, assembly syntax, instruction effects, evaluator, access analysis, and two uses of Z3: comparing instruction sequences, and [asking whether an expression is always true](docs/claims.md). Independent of any ISA. |
 | `isa-abi` | Application binary interfaces: register roles, C type sizes, argument passing and ELF relocations. Independent of any ISA. |
 | `isa-riscv` | RV32IM and its assembly syntax, plus core-defined CSRs, traps and MRET. The ILP32 ABI. |
 | `isa-arm` | ARM7TDMI ARM state and its assembly syntax, plus core-defined modes, SWI and undefined traps. The AAPCS32 base ABI. |
@@ -42,6 +42,7 @@ cargo test
 ## What is checked
 
 - The evaluator agrees with Z3 on every expression operator, at several widths, and on memory in both byte orders.
+- The answers to [claims about expressions](docs/claims.md#tests) agree with trying every state, and the evaluator replays every counterexample.
 - All three ISAs pass `Machine::validate`, so no two encodings overlap. On toy ISAs, the overlap check agrees with an exhaustive search.
 - LLVM's encodings of all 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands.
 - The machine-mode profile gets the same treatment: the six Zicsr instructions on every default CSR, ECALL, EBREAK, MRET and the illegal-instruction trap, from random states.
@@ -61,7 +62,7 @@ cargo test
 - The OpenRISC ABI has no independent check, because no compiler for it was available here. Its relocations are the six that the manual numbers.
 - No Lanai emulator was found, so both readings of its manual could share a mistake. Its relocations are not compared with a linker, because LLD does not support it. Its ABI differs from Clang's in three ways, which `isa-lanai/src/abi.rs` lists. LLVM prints `or %r9, %rca, %pc` as `bt %r9 add %rca`, although it is not an addition.
 - The ARM effects describe aligned loads and stores only, so `isa_arm::machine()` requires them. The core rotates misaligned words instead. The ISA also allows multiplies with registers that the manual forbids. See [the syntax guide](docs/syntax.md#arm7tdmi).
-- The Z3 checker compares decoded instruction sequences. It does not prove a rule for every register and immediate.
+- `Z3EquivalenceManager` compares decoded instruction sequences. It does not prove a rule for every register and immediate. [Claims](docs/claims.md) can be about unknown ones, but the caller has to turn instructions into expressions.
 - The RISC-V effects have no alignment rule. `isa_riscv::machine()` requires aligned loads and stores, because the manual leaves misaligned ones to the environment. See `isa-riscv/src/definitions.rs` for the full conventions.
 
 See [the evaluator](docs/evaluator.md), [the ABI guide](docs/abi.md), [the syntax guide](docs/syntax.md) and [attribution](docs/attribution.md).

@@ -4,7 +4,7 @@
 
 | Here | TAILOR source |
 |---|---|
-| `crates/isa-spec/src/*.rs`, except `lib.rs`, `machine.rs` and `syntax.rs` | `crates/tailor-core/src/` |
+| `crates/isa-spec/src/*.rs`, except `claim.rs`, `lib.rs`, `machine.rs` and `syntax.rs` | `crates/tailor-core/src/` |
 | `crates/isa-riscv/src/{definitions,core_profile}.rs` | `targets/riscv/src/` |
 | `crates/isa-arm/src/{definitions,core_profile}.rs` | `targets/arm7tdmi/src/arm32/` |
 | `crates/isa-arm/tests/decode.rs` | Two tests and their helpers from `targets/arm7tdmi/src/arm32/derived_effects_tests.rs` |
@@ -12,6 +12,7 @@
 
 Changes from TAILOR: import paths, crate names, comments that named TAILOR files, and formatting. Tests that need TAILOR's interpreters stayed there.
 
+- Claude wrote `claim.rs` and `docs/claims.md` for this repository. They use the translation to Z3 in `semantic_matching.rs`.
 - Claude wrote `Machine` validation, decoding of stored instructions, `Runner`, big-endian memory and `crates/isa-spec/tests/machine.rs` for this repository.
 - `effect_analysis.rs` follows the method of `src/program_analysis.rs` in TAILOR. The decode index in `isa_specification.rs` was written by Claude for TAILOR.
 - Claude wrote `crates/isa-riscv/tests/{rv32im,machine}.rs`, the crate manifests and the README for this repository.
