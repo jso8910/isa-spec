@@ -480,7 +480,14 @@ fn multiplies() -> Vec<AsmForm> {
             let text = registers.join(", ");
             let name = mnemonic.to_uppercase();
             let form = AsmForm::new(name, isa_form, text, operands.clone());
-            let form = fix_all(form.fix("set_flags", set_flags), fixed);
+            let mut form = fix_all(form.fix("set_flags", set_flags), fixed);
+            // Sections 4.7.2 and 4.8.2.
+            if !s.is_empty() {
+                form = form.side_effects(match isa_form == long {
+                    true => "sets the carry and overflow flags to meaningless values",
+                    false => "sets the carry flag to a meaningless value",
+                });
+            }
             forms.extend(with_condition(&mnemonic, form));
         }
     }

@@ -59,6 +59,8 @@ The encoding alone decides them, so they could be no instructions instead. But n
 
 | Instruction | Case | Here |
 |---|---|---|
+| `muls`, `mlas` | The carry flag gets a meaningless value (DS 4-24, ARM A4-67, A4-81) | [Marked](syntax.md#the-table) as an effect that the ISA does not describe. Provisional (Q45). |
+| `umulls`, `umlals`, `smulls`, `smlals` | The carry and overflow flags get meaningless values (DS 4-26, ARM A4-147) | The same. Provisional (Q45). |
 | `str`, `strt`, `stm` | The stored PC is the address plus 12 (DS 4-31, 4-44), but implementation-defined in ARM A2-9 | Plus 12 |
 | `bx`, `ldr`, `ldm` | A new PC with a low bit set enters Thumb state or is unpredictable (ARM A4-20, A4-45) | The evaluator reports a misaligned PC. No condition on operands can exclude it. |
 | `b`, `bl` | A target outside the address space is unpredictable (ARM A4-11) | Wraps around |

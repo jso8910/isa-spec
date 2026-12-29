@@ -78,7 +78,7 @@ The table covers the 47 instructions of `isa_riscv::definitions::isa()`. That IS
 The table has 915 forms for the 23 instructions and 188 ISA forms of `isa_arm::definitions::isa()`, in the unified syntax (UAL) that LLVM prints for `armv4t`. `crates/isa-arm/src/syntax.rs` explains the names of the forms. An instruction has one form that always runs and one that takes the other 14 conditions, except that `b` has a form for each condition.
 
 - Two kinds of encodings are gaps: `mul` with a register in the field it ignores, and post-indexed halfword accesses with the write-back bit. The manual says not to use either.
-- Some forms are [marked](#the-table) as having effects that the ISA leaves out. `ldrt` and similar access memory without privileges, flag-setting instructions with the destination PC restore the CPSR, and `swp` locks the bus.
+- Some forms are [marked](#the-table) as having effects that the ISA leaves out. `ldrt` and similar access memory without privileges, flag-setting instructions with the destination PC restore the CPSR, `swp` locks the bus, and a multiplication that sets the flags leaves meaningless values in some.
 - `_RSI` forms and register offsets never encode `rrx`, so they do not read the carry flag for it. Their effects still mention it, and only the encodings show that it is not used.
 - The manual forbids some registers, such as the PC in a multiplication, or equal ones. [Restrictions](restrictions.md) lists them all. A code generator finds pairs that must differ in `forms[i].distinct`.
 - `bx` to an address with bit 0 set enters Thumb state, which is not modeled. The evaluator reports a misaligned PC.

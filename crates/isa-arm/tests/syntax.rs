@@ -85,6 +85,10 @@ fn names_agree_with_effects() {
             Some("SPSR")
         } else if starts(&["LDR", "STR"]) && mnemonic.ends_with('T') {
             Some("without privileges")
+        } else if starts(&["UM", "SM"]) && mnemonic.ends_with('S') {
+            Some("carry and overflow flags")
+        } else if ["MULS", "MLAS"].contains(&mnemonic) {
+            Some("carry flag to a meaningless")
         } else {
             starts(&["SWP"]).then_some("locks the memory bus")
         };
