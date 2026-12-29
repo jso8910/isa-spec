@@ -50,7 +50,7 @@ So `push {sp}` and `pop {sp}`, which are a `str` and a `ldr` with write-back, ar
 
 | Instruction | Restriction | Source | In the specification |
 |---|---|---|---|
-| `ldm` | With write-back, the list does not contain the base. The data sheet defines it (DS 4-44). | ARM A4-37, A4-41 | Undefined case |
+| `ldm` | With write-back, the list does not contain the base. The data sheet defines it (DS 4-44). | ARM A4-37 | Undefined case |
 | `stm` | With write-back, the list does not contain the base, or the base is its lowest register. The data sheet defines the rest (DS 4-44). | ARM A4-190 | Undefined case |
 | `ldm`, `stm` | The words do not go on at address 0 after the last word of memory. Ending exactly at the top is fine. The data sheet does not mention it. | ARM A2-31 | Undefined case |
 
@@ -63,8 +63,11 @@ The encoding alone decides the first two, so they could be no instructions inste
 | `muls`, `mlas` | The carry flag gets a meaningless value (DS 4-24, ARM A4-67, A4-81) | [Marked](syntax.md#the-table) as an effect that the ISA does not describe. Provisional (Q45). |
 | `umulls`, `umlals`, `smulls`, `smlals` | The carry and overflow flags get meaningless values (DS 4-26, ARM A4-147) | The same. Provisional (Q45). |
 | `str`, `strt`, `stm` | The stored PC is the address plus 12 (DS 4-31, 4-44), but implementation-defined in ARM A2-9 | Plus 12 |
-| `bx`, `ldr`, `ldm` | A new PC with a low bit set enters Thumb state or is unpredictable (ARM A4-20, A4-45) | The evaluator reports a misaligned PC. No condition on operands can exclude it. |
+| `movs pc` and all others that set flags with Rd = PC | They also copy the SPSR to the CPSR. In a mode without an SPSR, this is unpredictable (DS 4-16, ARM A4-7). | [Marked](syntax.md#the-table) as an effect that the ISA does not describe |
+| `bx`, `ldr`, `ldm`, and data processing such as `mov pc` and `add pc` | A new PC with a low bit set enters Thumb state or is unpredictable (ARM A2-38, A4-20, A4-45) | The evaluator reports a misaligned PC. No condition on operands can exclude it. |
 | `b`, `bl` | A target outside the address space is unpredictable (ARM A4-11) | Wraps around |
+| All | After the instruction at the last word of memory, going on at address 0 is unpredictable (ARM A2-31) | Wraps around. This is about where a program is, not about one instruction. |
+| Loads and stores | A misaligned address rotates the loaded value, or is unpredictable (DS 4-29, 4-36) | `Machine::strict_alignment` refuses it |
 
 `b` and `bl` have no other restriction. `swi`, `mrs`, `msr`, the coprocessor instructions, and `ldm` and `stm` with `^` are not in the specification.
 
@@ -86,7 +89,8 @@ Allowed, but not fully defined:
 - `l.nop K` can have a meaning in a simulator (p. 93). `l.nop 1` ends a run of some. Here it does nothing.
 - `r0` is zero by software convention only. Here it is an ordinary register.
 - Instructions of class II are optional, for example `l.div`, `l.ror` and `l.cmov`. Here all are there.
-- An instruction in a delay slot must not change what the jump reads (section 6.3.1). The condition and target are computed before the slot runs, so it cannot.
+- An instruction in a delay slot must not change what the jump reads (section 6.3.1). This forbids a pair of instructions, so no single form can exclude it. The evaluator does not notice it: it computes the condition and the target before the slot runs. **Whoever fills delay slots must respect the rule.** The same section forbids instructions there that always cause an exception, such as `l.sys`, which is not in the specification.
+- A memory operand at the top of the address space goes on at address 0 (section 3.1). The manual defines this, and so does the evaluator.
 
 ## Lanai
 
