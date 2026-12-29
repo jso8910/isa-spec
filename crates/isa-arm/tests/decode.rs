@@ -1,6 +1,6 @@
 //! Checks of decoding, access analysis and the machine facts that need no
 //! interpreter.
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use isa_arm::{
     definitions::{REG_LR, REG_PC, decode_word, isa},
@@ -55,14 +55,56 @@ fn structured_words(isa: &ISA, per_form: usize, rng: &mut StdRng) -> Vec<u32> {
         .collect()
 }
 
-/// Whether a multiplication has equal registers where ARM DDI 0029E forbids it,
-/// in sections 4.7.1 and 4.8.1. Written from the manual, not from the ISA.
-fn has_equal_registers(word: u32) -> bool {
-    let register = |low: u32| word >> low & 15;
-    let (high, low, rm) = (register(16), register(12), register(0));
-    match (word >> 23 & 31, word >> 4 & 15) {
-        (0, 9) if word >> 22 & 1 == 0 => high == rm,
-        (1, 9) => high == low || high == rm || low == rm,
+/// Whether the manual allows this word and [`isa`] has its instruction. Written
+/// from chapter 4 of ARM DDI 0029E, not from the ISA.
+fn is_instruction(word: u32) -> bool {
+    let bits = |low: u32, width: u32| word >> low & ((1 << width) - 1);
+    let bit = |index: u32| bits(index, 1) == 1;
+    let (rn, rd, rs, rm) = (bits(16, 4), bits(12, 4), bits(8, 4), bits(0, 4));
+    let updates_base = !bit(24) || bit(21);
+    // The reserved condition, 4.2.
+    if bits(28, 4) == 15 {
+        return false;
+    }
+    match bits(25, 3) {
+        0 if bit(4) && bit(7) => match (bits(5, 2), bits(20, 5)) {
+            // `mul` and `mla`, 4.7.1. Rd and Rn have changed places.
+            (0, 0..=3) => rn != rm && [rn, rd, rs, rm].iter().all(|&r| r != 15),
+            // Long multiplications, 4.8.1.
+            (0, 8..=15) => {
+                rn != rd && rn != rm && rd != rm && [rn, rd, rs, rm].iter().all(|&r| r != 15)
+            }
+            // `swp`, 4.12.2.
+            (0, 16 | 20) => rs == 0 && [rn, rd, rm].iter().all(|&r| r != 15),
+            (0, _) => false,
+            // Halfwords, 4.10.3 and 4.10.5. Bit 22 says that the offset is a number.
+            (sh, _) => {
+                (bit(20) || sh == 1)
+                    && (bit(22) || rs == 0 && rm != 15)
+                    && !(updates_base && rn == 15)
+            }
+        },
+        // Data processing. Without the S bit, a comparison is another instruction.
+        class @ (0 | 1) => match (bits(21, 4), bit(20)) {
+            // `bx`, 4.3.3.
+            (8..=11, false) => word & 0x0fff_fff0 == 0x012f_ff10 && rm != 15,
+            (operation, _) => {
+                let shifts_by_register = class == 0 && bit(4);
+                // 4.5.2.
+                !(shifts_by_register && rs == 15)
+                    && match operation {
+                        8..=11 => rd == 0,
+                        13 | 15 => rn == 0,
+                        _ => true,
+                    }
+            }
+        },
+        2 => !(updates_base && rn == 15),
+        // 4.9.4, and 4.9.5 for a base that is updated by itself after the access.
+        3 => !bit(4) && !(updates_base && rn == 15) && rm != 15 && !(!bit(24) && rn == rm),
+        // 4.11.1 and 4.11.5. The S bit is not supported.
+        4 => !bit(22) && bits(0, 16) != 0 && rn != 15,
+        5 => true,
         _ => false,
     }
 }
@@ -72,19 +114,21 @@ fn indexed_decode_matches_linear_scan() {
     let isa = isa();
     let index = isa.decode_index();
     let mut rng = StdRng::seed_from_u64(8);
-    let structured = structured_words(&isa, 40, &mut rng);
+    let structured = structured_words(&isa, 60, &mut rng);
     let mut words: Vec<u32> = (0..20_000).map(|_| rng.random()).collect();
     words.extend([0, u32::MAX, 0xe1a0_0000, 0xe12f_ff1e, 0xe800_0000]);
+    let mut forbidden = 0;
     for &word in &structured {
+        forbidden += usize::from(!is_instruction(word));
         // A single changed bit crosses between neighboring forms and gaps.
         words.extend([word, word ^ 1 << rng.random_range(0..32)]);
     }
     let mut reached = HashSet::new();
-    let (mut rejected, mut equal) = (0, 0);
+    let mut rejected = 0;
     for word in words {
         let linear = decode_word(&isa, word);
-        equal += usize::from(has_equal_registers(word));
         assert_eq!(index.decode(&bits(word)), linear, "{word:08x}");
+        assert_eq!(linear.is_some(), is_instruction(word), "{word:08x}");
         match linear {
             Some(decoded) => _ = reached.insert((decoded.name, decoded.form.name)),
             None => rejected += 1,
@@ -93,7 +137,11 @@ fn indexed_decode_matches_linear_scan() {
     let forms: usize = isa.instructions.iter().map(|i| i.forms.len()).sum();
     assert_eq!(reached.len(), forms, "every form must be exercised");
     assert!(rejected > 1_000);
-    assert!(equal > 30, "only {equal} words with equal registers");
+    // Structured words break only conditions on two fields, such as equal registers.
+    assert!(
+        forbidden > 30,
+        "only {forbidden} words with equal registers"
+    );
 
     // Queries with variable bits take a separate path through the index.
     for word in structured.iter().step_by(7) {
@@ -103,45 +151,89 @@ fn indexed_decode_matches_linear_scan() {
     }
 }
 
-/// Every choice of the registers that matter, for every multiplication.
+/// Every choice of three registers, for every instruction whose registers the
+/// manual restricts. The fourth register and the other free bits are random.
 #[test]
-fn multiplications_need_different_registers() {
+fn registers_are_restricted_as_in_the_manual() {
     let isa = isa();
     let index = isa.decode_index();
     let mut rng = StdRng::seed_from_u64(9);
-    let mut refused = 0;
-    // The bits for a long one, its signedness, accumulation and the flags.
-    for operation in (0..16).filter(|operation| operation >> 2 != 1) {
-        for registers in 0..1 << 12 {
-            let (high, low, rm) = (registers >> 8, registers >> 4 & 15, registers & 15);
-            // `mul` has zeros in place of a third operand.
-            let low = if operation >> 1 == 0 { 0 } else { low };
-            let rs = rng.random_range(0..15);
-            let word = 0xe000_0090 | operation << 20 | high << 16 | low << 12 | rs << 8 | rm;
-            let is_instruction = index.find(&bits(word)).is_some();
-            assert_eq!(is_instruction, !has_equal_registers(word), "{word:08x}");
-            refused += usize::from(!is_instruction);
+    // A word, its other free bits, and the lowest bits of the three registers.
+    for (name, word, free, registers) in [
+        ("mul", 0xe000_0090, 0x0010_0f00, [16, 0, 8]),
+        ("mla", 0xe020_0090, 0x0010_0f00, [16, 0, 12]),
+        ("mull", 0xe080_0090, 0x0070_0f00, [16, 12, 0]),
+        ("swp", 0xe100_0090, 0x0040_0000, [16, 12, 0]),
+        ("ldr", 0xe600_0000, 0x01f0_0fe0, [16, 12, 0]),
+        ("ldr number", 0xe400_0000, 0x01f0_0ff0, [16, 12, 0]),
+        ("ldrh", 0xe000_0090, 0x01b0_0060, [16, 12, 0]),
+        ("ldrh number", 0xe040_0090, 0x01b0_0f60, [16, 12, 0]),
+        ("shift", 0xe000_0010, 0x01f0_0060, [16, 12, 8]),
+        ("shifted", 0xe000_0010, 0x01f0_0f60, [16, 12, 0]),
+        ("bx", 0xe12f_ff10, 0, [0, 0, 0]),
+        ("ldm", 0xe800_0000, 0x03b0_0fff, [16, 12, 0]),
+    ] {
+        let mut counts = [0; 2];
+        for choice in 0..1 << 12 {
+            let chosen = registers
+                .iter()
+                .zip([choice >> 8, choice >> 4 & 15, choice & 15]);
+            let chosen = chosen.fold(0, |word, (low, register)| word | register << low);
+            let word = word | rng.random::<u32>() & free & !chosen | chosen;
+            let expected = is_instruction(word);
+            assert_eq!(
+                index.find(&bits(word)).is_some(),
+                expected,
+                "{name} {word:08x}"
+            );
+            counts[usize::from(expected)] += 1;
         }
+        assert!(
+            counts.iter().all(|&count| count > 100),
+            "{name}: {counts:?}"
+        );
     }
-    // 1 in 16 of the short ones, and 46 in 256 of the long ones.
-    assert_eq!(refused, 4 * 256 + 8 * 736);
 }
 
-/// The GNU assembler warns about the same multiplications that we refuse.
+/// The GNU assembler warns about the registers that we refuse, or refuses them
+/// too. This lists every record where that is not so, by its messages.
 #[test]
-fn another_assembler_agrees_on_equal_registers() {
+fn another_assembler_agrees_on_registers() {
     let isa = isa();
-    let records = include_str!("data/equal-registers.txt").lines().skip(1);
-    let mut warned = 0;
+    let records = include_str!("data/registers.txt").lines().skip(1);
+    let mut differences = BTreeMap::new();
     for record in records {
         let parts: Vec<_> = record.split(" | ").collect();
         let word = u32::from_str_radix(parts[0], 16).expect(record);
-        let has_warning = parts[2] != "-";
-        assert_eq!(decode_word(&isa, word).is_none(), has_warning, "{record}");
-        warned += usize::from(has_warning);
+        if decode_word(&isa, word).is_none() == (parts[2] == "-") {
+            *differences.entry(parts[2]).or_insert(0) += 1;
+        }
     }
-    // 9 of 27 `mul`, 27 of 81 `mla`, and 63 of 81 of each long one.
-    assert_eq!(warned, 9 + 27 + 4 * 63);
+    let r15 = "Warning: using r15 results in unpredictable behaviour";
+    let twice = format!("{r15}; {r15}");
+    let thrice = format!("{twice}; {r15}");
+    let expected = [
+        // It accepts post-indexed accesses with Rm = Rn, which 4.9.5 forbids.
+        ("-", 22),
+        // The data sheet defines the others or does not mention them.
+        ("Error: Rn must not overlap other operands", 12),
+        ("Error: r15 not allowed here", 134),
+        ("Warning: destination register same as write-back base", 64),
+        ("Warning: source register same as write-back base", 40),
+        (r15, 40),
+        (&*twice, 16),
+        (&*thrice, 2),
+        // Section 4.11.6 defines both.
+        (
+            "Warning: writeback of base register when in register list is UNPREDICTABLE",
+            12,
+        ),
+        (
+            "Warning: if writeback register is in list, it must be the lowest reg in the list",
+            2,
+        ),
+    ];
+    assert_eq!(differences, BTreeMap::from(expected));
 }
 
 #[test]
@@ -152,7 +244,7 @@ fn match_and_name_lookup_give_the_same_accesses() {
     for word in structured_words(&isa, 2, &mut rng) {
         let query = bits(word);
         let Some(found) = index.find(&query) else {
-            assert!(has_equal_registers(word), "{word:08x}");
+            assert!(!is_instruction(word), "{word:08x}");
             continue;
         };
         let decoded = found.decode(&query);

@@ -30,5 +30,5 @@ Changes from TAILOR: import paths, crate names, comments that named TAILOR files
 - Google, [Lanai Instruction Set](http://g.co/lanai/isa), a public document that LLVM's documentation links. Reference for the encodings, effects and assembly syntax in `isa-lanai`. No text is included.
 - LLVM's and Clang's Lanai targets (Apache-2.0 with LLVM exceptions, revision above) are the source of the ABI in `isa-lanai`, and of the spelling where they differ from the manual. No code is included.
 - Gemini, through the agy command-line tool, wrote a first draft of `isa-lanai`. Claude corrected it against the manual, rewrote the syntax table and most of the definitions, and wrote the tests.
-- [GNU binutils](https://www.gnu.org/software/binutils/) 2.45.1 and [QEMU](https://www.qemu.org) 11.2.0, GPL. They produced the data in `crates/isa-or1k/tests/data`. binutils 2.47 produced `crates/isa-arm/tests/data/equal-registers.txt`. No code from either is included.
+- [GNU binutils](https://www.gnu.org/software/binutils/) 2.45.1 and [QEMU](https://www.qemu.org) 11.2.0, GPL. They produced the data in `crates/isa-or1k/tests/data`. binutils 2.47 produced `crates/isa-arm/tests/data/registers.txt`. No code from either is included.
 - Rust dependencies are listed in `Cargo.toml` and pinned in `Cargo.lock`. [Z3](https://github.com/Z3Prover/z3), MIT, is linked through the `z3` crate.

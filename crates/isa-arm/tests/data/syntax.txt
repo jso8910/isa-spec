@@ -2382,8 +2382,8 @@ eb758977 | bl #30811612 | bl #30811612
 ebaebb63 | bl #-21303924 | bl #-21303924
 cb09ab5a | blgt #2534760 | blgt #2534760
 0b000000 | bleq #0 | bleq #0
-e12fff17 | bx r7 | bx r7
-e12fff1c | bx r12 | bx r12
-d12fff17 | bxle r7 | bxle r7
-112fff1a | bxne r10 | bxne r10
+e12fff1d | bx sp | bx sp
+e12fff1a | bx r10 | bx r10
+812fff13 | bxhi r3 | bxhi r3
+612fff1d | bxvs sp | bxvs sp
 e1a00000 | nop | mov r0, r0

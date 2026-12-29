@@ -1305,41 +1305,49 @@ fn dproc_valid_predicate() -> Predicate {
     cond_valid_predicate()
 }
 
-fn data_tfr_valid_predicate() -> Predicate {
-    cond_valid_predicate()
-}
-
-fn hwtfr_valid_predicate() -> Predicate {
-    cond_valid_predicate()
+/// The field names a register other than the PC.
+fn not_pc(field: &str) -> Predicate {
+    field_in(field, REG_NON_PC_PATTERNS)
 }
 
 fn block_tfr_valid_predicate() -> Predicate {
     and([
         cond_valid_predicate(),
         field_in("block_reglist", BLOCK_REGLIST_NON_EMPTY_PATTERNS),
-        field_in("rn_addr", REG_NON_PC_PATTERNS),
+        not_pc("rn_addr"),
     ])
 }
 
 fn swp_valid_predicate() -> Predicate {
     and([
         cond_valid_predicate(),
-        field_in("rn_addr", REG_NON_PC_PATTERNS),
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
-        field_in("rm_addr", REG_NON_PC_PATTERNS),
+        not_pc("rn_addr"),
+        not_pc("rd_addr"),
+        not_pc("rm_addr"),
     ])
 }
 
-fn data_tfr_normal_base_predicate() -> Predicate {
-    field_in("rn_addr", REG_NON_PC_PATTERNS)
-}
-
-fn data_tfr_pc_base_predicate() -> Predicate {
-    and([
-        field_eq("rn_addr", REG_PC_BITS),
-        field_eq("is_pre_idx", BIT_SET),
-        field_eq("do_writeback", BIT_CLEAR),
-    ])
+/// The ways in which a load or store uses its base register, as endings of the
+/// names of forms. `_pre` and `_post` update it, before and after the access.
+///
+/// The PC cannot be updated (sections 4.9.4 and 4.10.5).
+fn base_modes() -> [(&'static str, Predicate); 4] {
+    let bits = |pre, writeback| {
+        and([
+            field_eq("is_pre_idx", pre),
+            field_eq("do_writeback", writeback),
+        ])
+    };
+    let pc_base = field_eq("rn_addr", REG_PC_BITS);
+    [
+        ("", and([not_pc("rn_addr"), bits(BIT_SET, BIT_CLEAR)])),
+        ("_pre", and([not_pc("rn_addr"), bits(BIT_SET, BIT_SET)])),
+        (
+            "_post",
+            and([not_pc("rn_addr"), field_eq("is_pre_idx", BIT_CLEAR)]),
+        ),
+        ("_pc_base", and([pc_base, bits(BIT_SET, BIT_CLEAR)])),
+    ]
 }
 
 fn dproc_operand_predicate(mnemonic: &str) -> Predicate {
@@ -1389,6 +1397,8 @@ fn dproc_register_shifted_register_form(
             ),
         ))
         .when(and([
+            // Section 4.5.2.
+            not_pc("rs_addr"),
             field_eq("data_proc_opcode", opcode_bits),
             set_flags_predicate,
             rd_predicate,
@@ -1600,7 +1610,7 @@ pub fn arithmetic_s0_reg_op2() -> Instruction {
         "arithmetic_s0_reg_op2",
         DPROC_ARITHMETIC_OPCODES,
         BIT_CLEAR,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1609,7 +1619,7 @@ pub fn arithmetic_s0_imm_op2() -> Instruction {
         "arithmetic_s0_imm_op2",
         DPROC_ARITHMETIC_OPCODES,
         BIT_CLEAR,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1618,7 +1628,7 @@ pub fn logical_s0_reg_op2() -> Instruction {
         "logical_s0_reg_op2",
         DPROC_LOGICAL_OPCODES,
         BIT_CLEAR,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1627,7 +1637,7 @@ pub fn logical_s0_imm_op2() -> Instruction {
         "logical_s0_imm_op2",
         DPROC_LOGICAL_OPCODES,
         BIT_CLEAR,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1636,7 +1646,7 @@ pub fn move_s0_reg_op2() -> Instruction {
         "move_s0_reg_op2",
         DPROC_MOVE_OPCODES,
         BIT_CLEAR,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1645,7 +1655,7 @@ pub fn move_s0_imm_op2() -> Instruction {
         "move_s0_imm_op2",
         DPROC_MOVE_OPCODES,
         BIT_CLEAR,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1654,7 +1664,7 @@ pub fn dproc_s1_reg_op2() -> Instruction {
         "dproc_s1_reg_op2",
         DPROC_FLAG_OPCODES,
         BIT_SET,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1663,7 +1673,7 @@ pub fn dproc_s1_imm_op2() -> Instruction {
         "dproc_s1_imm_op2",
         DPROC_FLAG_OPCODES,
         BIT_SET,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
+        not_pc("rd_addr"),
     )
 }
 
@@ -1724,9 +1734,11 @@ pub fn mul() -> Instruction {
                     rm_addr(),
                 ])
                 .derived_value(dv("result", mul_result()))
-                // Section 4.7.1 of the data sheet forbids an Rd equal to Rm.
+                // Section 4.7.1 of the data sheet forbids an Rd equal to Rm, and
+                // the PC. The unused Rn of a `mul` should be zero.
                 .when(and([
                     cond_valid_predicate(),
+                    and(["rd_addr", "rn_addr", "rs_addr", "rm_addr"].map(not_pc)),
                     fields_differ(["rd_addr", "rm_addr"]),
                 ])),
         )
@@ -1756,9 +1768,11 @@ pub fn mull() -> Instruction {
                     rm_addr(),
                 ])
                 .derived_value(dv("result", mull_result()))
-                // Section 4.8.1 requires RdHi, RdLo and Rm to be different.
+                // Section 4.8.1 requires RdHi, RdLo and Rm to be different, and
+                // forbids the PC. `rn_addr` is Rs here.
                 .when(and([
                     cond_valid_predicate(),
+                    and(["rdhi_addr", "rdlo_addr", "rn_addr", "rm_addr"].map(not_pc)),
                     fields_differ(["rdhi_addr", "rdlo_addr", "rm_addr"]),
                 ])),
         )
@@ -1811,7 +1825,8 @@ pub fn bx() -> Instruction {
             InstructionForm::new("base")
                 .fields([cond(), c(ENC_BX_FIXED), rn_addr()])
                 .derived_value(dv("target", read_register_field("rn_addr", 32)))
-                .when(cond_valid_predicate())
+                // Section 4.3.3.
+                .when(and([cond_valid_predicate(), not_pc("rn_addr")]))
                 .unrestrictable(),
         )
         .effects(bx_effects())
@@ -1863,8 +1878,8 @@ fn hwtfr_reg_offset_form(
             ),
         ))
         .when(and([
-            hwtfr_valid_predicate(),
-            field_in("rm_addr", REG_NON_PC_PATTERNS),
+            cond_valid_predicate(),
+            not_pc("rm_addr"),
             extra_predicate,
         ]))
 }
@@ -1915,7 +1930,7 @@ fn hwtfr_imm_offset_form(
                 "is_up_offset",
             ),
         ))
-        .when(and([hwtfr_valid_predicate(), extra_predicate]))
+        .when(and([cond_valid_predicate(), extra_predicate]))
 }
 
 fn hwtfr_category(
@@ -1928,28 +1943,22 @@ fn hwtfr_category(
     } else {
         TransferMode::Store
     };
-    Instruction::new(name, 32)
-        .form(hwtfr_reg_offset_form(
-            "register_offset",
-            is_load_bits,
-            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-        ))
-        .form(hwtfr_reg_offset_form(
-            "register_offset_pc_base",
-            is_load_bits,
-            and([extra_predicate.clone(), data_tfr_pc_base_predicate()]),
-        ))
-        .form(hwtfr_imm_offset_form(
-            "immediate_offset",
-            is_load_bits,
-            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-        ))
-        .form(hwtfr_imm_offset_form(
-            "immediate_offset_pc_base",
-            is_load_bits,
-            and([extra_predicate, data_tfr_pc_base_predicate()]),
-        ))
-        .effects(hwtfr_effects(mode))
+    let mut instruction = Instruction::new(name, 32);
+    for (suffix, base) in base_modes() {
+        let allowed = and([extra_predicate.clone(), base]);
+        instruction = instruction
+            .form(hwtfr_reg_offset_form(
+                &format!("register_offset{suffix}"),
+                is_load_bits,
+                allowed.clone(),
+            ))
+            .form(hwtfr_imm_offset_form(
+                &format!("immediate_offset{suffix}"),
+                is_load_bits,
+                allowed,
+            ));
+    }
+    instruction.effects(hwtfr_effects(mode))
 }
 
 pub fn hwtfr_load_ops() -> Instruction {
@@ -1957,7 +1966,7 @@ pub fn hwtfr_load_ops() -> Instruction {
         "hwtfr_load_ops",
         BIT_SET,
         and([
-            field_in("rd_addr", REG_NON_PC_PATTERNS),
+            not_pc("rd_addr"),
             field_in(
                 "sh_bits",
                 [
@@ -2036,8 +2045,8 @@ fn data_tfr_register_offset_form(
             ),
         ))
         .when(and([
-            data_tfr_valid_predicate(),
-            field_in("rm_addr", REG_NON_PC_PATTERNS),
+            cond_valid_predicate(),
+            not_pc("rm_addr"),
             extra_predicate,
         ]))
 }
@@ -2068,7 +2077,7 @@ fn data_tfr_immediate_offset_form(
                 "is_up_offset",
             ),
         ))
-        .when(and([data_tfr_valid_predicate(), extra_predicate]))
+        .when(and([cond_valid_predicate(), extra_predicate]))
 }
 
 fn mark_unrestrictable_forms(instruction: Instruction) -> Instruction {
@@ -2089,42 +2098,33 @@ fn data_tfr_category(
     } else {
         TransferMode::Store
     };
-    let immediate_offset_pc_base = data_tfr_immediate_offset_form(
-        "immediate_offset_pc_base",
-        is_load_bits,
-        and([extra_predicate.clone(), data_tfr_pc_base_predicate()]),
-    );
-    let immediate_offset_pc_base = if name == "load_ops" {
-        immediate_offset_pc_base.unrestrictable()
-    } else {
-        immediate_offset_pc_base
-    };
-    Instruction::new(name, 32)
-        .form(data_tfr_register_offset_form(
-            "register_offset",
+    let mut instruction = Instruction::new(name, 32);
+    for (suffix, base) in base_modes() {
+        let allowed = and([extra_predicate.clone(), base]);
+        // Section 4.9.5: post-indexing by the base register itself.
+        let offset = match suffix {
+            "_post" => fields_differ(["rn_addr", "rm_addr"]),
+            _ => Predicate::Always,
+        };
+        let mut by_number = data_tfr_immediate_offset_form(
+            &format!("immediate_offset{suffix}"),
             is_load_bits,
-            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-        ))
-        .form(data_tfr_register_offset_form(
-            "register_offset_pc_base",
-            is_load_bits,
-            and([extra_predicate.clone(), data_tfr_pc_base_predicate()]),
-        ))
-        .form(data_tfr_immediate_offset_form(
-            "immediate_offset",
-            is_load_bits,
-            and([extra_predicate.clone(), data_tfr_normal_base_predicate()]),
-        ))
-        .form(immediate_offset_pc_base)
-        .effects(data_transfer_effects(mode))
+            allowed.clone(),
+        );
+        by_number.unrestrictable = name == "load_ops" && suffix == "_pc_base";
+        instruction = instruction
+            .form(data_tfr_register_offset_form(
+                &format!("register_offset{suffix}"),
+                is_load_bits,
+                and([allowed, offset]),
+            ))
+            .form(by_number);
+    }
+    instruction.effects(data_transfer_effects(mode))
 }
 
 pub fn load_ops() -> Instruction {
-    data_tfr_category(
-        "load_ops",
-        BIT_SET,
-        field_in("rd_addr", REG_NON_PC_PATTERNS),
-    )
+    data_tfr_category("load_ops", BIT_SET, not_pc("rd_addr"))
 }
 
 pub fn store_ops() -> Instruction {

@@ -76,10 +76,7 @@ fn names_agree_with_effects() {
             false => assert!(definite.is_empty(), "{name} {word:#x}"),
         }
         let jumps = is_conditional_branch(name) || ["B", "BL", "BX"].contains(&mnemonic);
-        // The manual forbids the PC in multiplies, but the ISA allows it.
-        if !starts(&["MUL", "MLA", "UM", "SM"]) {
-            assert_eq!(accesses.may_write_pc, to_pc || jumps, "{name} {word:#x}");
-        }
+        assert_eq!(accesses.may_write_pc, to_pc || jumps, "{name} {word:#x}");
         let reads_memory = !accesses.memory_reads.is_empty();
         assert_eq!(reads_memory, starts(&["LD", "SWP"]), "{name} {word:#x}");
         let writes_memory = !accesses.memory_writes.is_empty();
@@ -176,6 +173,16 @@ fn impossible_operands_are_rejected() {
             &[1, 2, 2, 3],
             "rdhi and rm must be different registers",
         ),
+        // The PC in a multiplication, as an amount of a shift and in `bx`.
+        ("MUL", &[15, 1, 2], "the ISA does not allow 0xe00f0291"),
+        ("SMLAL", &[1, 2, 3, 15], "the ISA does not allow 0xe0e21f93"),
+        ("LSL_R", &[0, 1, 15], "the ISA does not allow 0xe1a00f11"),
+        ("BX", &[15], "the ISA does not allow 0xe12fff1f"),
+        (
+            "LDR_R_POST",
+            &[0, 1, 1, 1, 0],
+            "rn and rm must be different registers",
+        ),
         ("LDM", &[1, 0], "the ISA does not allow 0xe8910000"),
         ("B", &[6], "target 6 is not 8 plus a multiple of 4"),
         ("B", &[(1 << 25) + 8], "target 33554440 is out of range"),
@@ -208,7 +215,7 @@ fn unsupported_words_are_rejected() {
         ),
         (
             0xe0f1_00b4,
-            "(hwtfr_load_ops/immediate_offset) has no assembly syntax",
+            "(hwtfr_load_ops/immediate_offset_post) has no assembly syntax",
         ),
     ] {
         let error = SYNTAX.decode(word, 32).unwrap_err();

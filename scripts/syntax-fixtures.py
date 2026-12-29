@@ -121,7 +121,7 @@ def arm_templates():
     yield arm("mla umull umlal smull smlal", "", "s"), "{r}, {r}, {r}, {r}"
     yield arm("swp swpb"), "{r}, {r}, [{r}]"
     yield " ".join(f"b{c}" for c in ["", *ARM_CONDITIONS]) + " bl bl{c}", "#{b}"
-    yield arm("bx"), "{p}"
+    yield arm("bx"), "{r}"
     yield "nop", ""
 
 
