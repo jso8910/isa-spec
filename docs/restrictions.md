@@ -82,9 +82,16 @@ Source: the instruction set document, by section.
 | Instruction | Restriction | Source | In the specification |
 |---|---|---|---|
 | `sh`, `sha` with a constant | The amount is from -31 to 31 | "RI" | Not an instruction |
-| `sh`, `sha` with a register, also in an address | The amount is not -32 | "RR" | Undefined case |
+| `sh`, `sha` with a register, also in an address | The value of Rs2 is from -31 to 31 | `sh` and `sha` in the list of instructions | Undefined case |
 | RR other than `select`, to `%pc` | The condition is "always" | "RR" | Not an instruction |
 | RR, RRM | No reserved `JJJJJ` and `YL` | "RR", "RRM" | Not an instruction |
+
+The manual contradicts itself about the amount of a register shift:
+
+- "RR": "Specifically, bits 31 and 4..0 of Rs2 are concatenated to form a 6-bit signed integer, which is interpreted as in the RI instruction." Then only -32 is undefined.
+- `sh` and `sha`: "IF(31>=SRC2>=0) ... ELSE IF(0>SRC2>=-31) ... ELSE result undefined". Then 32 and 0x100 are undefined too.
+
+The specification takes the second for what is undefined, because it is stricter, and the first for the value that the effects assume. **This is provisional too (Q45).**
 
 Allowed, but not fully defined:
 

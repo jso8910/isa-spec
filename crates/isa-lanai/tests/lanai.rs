@@ -181,7 +181,8 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
         let amount = (b >> 31 << 5 | b & 31) as i32;
         shift(a, amount << 26 >> 26, arithmetic)
     };
-    let undefined_shift = b >> 31 == 1 && b & 31 == 0;
+    // The description of `sh`, which is stricter than "RR".
+    let undefined_shift = !(-31..=31).contains(&(b as i32));
     let holds = |ddd: u32| condition(ddd << 1 | field(0, 0), before.flags);
 
     let mut out = Outcome {

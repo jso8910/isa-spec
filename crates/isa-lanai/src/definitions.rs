@@ -23,14 +23,15 @@
 //!   `C` in RI but leave it alone in RR ("RI", "RR").
 //! - The manual does not say what `popc`, `leadz` and `trailz` do with `F = 1`.
 //!   They follow the logical operations of RI here. The count for zero is 32.
-//! - A register shift by -32, which is undefined, shifts right by 32.
+//! - A register shift by an amount that is not from -31 to 31 is undefined. It
+//!   uses bits 31 and 4..0, so for example -32 shifts right by 32.
 
 use isa_spec::instruction_semantics::{
     Effect, Expr, Register, add, add_carry_out, add_overflow, and_expr, arithmetic_shift_right,
     bool_const, concat, constant, count_ones, derived_value, equal, extract, field_is,
     fixed_register, immediate_field, logical_shift_right, not_expr, or_expr, read_fixed_register,
     read_memory, read_register_field, register_field, select, shift_left, sign_extend, sub,
-    xor_expr, zero_extend,
+    unsigned_less_than, xor_expr, zero_extend,
 };
 pub use isa_spec::isa_specification::decode_word;
 use isa_spec::isa_specification::{
@@ -353,12 +354,17 @@ fn register_shift_amount(rs2: Expr) -> Expr {
     concat([extract(rs2.clone(), 31, 31), extract(rs2, 4, 0)])
 }
 
-const UNDEFINED_SHIFT: &str = "the shift amount in Rs2 is -32";
+const UNDEFINED_SHIFT: &str = "the shift amount in Rs2 is not from -31 to 31";
 
-/// Whether the manual leaves a shift by this register undefined. The effects
-/// shift right by 32 then.
+/// Whether the manual leaves a shift by this register undefined.
+///
+/// It says two things. "RR" uses bits 31 and 4..0 of `Rs2`, so that only -32
+/// would be undefined. The description of `sh` and `sha` leaves the result
+/// undefined for every value of `Rs2` that is not from -31 to 31. This follows
+/// the second, which includes the first. The effects follow "RR".
 fn is_undefined_shift(rs2: Expr) -> Expr {
-    equal(register_shift_amount(rs2), constant(0b10_0000, 6))
+    // From 0 to 62 after the addition, and more for every other value.
+    unsigned_less_than(c32(62), add(rs2, c32(31)))
 }
 
 /// Register-Immediate ALU instruction (`0 | AAA | Rd | Rs1 | F | H | imm16`).
