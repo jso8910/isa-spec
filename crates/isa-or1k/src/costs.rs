@@ -1,4 +1,7 @@
-//! Clock cycles on the OR1200, the original open core.
+//! Clock cycles on the OR1200, the original open core, with rotations turned on
+//! (`OR1200_IMPL_ALU_ROTATE`). That is not its default. Without it, the core has
+//! neither `l.ror` and `l.rori` nor `l.slli`, `l.srli` and `l.srai`, which share an
+//! opcode with `l.rori` (`rtl/verilog/or1200_ctrl.v`, line 701).
 //!
 //! Source: OpenRISC 1200 IP Core Specification (preliminary draft), version 0.13,
 //! `doc/openrisc1200_spec.pdf` in <https://github.com/openrisc/or1200>, revision
@@ -9,9 +12,7 @@ use isa_spec::cost::CostTable;
 pub fn table() -> CostTable {
     CostTable::new("OR1200")
         // Table 3.2: "Arithmetic except Multiply/Divide", "Compare", "Logical",
-        // "Rotate and Shift" and "Others" take 1. That includes `l.ror` and `l.rori`,
-        // although the default core is built without them (`OR1200_IMPL_ALU_ROTATE`
-        // in `rtl/verilog/or1200_defines.v`, line 357).
+        // "Rotate and Shift" and "Others" take 1.
         .row(
             [
                 "l.add", "l.addc", "l.addi", "l.addic", "l.and", "l.andi", "l.cmov", "l.extbs",
@@ -31,8 +32,8 @@ pub fn table() -> CostTable {
         )
         .row(["l.bf", "l.bnf", "l.j", "l.jal", "l.jalr", "l.jr"], 1)
         .row(["l.nop"], 1)
-        // Provisional: the approved table does not name it (question Q90). The OR1200
-        // does not have it (`rtl/verilog/or1200_ctrl.v`), and no assembly form uses it.
+        // The OR1200 does not have it (`rtl/verilog/or1200_ctrl.v`). It costs the same
+        // as other calculations.
         .row(["l.adrp"], 1)
         // Table 3.2: "Multiply" and "Divide".
         .row(["l.mul", "l.muli", "l.mulu"], 3)

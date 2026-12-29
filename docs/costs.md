@@ -12,7 +12,7 @@ of an instruction mentions them.
 |---|---|
 | RV32IM | Ibex |
 | ARM | ARM7TDMI |
-| OpenRISC | OR1200 |
+| OpenRISC | OR1200 with rotations turned on, which is not its default |
 | Lanai | LLVM's model of Lanai, because no manual gives timings |
 
 `Machine::costs` is a list of tables, and the first one counts. Without a table,
