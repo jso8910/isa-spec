@@ -30,7 +30,7 @@ while state.registers[&pc].value != exit {
 | `PreparedInstruction::new` | Substitute fields and derived values, fold constants, check widths and register names |
 | `PreparedInstruction::writes`, `writes_into` | Compute a `WriteSet` from the pre-state without changing it. `writes_into` reuses buffers. |
 | `WriteSet::{registers, memory, pc, commit}` | Inspect the simultaneous writes or apply them |
-| `WriteSet::undefined`, `Step::undefined` | Why the manual does not define the instruction in this state, if so |
+| `WriteSet::undefined`, `Step::undefined`, `PcConvention::undefined` | Why the manual does not define the instruction in this state, if so |
 | `PreparedInstruction::execute` | Compute and commit. Return the value written to the PC, if any. |
 | `PreparedInstruction::for_machine` | `new` with the byte order, alignment rule and delay slots of a `Machine` |
 | `PreparedInstruction::delay_slots` | Delay slots of a decoded instruction |

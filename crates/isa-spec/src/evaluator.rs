@@ -449,6 +449,16 @@ impl PcConvention {
         Ok(writes.pc)
     }
 
+    /// Why the manual does not define `instruction` at the current PC, if so.
+    /// [`Self::step`] would run it anyway. See [`Undefined`].
+    pub fn undefined(
+        &self,
+        instruction: &PreparedInstruction,
+        state: &impl ReadState,
+    ) -> Result<Option<String>> {
+        Ok(self.writes(instruction, state)?.0.undefined)
+    }
+
     /// The writes of `instruction` at the current PC, and the address after it.
     fn writes(
         &self,
@@ -1561,12 +1571,9 @@ mod tests {
         };
         assert_eq!(reason(&first, &state).unwrap(), "rs holds 10");
         assert_eq!(reason(&second, &state), None);
-        let writes = |convention: PcConvention| convention.writes(&second, &state).unwrap().0;
-        assert_eq!(
-            writes(PcConvention::ARM).undefined(),
-            Some("it is at 0x100")
-        );
-        assert_eq!(writes(PcConvention::RV32).undefined(), None);
+        let at_pc = |convention: PcConvention| convention.undefined(&second, &state).unwrap();
+        assert_eq!(at_pc(PcConvention::ARM).unwrap(), "it is at 0x100");
+        assert_eq!(at_pc(PcConvention::RV32), None);
         second.execute(&mut state).unwrap();
         assert_eq!(reason(&second, &state).unwrap(), "r2 holds 21");
         // A reused buffer forgets the reason.
