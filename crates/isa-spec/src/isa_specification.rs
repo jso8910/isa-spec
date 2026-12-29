@@ -589,7 +589,7 @@ pub struct InstructionForm {
 
     /// Condition (on the instruction) for when the field is applicable (eg requiring a certain bit to be set to 1)
     /// For these predicates, use conjunctions of positive constraints. `fields_to_encodings`
-    /// supports `And`, `FieldEq`, `FieldIn`, and `BitEq`.
+    /// supports `And`, `FieldEq`, `FieldIn`, `BitEq` and `FieldsDiffer`.
     pub when: Predicate,
 
     /// Derived values for this instruction form for semantics (eg defining a certain "operand2 = Rm << Rs")
