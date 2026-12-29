@@ -1,6 +1,7 @@
 //! Google Lanai 32-bit big-endian encodings, effects, assembly syntax,
 //! machine description and ABI.
 pub mod abi;
+pub mod costs;
 pub mod definitions;
 pub mod syntax;
 
@@ -29,5 +30,6 @@ pub fn machine() -> Machine {
             .collect(),
         strict_alignment: true,
         syntax: syntax::syntax(),
+        costs: vec![costs::table()],
     }
 }

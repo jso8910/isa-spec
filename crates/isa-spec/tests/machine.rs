@@ -4,6 +4,7 @@
 //! give its size, so no instruction is a prefix of another in either byte order.
 use isa_spec::{
     bit::{Bit, BitPattern},
+    cost::{CYCLES_WIDTH, Cost, CostTable, cycles},
     evaluator::{EvalError, Fault, PreparedInstruction, Runner, Step, StepError},
     instruction_semantics::*,
     isa_specification::*,
@@ -122,6 +123,7 @@ fn toy(endianness: Endianness, pc_read_offset: u32, delay_slots: u8, link: u32) 
         delay_slot_exceptions: vec![],
         strict_alignment: true,
         syntax: Syntax::default(),
+        costs: vec![],
     }
 }
 
@@ -253,6 +255,47 @@ fn validation_names_the_problem() {
             m.isa.pc.width = width;
         });
     }
+    let costs = |expected: &str, change: &dyn Fn(&mut CostTable)| {
+        rejected(expected, &|m| {
+            let mut table = toy_costs();
+            change(&mut table);
+            m.costs = vec![table];
+        });
+    };
+    costs("costs of test: no row for addi/base", &|t| {
+        t.rows.remove(0);
+    });
+    costs("two rows for call", &|t| {
+        *t = t.clone().row(["call"], 2);
+    });
+    for name in ["jump", "addi/other"] {
+        costs(&format!("a row for {name}, which is not"), &|t| {
+            *t = t.clone().row([name], 2);
+        });
+    }
+    let register = || zero_extend(read(1), 64);
+    let wrong: [(&str, Cost); 7] = [
+        ("reads a register", register().into()),
+        (
+            "reads a register",
+            Cost::from(1).varying(cycles(1), register()),
+        ),
+        ("reads memory", read_memory(cycles(0), 16).into()),
+        (
+            "reads memory",
+            Cost::from(1).varying(read_memory(cycles(0), 16), cycles(1)),
+        ),
+        ("the field none", immediate_field("none").into()),
+        ("the derived value x", derived_value("x").into()),
+        // An addition has no condition.
+        ("depends on nothing", Cost::from(1).without_effect(1)),
+    ];
+    for (expected, cost) in wrong {
+        costs(expected, &|t| t.rows[0].1 = cost.clone());
+    }
+    rejected("table of costs for the processor test", &|m| {
+        m.costs = vec![toy_costs(), toy_costs()]
+    });
     let test_bit = || BitPattern::new(vec![Bit::Test; 4]);
     rejected("a field of instruction addi form base contains", &|m| {
         m.isa.instructions[0].forms[0].fields[2].pattern = test_bit()
@@ -295,6 +338,75 @@ fn validation_names_the_problem() {
             m.isa.instructions[0].forms[0].when = condition.clone()
         });
     }
+}
+
+/// All instructions of [`toy`], with a cost that depends on a field, on a register
+/// and on the condition.
+fn toy_costs() -> CostTable {
+    let field = zero_extend(immediate_field("rd"), CYCLES_WIDTH);
+    let low_byte = extract(read_register_field("rd", 32), 7, 0);
+    CostTable::new("test")
+        .row(["addi"], field)
+        .row(["branch_nonzero"], Cost::from(3).without_effect(1))
+        .row(["load_half", "call"], 2)
+        .row(["store"], 9)
+        .row(
+            ["store/base"],
+            Cost::from(4).varying(zero_extend(low_byte, CYCLES_WIDTH), cycles(7)),
+        )
+}
+
+#[test]
+fn costs_depend_on_fields_registers_and_the_condition() {
+    let program = [
+        ("addi", 5, 1),
+        ("addi", 2, 1),
+        ("store", 2, 0),
+        ("branch_nonzero", 2, 2),
+        ("branch_nonzero", 3, 2),
+        ("load_half", 3, 0),
+    ];
+    let mut machine = toy(Endianness::Big, 0, 0, 4);
+    let mut costs = |tables| {
+        machine.costs = tables;
+        let mut state = load(&machine, &program);
+        let mut runner = Runner::new(&machine).unwrap();
+        program.map(|_| runner.step(&mut state).unwrap().cycles)
+    };
+    assert_eq!(costs(vec![]), [1; 6]);
+    // The register that the store reads holds 1.
+    assert_eq!(costs(vec![toy_costs()]), [5, 2, 4 + 1, 3, 1, 2]);
+    // The first table counts.
+    let mut other = toy_costs();
+    other.processor = "other".into();
+    other.rows.pop(); // `store` has its other row.
+    for (_, cost) in &mut other.rows {
+        *cost = 6.into();
+    }
+    assert_eq!(costs(vec![other, toy_costs()]), [6; 6]);
+}
+
+/// Without the register, the typical number counts, and always the higher cost.
+#[test]
+fn a_comparison_uses_what_is_known() {
+    let mut machine = toy(Endianness::Big, 0, 0, 4);
+    machine.costs = vec![toy_costs()];
+    let expected = |instruction, known: &[(u128, u128)]| {
+        let bits = encode(&machine, (instruction, 3, 0));
+        let decoded = machine.isa.decode(&bits).unwrap();
+        let prepared = PreparedInstruction::for_machine(&decoded, &machine).unwrap();
+        let mut state = MachineState::default();
+        let known = known
+            .iter()
+            .map(|&(id, value)| (id, BitWord::new(value, 32)));
+        state.registers.extend(known);
+        prepared.expected_cycles(&state).unwrap()
+    };
+    assert_eq!(expected("store", &[]), 4 + 7);
+    assert_eq!(expected("store", &[(4, 1)]), 4 + 7);
+    assert_eq!(expected("store", &[(3, 0x120)]), 4 + 0x20);
+    assert_eq!(expected("branch_nonzero", &[(3, 0)]), 3);
+    assert_eq!(expected("addi", &[]), 3);
 }
 
 /// The runner supplies the PC, as for effects.

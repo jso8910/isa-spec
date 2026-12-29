@@ -3,6 +3,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use crate::{
     bit::{Bit, BitPattern, common_pattern, show},
+    cost::CostTable,
     isa_specification::{
         DecodeIndex, DecodedInstruction, ISA, Instruction, InstructionForm, Predicate,
     },
@@ -116,6 +117,9 @@ pub struct Machine {
     /// A load or store must be aligned to its own size.
     pub strict_alignment: bool,
     pub syntax: Syntax,
+    /// The costs of the instructions, one table for each processor. The first one
+    /// counts. Without a table, every instruction takes one cycle.
+    pub costs: Vec<CostTable>,
 }
 
 impl Machine {
@@ -177,6 +181,16 @@ impl Machine {
                     return Err(format!("an undefined case of {form_name} has no reason"));
                 }
             }
+        }
+        check_unique(
+            "table of costs for the processor",
+            self.costs.iter().map(|table| table.processor.as_str()),
+        )?;
+        for table in &self.costs {
+            let processor = &table.processor;
+            table
+                .check(&self.isa)
+                .map_err(|problem| format!("costs of {processor}: {problem}"))?;
         }
         self.check_overlaps()
     }

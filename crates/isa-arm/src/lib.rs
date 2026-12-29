@@ -4,6 +4,7 @@ use isa_spec::machine::{Endianness, Machine};
 
 pub mod abi;
 pub mod core_profile;
+pub mod costs;
 pub mod definitions;
 pub mod syntax;
 
@@ -24,5 +25,6 @@ pub fn machine() -> Machine {
         // accesses only.
         strict_alignment: true,
         syntax: syntax::syntax(),
+        costs: vec![costs::table()],
     }
 }

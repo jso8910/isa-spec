@@ -1622,6 +1622,20 @@ const DPROC_RESULT_OPCODES: &[(&str, &str)] = &[
     ("mvn", "1111"),
 ];
 
+/// The forms `INSTRUCTION/FORM` whose operand is shifted by a register.
+pub(crate) fn shifts_by_a_register() -> impl Iterator<Item = String> {
+    let instructions = [
+        ("arithmetic_s0_reg_op2", DPROC_ARITHMETIC_OPCODES),
+        ("logical_s0_reg_op2", DPROC_LOGICAL_OPCODES),
+        ("move_s0_reg_op2", DPROC_MOVE_OPCODES),
+        ("dproc_s1_reg_op2", DPROC_FLAG_OPCODES),
+    ];
+    instructions.into_iter().flat_map(|(name, opcodes)| {
+        let opcodes = opcodes.iter();
+        opcodes.map(move |(op, _)| format!("{name}/{op}_register_shifted_register"))
+    })
+}
+
 pub fn arithmetic_s0_reg_op2() -> Instruction {
     dproc_category_reg_op2(
         "arithmetic_s0_reg_op2",
