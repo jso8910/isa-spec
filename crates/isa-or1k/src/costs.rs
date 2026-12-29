@@ -31,8 +31,8 @@ pub fn table() -> CostTable {
         )
         .row(["l.bf", "l.bnf", "l.j", "l.jal", "l.jalr", "l.jr"], 1)
         .row(["l.nop"], 1)
-        // Provisional: the approved table does not name it (question Q90). The OR1200 does not have it
-        // (`rtl/verilog/or1200_ctrl.v`), and no assembly form uses it.
+        // Provisional: the approved table does not name it (question Q90). The OR1200
+        // does not have it (`rtl/verilog/or1200_ctrl.v`), and no assembly form uses it.
         .row(["l.adrp"], 1)
         // Table 3.2: "Multiply" and "Divide".
         .row(["l.mul", "l.muli", "l.mulu"], 3)
