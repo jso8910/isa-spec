@@ -4,7 +4,9 @@ use std::collections::HashSet;
 
 use isa_spec::{
     bit::BitPattern,
-    instruction_semantics::{Effect, concat, constant, read_register_field, register_field},
+    instruction_semantics::{
+        Effect, concat, constant, equal, read_register, read_register_field, register_field,
+    },
     isa_specification::{
         ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, Predicate,
         StackDirection, StackPointer, and, c, field_eq, field_in, fields_differ,
