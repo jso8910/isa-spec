@@ -291,11 +291,8 @@ pub struct ResolvedForm<'a> {
     /// Pairs of operands that must not be equal, as indexes in `operands`, the
     /// lower one first. Both are registers, and equal bits mean the same one.
     pub distinct: Vec<[usize; 2]>,
-    /// Exactly the encodings of this form that the ISA allows. They never overlap
-    /// those of another form of the instruction.
-    exact: Vec<BitPattern>,
-    /// What the table alone selects. `exact` is the part that the ISA allows.
-    /// This has far fewer patterns, so comparing it first is faster.
+    /// What the table alone selects. The ISA allows only a part of it. This has far
+    /// fewer patterns, so comparing it first is faster.
     selection: Vec<BitPattern>,
 }
 
@@ -630,22 +627,24 @@ impl<'a> ResolvedSyntax<'a> {
                     .iter()
                     .filter(|f| std::ptr::eq(f.encoding, encoding))
                     .collect();
-                let mut rest = allowed_encodings(encoding);
+                let mut rest = patterns(encoding.incomplete_patterns());
                 for form in &forms {
                     rest = subtract(rest, &form.selection);
                 }
                 for (_, gap) in gaps.iter().filter(|(of, _)| std::ptr::eq(*of, encoding)) {
                     // A gap must be real, or it would hide a later mistake.
-                    if let Some(form) = forms.iter().find(|f| common(&f.exact, gap).is_some()) {
+                    if let Some(form) = forms.iter().find(|f| f.shares(gap)) {
                         let form = &form.form.name;
                         return Err(at(format!("a declared gap overlaps {form}")));
                     }
-                    if common(&rest, gap).is_none() {
+                    if common_encoding(encoding, &rest, gap).is_none() {
                         return Err(at("a declared gap matches nothing".into()));
                     }
                     rest = subtract(rest, gap);
                 }
-                if let Some(missing) = rest.iter().map(|pattern| show(&pattern.bits)).min() {
+                let rest = rest.into_iter().map(|pattern| pattern.bits).collect();
+                let rest = encoding.keep_fields_different(rest);
+                if let Some(missing) = rest.iter().map(|bits| show(bits)).min() {
                     return Err(at(format!("no assembly syntax for {missing}")));
                 }
             }
@@ -799,16 +798,9 @@ impl<'a> ResolvedForm<'a> {
             &operands,
             &mut incomplete,
         )?;
-        let exact = match distinct[..] {
-            [] => incomplete.clone(),
-            _ => intersect(&allowed_encodings(encoding), &selection),
-        };
-        if exact.is_empty() {
-            return Err("the ISA allows none of its encodings".into());
-        }
         // The order must not depend on the set above.
         incomplete.sort_by_cached_key(|encoding| show(&encoding.bits));
-        Ok(Self {
+        let form = Self {
             form,
             instruction,
             encoding,
@@ -817,9 +809,17 @@ impl<'a> ResolvedForm<'a> {
             pattern,
             incomplete,
             distinct,
-            exact,
             selection,
-        })
+        };
+        if !form.shares(&[BitPattern::variable(form.pattern.len())]) {
+            return Err("the ISA allows none of its encodings".into());
+        }
+        Ok(form)
+    }
+
+    /// Whether one of these patterns matches an encoding of this form.
+    fn shares(&self, patterns: &[BitPattern]) -> bool {
+        common_encoding(self.encoding, &self.incomplete, patterns).is_some()
     }
 
     /// The bits of an instruction with these operand values, in the low bits
@@ -891,7 +891,12 @@ impl<'a> ResolvedForm<'a> {
     /// An encoding that both forms have.
     fn shared_encoding(&self, other: &Self) -> Option<BitPattern> {
         common(&self.selection, &other.selection)?;
-        common(&self.exact, &other.exact)
+        let ours = overlaps(&self.incomplete, &other.incomplete);
+        let mut ours = ours.flat_map(|p| self.encoding.keep_fields_different(vec![p.bits]));
+        ours.find_map(|bits| {
+            let both = other.encoding.keep_fields_different(vec![bits]);
+            both.into_iter().next().map(BitPattern::new)
+        })
     }
 
     /// Spellings of each token of the form's text or of `alias`. A placeholder
@@ -1309,9 +1314,7 @@ impl<'a> ResolvedAlias<'a> {
             (AliasOperand::Named(a), AliasOperand::Named(b)) => a == b,
             _ => false,
         };
-        if common(&form.exact, &[pattern]).is_none()
-            || form.distinct.iter().any(|[a, b]| same(*a, *b))
-        {
+        if !form.shares(&[pattern]) || form.distinct.iter().any(|[a, b]| same(*a, *b)) {
             return Err("the ISA allows none of its encodings".into());
         }
         let operands: Vec<_> = named
@@ -1567,10 +1570,6 @@ fn selectors(instruction: &Instruction, encoding: &InstructionForm, field: &str)
 
 /// Patterns of exactly the encodings that the form's predicate allows, sorted
 /// unless some fields must differ.
-fn allowed_encodings(encoding: &InstructionForm) -> Vec<BitPattern> {
-    patterns(encoding.matching_patterns())
-}
-
 fn patterns(patterns: Vec<Vec<Bit>>) -> Vec<BitPattern> {
     patterns.into_iter().map(BitPattern::new).collect()
 }
@@ -1623,6 +1622,19 @@ fn overlaps(a: &[BitPattern], b: &[BitPattern]) -> impl Iterator<Item = BitPatte
 
 fn common(a: &[BitPattern], b: &[BitPattern]) -> Option<BitPattern> {
     overlaps(a, b).next()
+}
+
+/// Like [`common`], for patterns that also match words in which fields of
+/// `encoding` are equal that must differ.
+fn common_encoding(
+    encoding: &InstructionForm,
+    a: &[BitPattern],
+    b: &[BitPattern],
+) -> Option<BitPattern> {
+    overlaps(a, b).find_map(|both| {
+        let different = encoding.keep_fields_different(vec![both.bits]);
+        different.into_iter().next().map(BitPattern::new)
+    })
 }
 
 fn intersect(a: &[BitPattern], b: &[BitPattern]) -> Vec<BitPattern> {

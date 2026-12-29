@@ -270,19 +270,31 @@ impl Machine {
     /// order, so the message does not change between runs.
     fn check_overlaps(&self) -> Result<(), String> {
         let order = self.instruction_endianness;
+        // The part of a stored pattern in which the fields of `form`, whose bytes
+        // come first, differ if they must.
+        let keep_different = |form: &InstructionForm, stored: Vec<Bit>| {
+            let (own, rest) = stored.split_at(form.width());
+            let kept = form.keep_fields_different(vec![order.swap_stored_order(own)]);
+            let kept = kept.iter().map(|own| order.swap_stored_order(own));
+            kept.map(|own| [&own, rest].concat()).collect::<Vec<_>>()
+        };
         let mut earlier: Vec<(&Instruction, &InstructionForm, Vec<Vec<Bit>>)> = Vec::new();
         for instruction in &self.isa.instructions {
             for form in &instruction.forms {
                 let stored: Vec<_> = form
-                    .matching_patterns()
+                    .incomplete_patterns()
                     .iter()
                     .map(|bits| order.swap_stored_order(bits))
                     .collect();
                 for (other_instruction, other_form, others) in &earlier {
-                    let Some(common) = others
+                    let mut pairs = others
                         .iter()
-                        .find_map(|a| stored.iter().find_map(|b| common_pattern(a, b)))
-                    else {
+                        .flat_map(|a| stored.iter().map(move |b| (a, b)));
+                    let Some(common) = pairs.find_map(|(a, b)| {
+                        let kept = keep_different(other_form, common_pattern(a, b)?);
+                        let mut kept = kept.into_iter().flat_map(|p| keep_different(form, p));
+                        kept.next()
+                    }) else {
                         continue;
                     };
                     let sizes = if form.width() == other_form.width() {
@@ -335,8 +347,8 @@ fn check_no_test_bits(pattern: &BitPattern) -> Result<(), String> {
     Ok(())
 }
 
-/// Rejects conditions on which decoding and [`InstructionForm::matching_patterns`] could
-/// disagree: they must name one field or bit that exists, and compare it with
+/// Rejects conditions on which decoding and [`InstructionForm::incomplete_patterns`]
+/// could disagree: they must name one field or bit that exists, and compare it with
 /// values of its own width, or with other fields of that width.
 fn check_condition(form: &InstructionForm, condition: &Predicate) -> Result<(), String> {
     let field = |name: &str| {

@@ -775,19 +775,17 @@ impl InstructionForm {
         encodings.into_iter().map(BitPattern::new).collect()
     }
 
-    /// Patterns that together match exactly the encodings of this form, in a fixed
-    /// order. They can overlap.
+    /// Patterns that together match the encodings of this form, in a fixed order.
+    /// They can overlap. They leave out [`Predicate::FieldsDiffer`], so they also
+    /// match words in which such fields are equal. Every other condition constrains
+    /// each field on its own, so the patterns are the product of the choices for
+    /// each field.
+    ///
+    /// [`Self::keep_fields_different`] makes patterns exact. They are many more, so
+    /// apply it late, to the few patterns that are left.
     ///
     /// [`Self::fields_to_encodings`] answers a narrower question. It needs
     /// the used values of each field, and refuses unnamed fields with free bits.
-    pub(crate) fn matching_patterns(&self) -> Vec<Vec<Bit>> {
-        self.keep_fields_different(self.incomplete_patterns())
-    }
-
-    /// Like [`Self::matching_patterns`], but without [`Predicate::FieldsDiffer`],
-    /// so they also match words in which such fields are equal. Every other
-    /// condition constrains each field on its own, so the patterns are the
-    /// product of the choices for each field.
     pub(crate) fn incomplete_patterns(&self) -> Vec<Vec<Bit>> {
         let mut patterns = vec![Vec::new()];
         let mut start = 0;
@@ -813,7 +811,7 @@ impl InstructionForm {
     /// [`Predicate::FieldsDiffer`], and removes duplicates. No single pattern can
     /// say that two fields differ, but one can say that they differ in a certain
     /// bit: two w-bit fields need up to 2w patterns.
-    fn keep_fields_different(&self, patterns: Vec<Vec<Bit>>) -> Vec<Vec<Bit>> {
+    pub(crate) fn keep_fields_different(&self, patterns: Vec<Vec<Bit>>) -> Vec<Vec<Bit>> {
         let mut patterns = patterns;
         for pair in self.when.distinct_fields() {
             let [Some(a), Some(b)] = pair.map(|name| self.field_range(name)) else {
@@ -1487,7 +1485,7 @@ mod tests {
                 .iter()
                 .map(|f| (f.name.clone().unwrap(), whole(f)));
             let encodings = form.fields_to_encodings(&uses.collect());
-            let patterns = form.matching_patterns();
+            let patterns = form.keep_fields_different(form.incomplete_patterns());
             assert!(!patterns.is_empty());
             let instruction = Instruction::new("test", 6).form(form);
             for word in 0..1 << 6 {
