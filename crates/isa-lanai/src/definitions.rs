@@ -22,8 +22,9 @@
 //!   is not `%pc` either, because the manual does not mention such a jump.
 //! - A shift by 0 discards no bit, so it clears `C`. The logical operations clear
 //!   `C` in RI but leave it alone in RR ("RI", "RR").
-//! - The manual does not say what `popc`, `leadz` and `trailz` do with `F = 1`.
-//!   They follow the logical operations of RI here. The count for zero is 32.
+//! - The manual does not say how `popc`, `leadz` and `trailz` set the flags, so
+//!   `F = 1` is an undefined case. The effects follow the logical operations of
+//!   RI there. The count for zero is 32.
 //! - A register shift by an amount that is not from -31 to 31 is undefined. It
 //!   uses bits 31 and 4..0, so for example -32 shifts right by 32.
 
@@ -494,6 +495,7 @@ fn special_unary(name: &str, op: &'static str, result: Expr) -> Instruction {
         .form(form)
         .effects(Flags::of(&result, Some(bool_const(false))).effects())
         .effect(write_gpr("rd", result))
+        .undefined_if(field_is("f", 1, 1), "it sets the flags (F is 1)")
 }
 
 fn leading_zeros(a: Expr) -> Expr {

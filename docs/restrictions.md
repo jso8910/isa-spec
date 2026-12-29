@@ -100,6 +100,7 @@ Source: the instruction set document, by section.
 |---|---|---|---|
 | `sh`, `sha` with a constant | The amount is from -31 to 31 | "RI" | Not an instruction |
 | `sh`, `sha` with a register, also in an address | The value of Rs2 is from -31 to 31 | `sh` and `sha` in the list of instructions | Undefined case |
+| `popc`, `leadz`, `trailz` | F is 0. The manual does not say how they set the flags. LLVM does not know them with F = 1, so they have no syntax either. Provisional (Q55). | "Population Count" and the two before | Undefined case |
 | RR other than `select`, to `%pc` | The condition is "always" | "RR" | Not an instruction |
 | RR, RRM | No reserved `JJJJJ` and `YL` | "RR", "RRM" | Not an instruction |
 | Stores | No register is `%pc` | "Instruction Interpretation" | Not an instruction |
@@ -116,7 +117,6 @@ The specification takes the second for what is undefined, because it is stricter
 
 Allowed, but not fully defined:
 
-- With `F = 1`, the manual does not say what `popc`, `leadz` and `trailz` do to the flags. They follow the logical operations of RI.
 - `%pc` is undefined in a delay slot ("Instruction Interpretation"). No condition on operands can exclude it. `Runner` gives the address of the instruction itself.
 
 ## RV32IM

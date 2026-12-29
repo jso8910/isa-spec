@@ -276,6 +276,8 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
                 _ => return None,
             };
             write(&mut out, rd, result, 1);
+            // The manual does not say how.
+            out.undefined = field(17, 17) == 1;
             if field(17, 17) == 1 {
                 set_flags(&mut out, [result == 0, false, false, false].map(Some));
             }
