@@ -44,6 +44,8 @@ ARM DDI 0100I ("ARM" below) calls more cases unpredictable, some of which the da
 | `strb`, `strbt`, `strh` | Rd is not the PC. The data sheet defines `strh` (DS 4-37). | ARM A4-195, A4-197, A4-204 | Not an instruction |
 | `swp` | Rn differs from Rd and Rm | ARM A4-213, A4-215 | Not an instruction |
 
+| `str`, `strt`, `stm` | The PC is not stored. The data sheet defines the value, the address plus 12 (DS 4-31, 4-44). In the other manual, each implementation chooses 8 or 12. Provisional, with a number of its own (Q55). | ARM A2-9, A4-190, A4-194 | Not an instruction |
+
 So `push {sp}` and `pop {sp}`, which are a `str` and a `ldr` with write-back, are not instructions either.
 
 **The next three are also provisional, with a number of their own (Q44).** Revert the commits that added them to undo it.
@@ -62,7 +64,6 @@ The encoding alone decides the first two, so they could be no instructions inste
 |---|---|---|
 | `muls`, `mlas` | The carry flag gets a meaningless value (DS 4-24, ARM A4-67, A4-81) | [Marked](syntax.md#the-table) as an effect that the ISA does not describe. Provisional (Q45). |
 | `umulls`, `umlals`, `smulls`, `smlals` | The carry and overflow flags get meaningless values (DS 4-26, ARM A4-147) | The same. Provisional (Q45). |
-| `str`, `strt`, `stm` | The stored PC is the address plus 12 (DS 4-31, 4-44), but implementation-defined in ARM A2-9 | Plus 12 |
 | `movs pc` and all others that set flags with Rd = PC | They also copy the SPSR to the CPSR. In a mode without an SPSR, this is unpredictable (DS 4-16, ARM A4-7). | [Marked](syntax.md#the-table) as an effect that the ISA does not describe |
 | `bx`, `ldr`, `ldm`, and data processing such as `mov pc` and `add pc` | A new PC with a low bit set enters Thumb state or is unpredictable (ARM A2-38, A4-20, A4-45) | The evaluator reports a misaligned PC. No condition on operands can exclude it. |
 | `b`, `bl` | A target outside the address space is unpredictable (ARM A4-11) | Wraps around |

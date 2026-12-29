@@ -218,6 +218,9 @@ fn unsupported_words_are_rejected() {
         (0xe1d1_f0b0, unsupported), // ldrh pc, [r1]
         (0xe4b1_f000, unsupported), // ldrt pc, [r1]
         (0xe1a0_f211, unsupported), // lsl pc, r1, r2
+        (0xe581_f000, unsupported), // str pc, [r1]
+        (0xe4a1_f000, unsupported), // strt pc, [r1]
+        (0xe92d_8000, unsupported), // stmdb sp!, {pc}
         // `mul` with a register in the unused field, then `ldrh` with the
         // write-back bit after a post-indexed access.
         (
