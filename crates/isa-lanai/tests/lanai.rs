@@ -315,6 +315,17 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
     }
 
     if let Some(((address, new_base), bytes, zeros, is_store)) = access {
+        // "Instruction Interpretation" allows no `%pc` in a store. SLS has a
+        // constant in the field of Rs1, and only RRM has Rs2.
+        let has_base = field(31, 28) != 15 || field(17, 15) == 6;
+        let has_index = matches!(field(31, 28), 10 | 11);
+        if is_store && (rd == 2 || has_base && rs1 == 2 || has_index && field(15, 11) == 2) {
+            return None;
+        }
+        // The manual does not say which value a loaded base would get.
+        if !is_store && new_base.is_some() && rd == rs1 {
+            return None;
+        }
         if let Some(new_base) = new_base {
             write(&mut out, rs1, new_base, 1);
         }

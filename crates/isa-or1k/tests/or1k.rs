@@ -17,7 +17,9 @@ use isa_abi::{
 };
 use isa_or1k::{
     abi::abi,
-    definitions::{REG_CY, REG_F, REG_LR, REG_OV, REG_PC, gpr, isa, unsupported_by_spec},
+    definitions::{
+        REG_CY, REG_F, REG_LR, REG_OV, REG_PC, decode_word, gpr, isa, unsupported_by_spec,
+    },
     machine,
 };
 use isa_spec::{
@@ -154,6 +156,17 @@ fn indexed_decode_matches_linear_scan() {
     let mut query = word_to_bits(0xe064_2800, 32);
     query[10] = Bit::Var;
     assert_eq!(index.decode(&query), isa.decode(&query));
+}
+
+/// Section 5.3 p. 67.
+#[test]
+fn a_call_cannot_use_the_link_register_as_target() {
+    let isa = isa();
+    for register in 0..32 {
+        let decodes = |word: u32| decode_word(&isa, word | register << 11).is_some();
+        assert!(decodes(0x4400_0000), "l.jr r{register}");
+        assert_eq!(decodes(0x4800_0000), register != 9, "l.jalr r{register}");
+    }
 }
 
 /// GNU binutils assembled each text to its word. The table must give both back.

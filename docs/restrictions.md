@@ -76,8 +76,9 @@ Source: the architecture manual, version 1.4.
 |---|---|---|---|
 | `l.div`, `l.divu` | The divisor is not 0 | p. 55, 56 | Undefined case |
 | `l.div` | Not `i32::MIN / -1`. The manual does not mention it. | p. 55 | Undefined case |
+| `l.jalr` | rB is not r9 | p. 67 | Not an instruction |
 
-**The undefined cases of OpenRISC and Lanai are a provisional choice. The designer has not confirmed it (Q45 in `docs/questions.md` of verified-backend).**
+**The undefined cases of OpenRISC and Lanai (Q45), and the restrictions on `l.jalr` and on Lanai's loads and stores (Q46), are provisional choices. The designer has not confirmed them. The questions are in `docs/questions.md` of verified-backend.**
 
 Allowed, but not fully defined:
 
@@ -96,6 +97,8 @@ Source: the instruction set document, by section.
 | `sh`, `sha` with a register, also in an address | The value of Rs2 is from -31 to 31 | `sh` and `sha` in the list of instructions | Undefined case |
 | RR other than `select`, to `%pc` | The condition is "always" | "RR" | Not an instruction |
 | RR, RRM | No reserved `JJJJJ` and `YL` | "RR", "RRM" | Not an instruction |
+| Stores | No register is `%pc` | "Instruction Interpretation" | Not an instruction |
+| Loads that update their base | Rd is not Rs1. The manual does not say which value wins. | None | Not an instruction |
 
 The manual contradicts itself about the amount of a register shift:
 
@@ -107,6 +110,7 @@ The specification takes the second for what is undefined, because it is stricter
 Allowed, but not fully defined:
 
 - With `F = 1`, the manual does not say what `popc`, `leadz` and `trailz` do to the flags. They follow the logical operations of RI.
+- A load with the base `%pc` can also update it. The manual only says that a move to `%pc` jumps after one delay slot, and does not mention this. Here it is such a jump.
 - `%pc` is undefined in a delay slot ("Instruction Interpretation"). No condition on operands can exclude it. `Runner` gives the address of the instruction itself.
 
 ## RV32IM

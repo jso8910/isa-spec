@@ -17,8 +17,8 @@
 //!   left free here and constrained in `syntax.rs`.
 //! - Loads into `%pc`, and loads and stores that update their base, are separate
 //!   instructions. See `loads_and_stores`.
-//! - When a load updates its base register (`Q = 1`) and `Rd == Rs1`, the
-//!   loaded value wins, as in `isa-arm`. The manual does not say.
+//! - A load that updates its base register (`Q = 1`) cannot load it as well. The
+//!   manual does not say which value would win.
 //! - A shift by 0 discards no bit, so it clears `C`. The logical operations clear
 //!   `C` in RI but leave it alone in RR ("RI", "RR").
 //! - The manual does not say what `popc`, `leadz` and `trailz` do with `F = 1`.
@@ -36,7 +36,7 @@ use isa_spec::instruction_semantics::{
 pub use isa_spec::isa_specification::decode_word;
 use isa_spec::isa_specification::{
     ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, Predicate,
-    StackDirection, StackPointer, and, c, dv, field_eq, field_in,
+    StackDirection, StackPointer, and, c, dv, field_eq, field_in, fields_differ,
 };
 
 /// GPR identifiers are the 5-bit register fields of the encoding.
@@ -123,8 +123,7 @@ pub fn unsupported_by_spec() -> &'static [(&'static str, &'static str)] {
         ),
         (
             "undefined_pc_reads",
-            "reading %pc inside a delay slot or as a stored value is undefined by the \
-             manual; Runner supplies the instruction's own address",
+            "reading %pc inside a delay slot is undefined by the manual; Runner supplies the instruction's own address",
         ),
     ]
 }
@@ -563,6 +562,8 @@ struct Access {
     updates_base: InstructionField,
     rd: InstructionField,
     rs1: InstructionField,
+    is_store: bool,
+    /// Does not limit `Rs2`.
     allowed: Predicate,
 }
 
@@ -572,6 +573,9 @@ struct Access {
 /// They are separate instructions because loads into `%pc` have two delay
 /// slots, and because without an update `Rs1` may be `%pc` in an instruction
 /// that does not jump.
+///
+/// A store uses `%pc` in no field, because that is undefined ("Instruction
+/// Interpretation"). A load can use it as a base.
 ///
 /// `forms` derives the address `ea` and, for `_wb`, the new base `updated`.
 /// `sizes` lists conditions and widths. The last applies if no other does.
@@ -602,12 +606,11 @@ fn loads_and_stores(
     });
     let stored: Vec<_> = stored.collect();
 
-    let any = || Predicate::Always;
     let mut all = vec![];
-    for (suffix, allowed) in [
+    for (suffix, rd_allowed) in [
         ("load", field_in("rd", NON_PC_PATTERNS)),
         ("load_pc", field_eq("rd", PC_BITS)),
-        ("store", any()),
+        ("store", field_in("rd", NON_PC_PATTERNS)),
     ] {
         for updates_base in [false, true] {
             if updates_base && !can_update_base {
@@ -619,11 +622,16 @@ fn loads_and_stores(
                 false => vec![write_gpr("rd", loaded.clone())],
             };
             if updates_base {
-                // Of two writes to one register, the loaded value wins.
-                let same = equal(immediate_field("rd"), immediate_field("rs1"));
-                let guard = bool_const(is_store);
-                let guard = or_expr(guard, not_expr(same));
-                effects.push(write_gpr_if("rs1", guard, derived("updated")));
+                effects.push(write_gpr("rs1", derived("updated")));
+            }
+            let mut allowed = vec![rd_allowed.clone()];
+            // The manual does not say which value a loaded base would get.
+            if updates_base && !is_store {
+                allowed.push(fields_differ(["rd", "rs1"]));
+            }
+            // Only these groups have a base register.
+            if is_store && can_update_base {
+                allowed.push(field_in("rs1", NON_PC_PATTERNS));
             }
             let (rd, rs1) = (register("rd"), register("rs1"));
             let access = Access {
@@ -637,7 +645,8 @@ fn loads_and_stores(
                     true => rs1.register_read_write(),
                     false => rs1.register_read(),
                 },
-                allowed: allowed.clone(),
+                is_store,
+                allowed: and(allowed),
             };
             let name = format!("{group}_{suffix}{}", if updates_base { "_wb" } else { "" });
             let instruction = Instruction::new(name, 32).effects(effects);
@@ -690,6 +699,10 @@ fn rrm_instructions() -> Vec<Instruction> {
     let sizes = sizes.map(|(name, width)| (derived(name), width));
     loads_and_stores("rrm", true, &sizes, |access| {
         let form = |name: &str, bbb, allowed: Vec<Predicate>| {
+            let index = match access.is_store {
+                true => vec![field_in("rs2", NON_PC_PATTERNS)],
+                false => vec![],
+            };
             InstructionForm::new(name)
                 .fields([
                     c("101"),
@@ -704,7 +717,7 @@ fn rrm_instructions() -> Vec<Instruction> {
                     mode("yl", 2),
                     mode("e", 1),
                 ])
-                .when(and([vec![access.allowed.clone()], allowed].concat()))
+                .when(and([vec![access.allowed.clone()], index, allowed].concat()))
         };
         let with_size = |form: InstructionForm, [byte, half, word]: [Expr; 3]| {
             form.derived_value(dv("is_byte", byte))

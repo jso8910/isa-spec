@@ -167,9 +167,10 @@ def lanai_templates():
         for address in addresses:
             # LLVM writes `uld` with a constant offset as `ld`.
             loads = f"ld{sizes}" if not sizes and "x" not in address and "y" not in address else f"ld{sizes} uld{sizes}"
-            yield loads, address + ", {r}"
+            # A load cannot update the register that it loads, and a store cannot use the PC.
+            yield loads, address.replace("{r}", "{e}") + ", {e}"
             yield loads, address + ", %pc"
-            yield f"st{sizes}", "{r}, " + address
+            yield f"st{sizes}", "{r}, " + address.replace("{n}", "{m}")
     yield "ld", "[{w}], {r}"
     yield "ld", "[{w}], %pc"
     yield "st", "{r}, [{w}]"
@@ -185,7 +186,8 @@ TARGETS = {
         "print_flags": [[]],
         "big_endian": True,
         "operands": {
-            "r": choice(LANAI_REGISTERS), "n": choice([*LANAI_REGISTERS, "%r1", "%pc"]),
+            "r": choice(LANAI_REGISTERS), "e": choice(LANAI_REGISTERS),
+            "n": choice([*LANAI_REGISTERS, "%r1", "%pc"]), "m": choice([*LANAI_REGISTERS, "%r1"]),
             "c": choice(LANAI_CONDITIONS), "k": lanai_constant(0), "a": lanai_constant(0xFFFF),
             # `and %r1, 0xffff...` is a `mov`.
             "o": lambda rng: str(0xFFFF0000 | rng.randrange(1 << 16)),
@@ -196,6 +198,7 @@ TARGETS = {
             "w": number(0, (1 << 21) - 1, 4),
             "x": choice("add addc sub subb and or xor".split()), "y": choice(["sh", "sha"]),
         },
+        "distinct": "e",
         "templates": list(lanai_templates()),
         "samples": 3,
     },
