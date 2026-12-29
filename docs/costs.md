@@ -38,9 +38,10 @@ CostTable::new("My processor")
   typical number, for a comparison that does not know them.
 
 `Machine::validate` refuses a table that leaves out a form, names one that does not
-exist, or has two rows for the same name. It also refuses expressions that use a
-field that the form does not have, registers outside of `varying`, or memory, and a
-`without_effect` for an instruction that always has an effect.
+exist, or has two rows for the same name. It also refuses expressions of another
+width, and those that use a field that the form does not have, a register that does
+not exist, registers outside of `varying`, or memory, and a `without_effect` for an
+instruction that always has an effect.
 
 ## Reading it
 

@@ -6,7 +6,10 @@
 use std::collections::HashSet;
 
 use crate::{
-    instruction_semantics::{Effect, Expr, OperandRef, RegisterRef, bool_const, constant},
+    evaluator::{EvalError, check_registers, check_width, expect_width},
+    instruction_semantics::{
+        Effect, Expr, FieldName, OperandRef, RegisterRef, bool_const, constant,
+    },
     isa_specification::{ISA, Instruction, InstructionForm},
 };
 
@@ -120,7 +123,7 @@ impl CostTable {
                 unknown.remove(&name);
                 let cost = self.find(&instruction.name, &form.name);
                 let cost = cost.ok_or_else(|| format!("no row for {name}"))?;
-                cost.check(instruction, form)
+                cost.check(isa, instruction, form)
                     .map_err(|problem| format!("the cost of {name} {problem}"))?;
             }
         }
@@ -132,11 +135,20 @@ impl CostTable {
 }
 
 impl Cost {
-    fn check(&self, instruction: &Instruction, form: &InstructionForm) -> Result<(), String> {
-        check_reads(&self.cycles, form, false)?;
+    fn check(
+        &self,
+        isa: &ISA,
+        instruction: &Instruction,
+        form: &InstructionForm,
+    ) -> Result<(), String> {
+        let check = |expr, allow_registers| {
+            check_reads(expr, form, allow_registers)?;
+            check_shape(expr, isa, form).map_err(|error| format!("is wrong: {error}"))
+        };
+        check(&self.cycles, false)?;
         if let Some(Varying { cycles, typical }) = &self.varying {
-            check_reads(cycles, form, true)?;
-            check_reads(typical, form, false)?;
+            check(cycles, true)?;
+            check(typical, false)?;
         }
         if self.without_effect.is_some() {
             let mut guards = instruction.effects.iter().map(|effect| match effect {
@@ -180,4 +192,36 @@ fn check_reads(expr: &Expr, form: &InstructionForm, allow_registers: bool) -> Re
         }
     });
     result
+}
+
+/// Checks all widths, and that the registers exist. The values of the fields do not
+/// matter for this.
+fn check_shape(expr: &Expr, isa: &ISA, form: &InstructionForm) -> Result<(), EvalError> {
+    let expr = with_sample_fields(expr.clone(), isa, form);
+    expect_width("cycles", CYCLES_WIDTH, check_width(&expr)?)?;
+    check_registers(&expr, isa)
+}
+
+/// Replaces each field by a number of its width, and each register by its identifier.
+/// For the field of a register, that is one that exists.
+fn with_sample_fields(expr: Expr, isa: &ISA, form: &InstructionForm) -> Expr {
+    let width = |name: &FieldName| {
+        let mut fields = form.fields.iter();
+        let field = fields.find(|field| field.name.as_ref() == Some(name));
+        field.expect("`check_reads` found it").width() as u16
+    };
+    match expr {
+        Expr::Operand(OperandRef::ImmediateField(name)) => constant(0, width(&name)),
+        Expr::Operand(OperandRef::RegisterField(RegisterRef::FromField(name))) => {
+            let width = width(&name);
+            let mut registers = isa.registers.iter();
+            let register = registers.find(|r| u16::from(r.identifier_width) == width);
+            constant(register.map_or(0, |r| r.identifier.into()), width)
+        }
+        Expr::Operand(OperandRef::RegisterField(RegisterRef::Fixed {
+            register,
+            identifier_width,
+        })) => constant(register.0.into(), identifier_width),
+        expr => expr.map_children(|child| with_sample_fields(child, isa, form)),
+    }
 }

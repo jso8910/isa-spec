@@ -107,6 +107,7 @@ fn a_false_condition_costs_one_cycle() {
         ("ADD_RSR", &[0, 1, 2, 0, 3]),
         ("BEQ", &[8]),
         ("SWP", &[0, 1, 4]),
+        ("STR_I_COND", &[1, 4, 0, 0]),
         ("LDR_I_PC", &[4, 0]),
     ];
     let registers = [(2, 0x1_0000), (4, 0x100), (13, 0x800)];
@@ -114,6 +115,7 @@ fn a_false_condition_costs_one_cycle() {
         let registers = [&registers[..], &[(REG_Z.0.into(), is_equal)]].concat();
         cycles_of(&machine, &syntax, program, &registers)
     };
-    assert_eq!(run(0), [5, 1, 1, 2, 1, 4, 5]);
-    assert_eq!(run(1), [5, 6, 4, 2, 3, 5]);
+    assert_eq!(run(0), [5, 1, 1, 2, 1, 4, 1, 5]);
+    // The store writes no register, but it has its effect.
+    assert_eq!(run(1), [5, 6, 4, 2, 3, 2, 5]);
 }

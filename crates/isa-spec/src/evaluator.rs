@@ -1039,7 +1039,7 @@ fn statically_false(guard: &Expr) -> bool {
     }
 }
 
-fn check_registers(expr: &Expr, isa: &ISA) -> Result<()> {
+pub(crate) fn check_registers(expr: &Expr, isa: &ISA) -> Result<()> {
     if let Expr::ReadRegister { register, width } = expr {
         check_selector(register, *width, isa)?;
     }

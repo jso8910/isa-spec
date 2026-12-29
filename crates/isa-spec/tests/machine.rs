@@ -274,7 +274,9 @@ fn validation_names_the_problem() {
         });
     }
     let register = || zero_extend(read(1), 64);
-    let wrong: [(&str, Cost); 7] = [
+    // Only the arm that `rd` = 0 does not choose has the wrong width.
+    let is_zero = || field_is("rd", 0, 4);
+    let wrong: [(&str, Cost); 12] = [
         ("reads a register", register().into()),
         (
             "reads a register",
@@ -287,6 +289,26 @@ fn validation_names_the_problem() {
         ),
         ("the field none", immediate_field("none").into()),
         ("the derived value x", derived_value("x").into()),
+        ("expected 16 bits, got 8", constant(4, 8).into()),
+        (
+            "expected 16 bits, got 8",
+            Cost::from(1).varying(cycles(1), constant(4, 8)),
+        ),
+        (
+            "expected 16 bits, got 8",
+            select(is_zero(), cycles(1), constant(4, 8)).into(),
+        ),
+        (
+            "no 32-bit register 3 with a 5-bit",
+            Cost::from(1).varying(
+                extract(read_fixed_register(Register(3), 5, 32), 15, 0),
+                cycles(1),
+            ),
+        ),
+        (
+            "no 16-bit register 0",
+            Cost::from(1).varying(read_register_field("rd", 16), cycles(1)),
+        ),
         // An addition has no condition.
         ("depends on nothing", Cost::from(1).without_effect(1)),
     ];
@@ -391,10 +413,10 @@ fn costs_depend_on_fields_registers_and_the_condition() {
 fn a_comparison_uses_what_is_known() {
     let mut machine = toy(Endianness::Big, 0, 0, 4);
     machine.costs = vec![toy_costs()];
-    let expected = |instruction, known: &[(u128, u128)]| {
-        let bits = encode(&machine, (instruction, 3, 0));
+    let expected_on = |machine: &Machine, instruction, known: &[(u128, u128)]| {
+        let bits = encode(machine, (instruction, 3, 0));
         let decoded = machine.isa.decode(&bits).unwrap();
-        let prepared = PreparedInstruction::for_machine(&decoded, &machine).unwrap();
+        let prepared = PreparedInstruction::for_machine(&decoded, machine).unwrap();
         let mut state = MachineState::default();
         let known = known
             .iter()
@@ -402,11 +424,16 @@ fn a_comparison_uses_what_is_known() {
         state.registers.extend(known);
         prepared.expected_cycles(&state).unwrap()
     };
+    let expected = |instruction, known: &[_]| expected_on(&machine, instruction, known);
     assert_eq!(expected("store", &[]), 4 + 7);
     assert_eq!(expected("store", &[(4, 1)]), 4 + 7);
     assert_eq!(expected("store", &[(3, 0x120)]), 4 + 0x20);
     assert_eq!(expected("branch_nonzero", &[(3, 0)]), 3);
     assert_eq!(expected("addi", &[]), 3);
+    // The higher cost can also be the one without an effect.
+    let mut other = machine.clone();
+    other.costs[0].rows[1].1.without_effect = Some(5);
+    assert_eq!(expected_on(&other, "branch_nonzero", &[]), 5);
 }
 
 /// The runner supplies the PC, as for effects.

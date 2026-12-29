@@ -10,7 +10,7 @@
 use isa_spec::cost::CostTable;
 
 pub fn table() -> CostTable {
-    CostTable::new("OR1200")
+    CostTable::new("OR1200 with rotations turned on")
         // Table 3.2: "Arithmetic except Multiply/Divide", "Compare", "Logical",
         // "Rotate and Shift" and "Others" take 1.
         .row(
