@@ -285,7 +285,19 @@ impl Machine {
             let kept = kept.iter().map(|own| order.swap_stored_order(own));
             kept.map(|own| [&own, rest].concat()).collect::<Vec<_>>()
         };
-        let mut earlier: Vec<(&Instruction, &InstructionForm, Vec<Vec<Bit>>)> = Vec::new();
+        // The bits that all patterns of a form have. Most forms already differ in
+        // these, and comparing all pairs of patterns takes long.
+        let shared_bits = |patterns: &[Vec<Bit>]| {
+            let mut patterns = patterns.iter().cloned();
+            let first = patterns.next().unwrap_or_default();
+            patterns.fold(first, |shared, pattern| {
+                let pairs = shared.into_iter().zip(pattern);
+                let same = pairs.map(|(a, b)| if a == b { a } else { Bit::Var });
+                same.collect()
+            })
+        };
+        let mut earlier: Vec<(&Instruction, &InstructionForm, Vec<Vec<Bit>>, Vec<Bit>)> =
+            Vec::new();
         for instruction in &self.isa.instructions {
             for form in &instruction.forms {
                 let stored: Vec<_> = form
@@ -293,7 +305,11 @@ impl Machine {
                     .iter()
                     .map(|bits| order.swap_stored_order(bits))
                     .collect();
-                for (other_instruction, other_form, others) in &earlier {
+                let shared = shared_bits(&stored);
+                for (other_instruction, other_form, others, others_share) in &earlier {
+                    if common_pattern(others_share, &shared).is_none() {
+                        continue;
+                    }
                     let mut pairs = others
                         .iter()
                         .flat_map(|a| stored.iter().map(move |b| (a, b)));
@@ -320,7 +336,7 @@ impl Machine {
                         show(&order.swap_stored_order(&common))
                     ));
                 }
-                earlier.push((instruction, form, stored));
+                earlier.push((instruction, form, stored, shared));
             }
         }
         Ok(())
