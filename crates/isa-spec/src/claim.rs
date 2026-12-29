@@ -57,6 +57,8 @@ impl Definition {
 /// as claims of their own.
 #[derive(Clone, Copy, Debug)]
 pub struct Claim<'a> {
+    /// The same definition can be there twice, so that those of two lists with a
+    /// common part can stand one after the other.
     pub definitions: &'a [Definition],
     pub assumptions: &'a [Expr],
     pub conclusion: &'a Expr,
@@ -293,13 +295,17 @@ impl Inputs {
             reserved: names.map(|name| name.width).collect(),
             ..Self::default()
         };
+        let mut values = HashMap::new();
         for Definition { name, value } in claim.definitions {
+            if values.insert(name, value) == Some(value) {
+                continue;
+            }
             let width = check_width(value)?;
             inputs.add(value)?;
             // A read before this was a read of the state.
             if inputs.defined.contains_key(name) || inputs.fixed.contains_key(name) {
                 return Err(ClaimError::Ambiguous(format!(
-                    "{} is defined twice, or used before its definition",
+                    "{} has two definitions, or is used before its definition",
                     describe(*name)
                 )));
             }
@@ -403,7 +409,7 @@ impl Query<'_> {
         solver.set_params(&params);
         Ok(match solver.check() {
             SatResult::Unsat => Satisfied::No,
-            SatResult::Unknown => Satisfied::Unknown(self.reason(&solver)),
+            SatResult::Unknown => Satisfied::Unknown(reason(&solver, self.limit)),
             SatResult::Sat => {
                 let model = solver.get_model().expect("Z3 keeps the model it found");
                 let example = self.example(&model)?;
@@ -411,15 +417,6 @@ impl Query<'_> {
                 Satisfied::Yes(example)
             }
         })
-    }
-
-    fn reason(&self, solver: &Solver) -> Reason {
-        let reason = solver.get_reason_unknown().unwrap_or_default();
-        // Nothing but the time limit cancels a query.
-        match reason.as_str() {
-            "timeout" | "canceled" => Reason::TimeLimit(self.limit),
-            _ => Reason::Solver(reason),
-        }
     }
 
     fn example(&self, model: &Model) -> Result<Example, ClaimError> {
@@ -496,6 +493,16 @@ impl Query<'_> {
             }
         }
         Ok(())
+    }
+}
+
+/// Why the solver has no answer after a check with this limit.
+fn reason(solver: &Solver, limit: Duration) -> Reason {
+    let reason = solver.get_reason_unknown().unwrap_or_default();
+    // Nothing but the time limit cancels a query.
+    match reason.as_str() {
+        "timeout" | "canceled" => Reason::TimeLimit(limit),
+        _ => Reason::Solver(reason),
     }
 }
 
@@ -879,8 +886,8 @@ mod tests {
                 answer => panic!("{answer:?} instead of {message}"),
             }
         };
-        let twice = [define(0, one.clone()), define(0, one.clone())];
-        is_error(&twice, &one, "defined twice");
+        let other = [define(0, one.clone()), define(0, bool_const(false))];
+        is_error(&other, &one, "has two definitions");
         let early = [define(0, use_of(1)), define(1, one.clone())];
         is_error(&early, &use_of(0), "before its definition");
         is_error(&[define(0, use_of(0))], &use_of(0), "before its definition");
@@ -903,6 +910,30 @@ mod tests {
             equal(zero_extend(selected, 32), wider),
         );
         is_error(&[], &not_expr(clash), "can name register 3");
+    }
+
+    /// As in the definitions of two sequences that begin in the same way.
+    #[test]
+    fn a_definition_can_be_repeated() {
+        let define = |number, value| Definition {
+            name: BitWord::new(number, 9),
+            value,
+        };
+        let read = |number| Definition::read(BitWord::new(number, 9), 32);
+        let shared = define(0, add(register(0, 32), register(1, 32)));
+        let definitions = [
+            shared.clone(),
+            define(1, add(read(0), constant(1, 32))),
+            shared,
+            define(2, sub(read(0), constant(1, 32))),
+        ];
+        let ask = |conclusion| Claim {
+            definitions: &definitions,
+            ..claim(&[], conclusion)
+        };
+        let right = equal(sub(read(1), read(2)), constant(2, 32));
+        assert_eq!(ask(&right).check(LIMIT), Ok(Answer::AlwaysTrue));
+        refute(&ask(&equal(read(1), read(2))));
     }
 
     #[test]
@@ -958,6 +989,79 @@ mod tests {
             let found = matches!(answer, Err(ClaimError::Disagreement(_)));
             assert!(found, "{answer:?} for {wrong:?}");
         }
+    }
+
+    /// A translation with the wrong byte order gives a wrong example, which every
+    /// query must notice, also the one about the assumptions alone.
+    #[test]
+    fn every_query_replays_its_example() {
+        let load = read_memory(constant(0, 32), 16);
+        let is_1 = equal(load.clone(), constant(1, 16));
+        let is_256 = equal(load, constant(256, 16));
+        let assumptions = [is_1];
+        let little = claim(&assumptions, &is_256);
+        let big = Claim {
+            data_endianness: Endianness::Big,
+            ..little
+        };
+        with_z3_config(&Config::new(), || {
+            let inputs = Inputs::new(&little).unwrap();
+            for (translated, is_right) in [(little, true), (big, false)] {
+                let query = Query {
+                    claim: &little,
+                    inputs: &inputs,
+                    state: &translated.symbolic_state(&inputs),
+                    limit: LIMIT,
+                    deadline: None,
+                };
+                for refuting in [true, false] {
+                    match query.satisfy(refuting) {
+                        Ok(Satisfied::Yes(_)) => assert!(is_right),
+                        Err(ClaimError::Disagreement(_)) => assert!(!is_right),
+                        _ => panic!("there is such a state"),
+                    }
+                }
+            }
+        });
+    }
+
+    /// The limit is for all queries of a claim together.
+    #[test]
+    fn no_query_starts_after_the_time_limit() {
+        let easy = bool_const(true);
+        let claim = claim(&[], &easy);
+        with_z3_config(&Config::new(), || {
+            let query = Query {
+                claim: &claim,
+                inputs: &Inputs::default(),
+                state: &Z3State::new(Endianness::Little),
+                limit: LIMIT,
+                deadline: Some(Instant::now()),
+            };
+            let Satisfied::Unknown(reason) = query.satisfy(false).unwrap() else {
+                panic!("there is no time left");
+            };
+            assert_eq!(reason, Reason::TimeLimit(LIMIT));
+        });
+    }
+
+    /// Another limit of Z3, on its work and not on its time.
+    #[test]
+    fn only_time_is_reported_as_a_time_limit() {
+        with_z3_config(&Config::new(), || {
+            for (parameter, value) in [("rlimit", 1000), ("timeout", 20)] {
+                let solver = Solver::new();
+                let mut params = Params::new();
+                params.set_u32(parameter, value);
+                solver.set_params(&params);
+                let hard = product_is(2_147_483_647 * 2_147_483_629);
+                let state = Z3State::new(Endianness::Little);
+                solver.assert(Z3State::lower_guard(&hard, &state));
+                assert_eq!(solver.check(), SatResult::Unknown);
+                let is_time = reason(&solver, LIMIT) == Reason::TimeLimit(LIMIT);
+                assert_eq!(is_time, parameter == "timeout", "{parameter}");
+            }
+        });
     }
 
     /// Only a read that happens can fail.

@@ -46,7 +46,7 @@ A claim that Z3 and the evaluator could understand differently is an error:
 
 - a register that is read with two widths. Z3 would take it for two registers.
 - addresses of two widths, which would be two memories
-- a definition that exists twice or is used before it is defined
+- a name with two different definitions, or one that is used before it is defined. The same definition twice is fine.
 - a register number that depends on the state, if definitions have the same identifier width, because it could name one of them
 
 ## Tests
