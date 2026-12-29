@@ -204,6 +204,24 @@ fn encodings_and_text_match_binutils() {
     assert!(untested.is_empty(), "not in encodings.txt: {untested:?}");
 }
 
+/// Section 5.3, p. 93, of the manual: the number of `l.nop` can be used "for
+/// simulation purposes". GNU binutils prints a plain `l.nop` as `l.nop 0`.
+#[test]
+fn only_a_plain_nop_does_nothing() {
+    let machine = machine();
+    let syntax = machine.syntax.resolve(&machine.isa).unwrap();
+    for number in 0..1 << 16 {
+        let instruction = syntax.decode(0x1500_0000 | number, 32).unwrap();
+        let form = syntax.forms[instruction.form].form;
+        assert_eq!(form.side_effects.is_some(), number != 0, "l.nop {number}");
+    }
+    let marked = syntax
+        .forms
+        .iter()
+        .filter(|f| f.form.side_effects.is_some());
+    assert_eq!(marked.count(), 1);
+}
+
 #[test]
 fn qemu_execution_matches_evaluator() {
     let m = machine();

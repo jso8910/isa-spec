@@ -65,7 +65,6 @@ fn forms() -> Vec<AsmForm> {
             "$rd, $imm",
             vec![register("rd"), immediate("imm", false)],
         ),
-        ("nop", "$imm", vec![immediate("imm", false)]),
     ];
     let mut forms = vec![];
     for (names, text, operands) in groups {
@@ -78,6 +77,18 @@ fn forms() -> Vec<AsmForm> {
             ));
         }
     }
+    let nop = |name: &str, text: &str, operands| {
+        AsmForm::new(name, ("l.nop", "base"), format!("l.nop {text}"), operands)
+    };
+    let zero = "0".repeat(16);
+    forms.push(nop("NOP", "0", vec![]).fix("imm", &zero));
+    // Section 5.3, p. 93: the number can be a message to a simulator.
+    let effect = "can have a meaning in a simulator, such as ending the program";
+    forms.push(
+        nop("NOP_K", "$imm", vec![immediate("imm", false)])
+            .except("imm", &zero)
+            .side_effects(effect),
+    );
     forms
 }
 
@@ -86,7 +97,7 @@ pub fn syntax() -> Syntax {
     Syntax {
         comment: "#".into(),
         forms: forms(),
-        aliases: vec![Alias::new("l.nop", "NOP", "0").preferred()],
+        aliases: vec![Alias::new("l.nop", "NOP", "").preferred()],
         gaps: vec![Gap::new(
             ("l.adrp", "base"),
             "names a page relative to its own, which no operand kind describes; \

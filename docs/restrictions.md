@@ -87,7 +87,7 @@ Source: the architecture manual, version 1.4.
 
 Allowed, but not fully defined:
 
-- `l.nop K` can have a meaning in a simulator (p. 93). `l.nop 1` ends a run of some. Here it does nothing.
+- `l.nop K` can have a meaning in a simulator (p. 93). `l.nop 1` ends a run of some. Here it does nothing, but the assembly form for every K other than 0 is marked with `side_effects`. Provisional (Q55).
 - `r0` is zero by software convention only. Here it is an ordinary register.
 - Instructions of class II are optional, for example `l.div`, `l.ror` and `l.cmov`. Here all are there.
 - An instruction in a delay slot must not change what the jump reads (section 6.3.1). This forbids a pair of instructions, so no single form can exclude it. The evaluator does not notice it: it computes the condition and the target before the slot runs. **Whoever fills delay slots must respect the rule.** The same section forbids instructions there that always cause an exception, such as `l.sys`, which is not in the specification.
