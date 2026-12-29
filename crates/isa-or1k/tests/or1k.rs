@@ -205,7 +205,8 @@ fn encodings_and_text_match_binutils() {
 }
 
 /// Section 5.3, p. 93, of the manual: the number of `l.nop` can be used "for
-/// simulation purposes". GNU binutils prints a plain `l.nop` as `l.nop 0`.
+/// simulation purposes". GNU's objdump prints a plain `l.nop` as `l.nop 0x0`,
+/// so both forms need the number as an operand.
 #[test]
 fn only_a_plain_nop_does_nothing() {
     let machine = machine();
@@ -214,6 +215,7 @@ fn only_a_plain_nop_does_nothing() {
         let instruction = syntax.decode(0x1500_0000 | number, 32).unwrap();
         let form = syntax.forms[instruction.form].form;
         assert_eq!(form.side_effects.is_some(), number != 0, "l.nop {number}");
+        assert_eq!(instruction.operands, [number as i64], "l.nop {number}");
     }
     let marked = syntax
         .forms

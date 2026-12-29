@@ -43,7 +43,6 @@ ARM DDI 0100I ("ARM" below) calls more cases unpredictable, some of which the da
 | `ldrb`, `ldrh`, `ldrsb`, `ldrsh`, `ldrt`, `ldrbt` | Rd is not the PC | ARM A4-46, A4-48, A4-54, A4-56, A4-58, A4-60 | Not an instruction |
 | `strb`, `strbt`, `strh` | Rd is not the PC. The data sheet defines `strh` (DS 4-37). | ARM A4-195, A4-197, A4-204 | Not an instruction |
 | `swp` | Rn differs from Rd and Rm | ARM A4-213, A4-215 | Not an instruction |
-
 | `str`, `strt`, `stm` | The PC is not stored. The data sheet defines the value, the address plus 12 (DS 4-31, 4-44). In the other manual, each implementation chooses 8 or 12. Provisional, with a number of its own (Q55). | ARM A2-9, A4-190, A4-194 | Not an instruction |
 
 So `push {sp}` and `pop {sp}`, which are a `str` and a `ldr` with write-back, are not instructions either.
