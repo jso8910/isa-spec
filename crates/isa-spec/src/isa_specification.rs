@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::instruction_semantics::{Effect, Expr, FieldName, ValueName};
 use crate::machine::word_to_bits;
 
-use super::bit::{Bit, BitPattern, show};
+use super::bit::{Bit, BitPattern, common_pattern, show};
 
 #[derive(Debug, Clone)]
 pub struct ISA {
@@ -265,6 +265,7 @@ impl InstructionForm {
             Predicate::FieldIn { field_name, values } => {
                 field(field_name).is_some_and(|f| values.iter().any(|v| v.matches_bits(f)))
             }
+            Predicate::FieldsDiffer { field_names } => all_differ(field_names, field),
         }
     }
 
@@ -323,6 +324,8 @@ impl InstructionForm {
                     !bit.is_concrete() || others.iter().any(|v| v.bits[i] != bit) || fix(slot, bit)
                 })
             }
+            // Requires no bit on its own. The full check follows.
+            Predicate::FieldsDiffer { .. } => true,
         }
     }
 }
@@ -586,7 +589,7 @@ pub struct InstructionForm {
 
     /// Condition (on the instruction) for when the field is applicable (eg requiring a certain bit to be set to 1)
     /// For these predicates, use conjunctions of positive constraints. `fields_to_encodings`
-    /// supports `And`, `FieldEq`, `FieldIn`, and `BitEq`.
+    /// supports `And`, `FieldEq`, `FieldIn`, `BitEq` and `FieldsDiffer`.
     pub when: Predicate,
 
     /// Derived values for this instruction form for semantics (eg defining a certain "operand2 = Rm << Rs")
@@ -643,7 +646,7 @@ impl InstructionForm {
         &self,
         field_values: &HashMap<String, FieldUses>,
     ) -> Vec<BitPattern> {
-        let mut encodings = Vec::new();
+        let mut encodings: Vec<BitPattern> = Vec::new();
         // We approach this problem by walking through each field in in the instruction form
         // If a field is MergeMode::VariableBits, we don't need to expand anything
         // If it is MergeMode::Uses, and there are n uses, we need to generate n new instructions
@@ -767,19 +770,25 @@ impl InstructionForm {
 
         helper(self, field_values, &mut Vec::new(), &mut encodings, 0);
 
-        // Remove any direct duplicates (created by constrain_variable_bits)
-        let mut seen = HashSet::new();
-        encodings.retain(|encoding| seen.insert(encoding.clone()));
-        encodings
+        let encodings = encodings.into_iter().map(|encoding| encoding.bits);
+        let encodings = self.keep_fields_different(encodings.collect());
+        encodings.into_iter().map(BitPattern::new).collect()
     }
 
     /// Patterns that together match exactly the encodings of this form, in a fixed
-    /// order. A condition constrains each field on its own, so the patterns are the
-    /// product of the choices for each field.
+    /// order. They can overlap.
     ///
     /// [`Self::fields_to_encodings`] answers a narrower question. It needs
     /// the used values of each field, and refuses unnamed fields with free bits.
     pub(crate) fn matching_patterns(&self) -> Vec<Vec<Bit>> {
+        self.keep_fields_different(self.incomplete_patterns())
+    }
+
+    /// Like [`Self::matching_patterns`], but without [`Predicate::FieldsDiffer`],
+    /// so they also match words in which such fields are equal. Every other
+    /// condition constrains each field on its own, so the patterns are the
+    /// product of the choices for each field.
+    pub(crate) fn incomplete_patterns(&self) -> Vec<Vec<Bit>> {
         let mut patterns = vec![Vec::new()];
         let mut start = 0;
         for field in &self.fields {
@@ -800,8 +809,49 @@ impl InstructionForm {
         patterns
     }
 
+    /// Splits patterns until they match only encodings that satisfy every
+    /// [`Predicate::FieldsDiffer`], and removes duplicates. No single pattern can
+    /// say that two fields differ, but one can say that they differ in a certain
+    /// bit: two w-bit fields need up to 2w patterns.
+    fn keep_fields_different(&self, patterns: Vec<Vec<Bit>>) -> Vec<Vec<Bit>> {
+        let mut patterns = patterns;
+        for pair in self.when.distinct_fields() {
+            let [Some(a), Some(b)] = pair.map(|name| self.field_range(name)) else {
+                // The condition never holds, as in `predicate_matches`.
+                return Vec::new();
+            };
+            patterns = patterns
+                .into_iter()
+                .flat_map(|pattern| {
+                    if differ(&pattern[a.clone()], &pattern[b.clone()]) {
+                        return vec![pattern];
+                    }
+                    let places = a.clone().zip(b.clone());
+                    let choices = places.flat_map(|(a, b)| {
+                        [(Bit::Low, Bit::High), (Bit::High, Bit::Low)].map(|bits| (a, b, bits))
+                    });
+                    let choices = choices.filter_map(|(a, b, bits)| {
+                        let mut chosen = pattern.clone();
+                        (chosen[a], chosen[b]) = bits;
+                        // A concrete bit keeps its value.
+                        let fits =
+                            |at: usize| !pattern[at].is_concrete() || pattern[at] == chosen[at];
+                        (fits(a) && fits(b)).then_some(chosen)
+                    });
+                    choices.collect()
+                })
+                .collect();
+        }
+        let mut seen = HashSet::new();
+        patterns.retain(|pattern| seen.insert(pattern.clone()));
+        patterns
+    }
+
     /// Elaborates variable bits in a BitPattern to satisfy the predicate of InstructionForm::when.
     /// `FieldIn` can split one broad pattern into multiple constrained patterns.
+    ///
+    /// This looks at one field, so it cannot apply [`Predicate::FieldsDiffer`].
+    /// Check words built from the results with [`ISA::decode`].
     /// Arguments:
     /// * `pattern` - the BitPattern to elaborate.
     /// * `pattern_idx` - the starting index of the pattern in the overall instruction encoding (used for checking BitEq predicates)
@@ -858,7 +908,7 @@ impl InstructionForm {
             field_name: &str,
         ) -> Vec<BitPattern> {
             match predicate {
-                Predicate::Always => patterns,
+                Predicate::Always | Predicate::FieldsDiffer { .. } => patterns,
                 Predicate::Never => Vec::new(),
                 Predicate::And(predicates) => {
                     let mut constrained = patterns;
@@ -1143,9 +1193,51 @@ pub enum Predicate {
         field_name: String,
         values: Vec<BitPattern>,
     },
+
+    /// No two of these fields are equal, for example because the instruction
+    /// does not work if two operands are the same register. As with `FieldEq`,
+    /// bits without a value do not count, so an encoding matches only if each
+    /// pair has a bit that is known to differ.
+    ///
+    /// No bit pattern can say this. [`Self::distinct_fields`] gives the pairs to
+    /// code that works with patterns.
+    FieldsDiffer {
+        field_names: Vec<String>,
+    },
+}
+
+/// Whether the values are known to differ. Both must have the same width.
+fn differ(a: &[Bit], b: &[Bit]) -> bool {
+    common_pattern(a, b).is_none()
+}
+
+/// Whether every field exists and is known to differ from the others.
+fn all_differ<'a>(names: &[String], field: impl Fn(&str) -> Option<&'a [Bit]>) -> bool {
+    pairs(names).all(|[a, b]| match (field(a), field(b)) {
+        (Some(a), Some(b)) => differ(a, b),
+        _ => false,
+    })
+}
+
+fn pairs(names: &[String]) -> impl Iterator<Item = [&str; 2]> {
+    let firsts = names.iter().enumerate();
+    firsts.flat_map(|(i, a)| names[i + 1..].iter().map(move |b| [a.as_str(), b]))
 }
 
 impl Predicate {
+    /// Every pair of fields that a [`Self::FieldsDiffer`] compares.
+    pub fn distinct_fields(&self) -> Vec<[&str; 2]> {
+        match self {
+            Predicate::And(inner) => inner.iter().flat_map(Self::distinct_fields).collect(),
+            Predicate::FieldsDiffer { field_names } => pairs(field_names).collect(),
+            Predicate::Always
+            | Predicate::Never
+            | Predicate::BitEq { .. }
+            | Predicate::FieldEq { .. }
+            | Predicate::FieldIn { .. } => vec![],
+        }
+    }
+
     pub fn check(&self, inst: &DecodedInstruction) -> bool {
         match self {
             Predicate::Always => true,
@@ -1156,6 +1248,9 @@ impl Predicate {
             Predicate::FieldIn { field_name, values } => values.iter().any(|v| {
                 inst.field_value(field_name)
                     .is_some_and(|field| v.matches_bits(&field.bits))
+            }),
+            Predicate::FieldsDiffer { field_names } => all_differ(field_names, |name| {
+                inst.field_value(name).map(|value| value.bits.as_slice())
             }),
         }
     }
@@ -1188,6 +1283,12 @@ pub fn field_in(
             .into_iter()
             .map(|value| BitPattern::parse(&value.into()))
             .collect(),
+    }
+}
+
+pub fn fields_differ(names: impl IntoIterator<Item = impl Into<String>>) -> Predicate {
+    Predicate::FieldsDiffer {
+        field_names: names.into_iter().map(Into::into).collect(),
     }
 }
 
@@ -1297,6 +1398,9 @@ mod tests {
                     ])
                     .when(and([field_in("d", ["11"]), bit_eq(3, Bit::High)])),
             ),
+            Instruction::new("different", 4)
+                .form(free("differ").when(and([bit_eq(0, Bit::High), fields_differ(["a", "b"])])))
+                .form(free("missing").when(fields_differ(["a", "c"]))),
             Instruction::new("alias", 4).form(free("high").when(bit_eq(0, Bit::High))),
             Instruction::new("fallback", 4).form(free("any").when(field_in("b", ["0x", "x1"]))),
             Instruction::new("short", 2).form(InstructionForm::new("base").field(c("0x"))),
@@ -1312,6 +1416,7 @@ mod tests {
         assert_eq!(name("0110"), "constant");
         assert_eq!(name("0100"), "fallback");
         assert_eq!(name("1111"), "duplicate");
+        assert_eq!(name("1110"), "different");
     }
 
     #[test]
@@ -1332,16 +1437,21 @@ mod tests {
             for i in 0..6 {
                 let mut instruction = Instruction::new(format!("i{i}"), 5);
                 for f in 0..3 {
+                    let mut conditions = vec![
+                        field_in("b", [pattern(2), pattern(2)]),
+                        field_in("a", [pattern(2), pattern(2)]),
+                    ];
+                    if f > 0 {
+                        conditions.push(fields_differ(["a", "b"]));
+                    }
                     instruction = instruction.form(
                         InstructionForm::new(format!("f{f}"))
                             .fields([
                                 InstructionField::named("a", BitPattern::parse(&pattern(2))),
-                                InstructionField::variable("b", 3),
+                                InstructionField::variable("c", 1),
+                                InstructionField::variable("b", 2),
                             ])
-                            .when(and([
-                                field_in("b", [pattern(3), pattern(3)]),
-                                field_in("a", [pattern(2), pattern(2)]),
-                            ])),
+                            .when(and(conditions)),
                     );
                 }
                 instructions.push(instruction);
@@ -1350,6 +1460,48 @@ mod tests {
             let index = isa.decode_index();
             for bits in all_queries(5) {
                 assert_eq!(index.decode(&bits), isa.decode(&bits), "{bits:?}");
+            }
+        }
+    }
+
+    /// Every way to turn fields and conditions into patterns must agree with
+    /// decoding.
+    #[test]
+    fn patterns_keep_fields_different() {
+        let field = |name: &str, bits: &str| InstructionField::named(name, BitPattern::parse(bits));
+        for (a, b, d) in [("xx", "xx", "xx"), ("x1", "xx", "0x"), ("01", "xx", "01")] {
+            let form = InstructionForm::new("form")
+                .fields([field("a", a), field("b", b), field("d", d)])
+                .when(and([
+                    field_in("a", ["0x", "11"]),
+                    fields_differ(["a", "b"]),
+                    fields_differ(["d", "b"]),
+                ]));
+            let whole = |f: &InstructionField| FieldUses::VariableBits {
+                name: f.name.clone().unwrap(),
+                pattern: Some(f.pattern.clone()),
+                len: f.width(),
+            };
+            let uses = form
+                .fields
+                .iter()
+                .map(|f| (f.name.clone().unwrap(), whole(f)));
+            let encodings = form.fields_to_encodings(&uses.collect());
+            let patterns = form.matching_patterns();
+            assert!(!patterns.is_empty());
+            let instruction = Instruction::new("test", 6).form(form);
+            for word in 0..1 << 6 {
+                let bits = word_to_bits(word, 6);
+                let decoded = instruction.find_match(&bits);
+                let matches = |p: &[Bit]| BitPattern::new(p.to_vec()).matches_bits(&bits);
+                assert_eq!(patterns.iter().any(|p| matches(p)), decoded.is_some());
+                assert_eq!(
+                    encodings.iter().any(|p| matches(&p.bits)),
+                    decoded.is_some()
+                );
+                if let Some(decoded) = decoded {
+                    assert!(decoded.form.when.check(&decoded));
+                }
             }
         }
     }

@@ -51,7 +51,8 @@ can report `Unmapped`, `Uninitialized`, `ReadOnly` and `Misaligned` separately.
    together after every check passes, so an error leaves the state unchanged.
 2. Two enabled writes to one register or byte are an error, even with equal
    values. The Z3 model instead keeps the last effect. Definitions should
-   exclude such encodings with a form predicate.
+   exclude such encodings with a form predicate, such as `fields_differ` for an
+   instruction with two results.
 3. A disabled effect and the untaken arm of a `Select` do not read state. A
    predicated load therefore cannot fault. Their widths are still checked.
 4. Conditions fixed by the encoding are decided in `new`. What they rule out

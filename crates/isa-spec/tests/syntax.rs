@@ -4,9 +4,10 @@ use std::collections::HashSet;
 
 use isa_spec::{
     bit::BitPattern,
+    instruction_semantics::{Effect, concat, constant, read_register_field, register_field},
     isa_specification::{
         ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, Predicate,
-        StackDirection, StackPointer, and, c, field_eq, field_in,
+        StackDirection, StackPointer, and, c, field_eq, field_in, fields_differ,
     },
     syntax::{
         Alias, AsmForm, Gap, NEGATIVE_ZERO, Operand,
@@ -623,6 +624,116 @@ fn aliases_can_need_several_registers() {
     syntax.aliases[0] = Alias::new("push {$list}", "MANY", "list");
     let expected = "`push {<register>}` is ambiguous between MANY and ONE";
     assert_eq!(syntax.validate(&isa), Err(expected.into()));
+}
+
+/// `MUL` and `MULI` need `d` to differ from `s`, and `NEG` has the fixed `s` 2.
+fn different_registers() -> (ISA, Syntax) {
+    let fields = [free("op", 2), register("d", 3), register("s", 3)];
+    let differ = and([field_in("op", ["0x", "10"]), fields_differ(["d", "s"])]);
+    let isa = isa([instruction("mul", differ, fields)]);
+    let [d, s] = ["d", "s"].map(Operand::register);
+    let form = |name: &str, op, operands: &[Operand]| {
+        let text: Vec<_> = operands.iter().map(|o| format!("${}", o.name)).collect();
+        let text = format!("{} {}", name.to_lowercase(), text.join(", "));
+        AsmForm::new(name, ("mul", "base"), text, operands.to_vec()).fix("op", op)
+    };
+    let syntax = table([
+        form("MUL", "00", &[s.clone(), d.clone()]),
+        form("MULH", "01", &[d.clone(), s]),
+        form("NEG", "10", &[d]).fix("s", "010"),
+    ]);
+    let gap = Gap::new(("mul", "base"), "reserved").fix("op", "10");
+    let gaps = vec![gap.except("s", "010")];
+    (isa, Syntax { gaps, ..syntax })
+}
+
+#[test]
+fn equal_registers_are_no_instruction() {
+    let (isa, table) = different_registers();
+    let syntax = table.resolve(&isa).unwrap();
+    let pairs = [vec![[0, 1]], vec![[0, 1]], vec![]];
+    assert!(syntax.forms.iter().map(|f| &f.distinct).eq(&pairs));
+    for bits in 0..1 << 8 {
+        let (op, d, s) = (bits >> 6, bits >> 3 & 7, bits & 7);
+        let allowed = d != s && (op < 2 || op == 2 && s == 2);
+        assert_eq!(syntax.decode(bits, 8).is_ok(), allowed, "{bits:#010b}");
+        // `NEG` reads register 2 only, and no form has the last value of `op`.
+        for (index, form) in syntax.forms.iter().enumerate() {
+            let is_ours = allowed && index as u64 == op;
+            assert_eq!(form.is_encoding(bits), is_ours, "{bits:#010b}");
+        }
+    }
+    let mul = &syntax.forms[0];
+    let matches = |word| {
+        let word = BitPattern::parse(word);
+        let mut patterns = mul.incomplete_patterns().iter();
+        patterns.any(|pattern| pattern.covers(&word))
+    };
+    assert!(mul.is_encoding(0b00_001_010) && matches("00001010"));
+    // The patterns cannot say that the registers are equal.
+    assert!(!mul.is_encoding(0b00_001_001) && matches("00001001"));
+    // Another form.
+    assert!(!mul.is_encoding(0b01_001_010) && !matches("01001010"));
+    // Too many bits.
+    assert!(!mul.is_encoding(0b1_00_001_010));
+    let error = |form, operands: &[i64]| syntax.instruction(form, operands).unwrap_err();
+    assert_eq!(
+        error("MUL", &[1, 1]),
+        "MUL: s and d must be different registers"
+    );
+    assert_eq!(error("NEG", &[2]), "NEG: the ISA does not allow 0x92");
+}
+
+#[test]
+fn bad_uses_of_different_registers_are_rejected() {
+    let error = |change: &dyn Fn(&mut ISA, &mut Syntax)| {
+        let (mut isa, mut syntax) = different_registers();
+        change(&mut isa, &mut syntax);
+        syntax.validate(&isa).unwrap_err()
+    };
+    // These need equal registers, by one name, by two numbers and by fixed fields.
+    let none = "the ISA allows none of its encodings";
+    for operands in ["a a", "3 3"] {
+        let text = if operands == "3 3" { "sq" } else { "sq $a" };
+        let message = error(&|_, s| s.aliases = vec![Alias::new(text, "MULH", operands)]);
+        assert_eq!(message, format!("alias `{text}`: {none}"));
+    }
+    let message = error(&|_, s| {
+        s.forms[2].operands.clear();
+        s.forms[2].text = "neg".into();
+        s.forms[2].fixed.push(pattern("d", "010"));
+    });
+    assert_eq!(message, format!("NEG: {none}"));
+    // Only words without an instruction are left for this gap.
+    let message = error(&|_, s| {
+        let gap = Gap::new(("mul", "base"), "reserved").fix("op", "10");
+        s.gaps.push(gap.fix("d", "010").fix("s", "010"));
+    });
+    assert_eq!(message, "mul/base: a declared gap matches nothing");
+    // `d` names the registers from 8 on, so equal fields are different registers.
+    let message = error(&|isa, _| {
+        let high = concat([constant(1, 1), register_field("d")]);
+        let value = read_register_field("s", 32);
+        isa.instructions[0].effects = vec![Effect::write_register(high, value)];
+    });
+    assert_eq!(
+        message,
+        "MUL: fields `d` and `s` must differ, but the effects do not use them for the same \
+         registers"
+    );
+    // The values of two numbers can differ although the fields are equal.
+    let message = error(&|isa, s| {
+        let field = &mut isa.instructions[0].forms[0].fields[2];
+        *field = free("s", 3);
+        for form in &mut s.forms[..2] {
+            let operand = form.operands.iter_mut().find(|o| o.name == "s").unwrap();
+            operand.kind = Immediate { signed: false };
+        }
+    });
+    assert_eq!(
+        message,
+        "MUL: fields `d` and `s` must differ, so each must be fixed or a register operand"
+    );
 }
 
 /// Forms of one instruction must differ even if the ISA separates them badly.

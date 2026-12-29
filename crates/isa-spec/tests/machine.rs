@@ -278,6 +278,10 @@ fn validation_names_the_problem() {
         ("4-bit field rd with 01", field_in("rd", ["0000", "01"])),
         ("without a value", and([field_eq("rd", "000x")])),
         ("compares bit 16", bit_eq(16, Bit::Low)),
+        ("at least two fields", fields_differ(["rd"])),
+        ("must differ: rd", fields_differ(["rd", "rd"])),
+        ("one field named none, not 0", fields_differ(["rd", "none"])),
+        ("the 4-bit field rd with", fields_differ(["rd", "imm"])),
         (
             "contains a test bit",
             Predicate::FieldIn {
@@ -322,19 +326,25 @@ fn overlaps_match_an_exhaustive_search() {
         for form in 0..3 {
             let mut fields = vec![
                 InstructionField::named("a", BitPattern::parse(&pattern(3))),
-                InstructionField::named("b", BitPattern::parse(&pattern(5))),
+                InstructionField::named("c", BitPattern::parse(&pattern(2))),
+                InstructionField::named("b", BitPattern::parse(&pattern(3))),
             ];
             let mut first_bit = 0;
             if form == 2 && case % 4 < 2 {
                 // The byte stored second holds the low bits only if big-endian.
-                let at = if order == Endianness::Big { 2 } else { 0 };
+                let at = if order == Endianness::Big { 3 } else { 0 };
                 fields.insert(at, c("00000000"));
                 first_bit = if at == 0 { 8 } else { 0 };
             }
-            forms.push(InstructionForm::new("f").fields(fields).when(and([
-                field_in("b", [pattern(5), pattern(5)]),
+            let mut conditions = vec![
+                field_in("b", [pattern(3), pattern(3)]),
                 bit_eq(first_bit, Bit::High),
-            ])));
+            ];
+            if form > 0 {
+                conditions.push(fields_differ(["a", "b"]));
+            }
+            let form = InstructionForm::new("f").fields(fields);
+            forms.push(form.when(and(conditions)));
         }
         let machine = encodings(order, forms);
         let matches = |i: &Instruction, first: u8| {
@@ -380,6 +390,16 @@ fn overlap_errors_give_a_pattern_that_matches_both() {
         machine.validate().unwrap_err(),
         message.replace("instruction i1", "instruction i0")
     );
+
+    // Of `xxxx0000`, only words with different fields match both.
+    let fields = || ["a", "b"].map(|name| InstructionField::variable(name, 2));
+    let differ = InstructionForm::new("x").fields(fields()).field(c("0000"));
+    let differ = differ.when(fields_differ(["a", "b"]));
+    let forms = |bits| vec![differ.clone(), form("y", bits)];
+    let message = error(Endianness::Big, forms("01xx0000"));
+    assert!(message.ends_with(" 011x0000"), "{message}");
+    let machine = encodings(Endianness::Big, forms("01010000"));
+    assert_eq!(machine.validate(), Ok(()));
 
     // Which bits are stored first decides whether there is a prefix.
     let prefix = || vec![form("short", "1010xxxx"), form("long", "1010000011110000")];
