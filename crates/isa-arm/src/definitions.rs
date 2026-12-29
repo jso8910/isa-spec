@@ -912,6 +912,29 @@ fn block_lists_base() -> Expr {
     )
 }
 
+/// When the ARM Architecture Reference Manual leaves a block transfer
+/// unpredictable that section 4.11.6 of the data sheet defines, and why: after a
+/// load of an updated base (pages A4-37 and A4-41), and for the stored value of
+/// one that is not the lowest register (page A4-190).
+fn block_undefined_case(mode: TransferMode) -> (Expr, &'static str) {
+    let updates_listed_base = guard_and(if_field("do_writeback_block", 1), block_lists_base());
+    let below_base = sub(
+        shift_left(constant(1, 16), zero_extend(immediate_field("rn_addr"), 16)),
+        constant(1, 16),
+    );
+    let lower = and_expr(immediate_field("block_reglist"), below_base);
+    match mode {
+        TransferMode::Load => (
+            updates_listed_base,
+            "it updates the base register and also loads it",
+        ),
+        TransferMode::Store => (
+            guard_and(updates_listed_base, not_expr(is_zero(lower, 16))),
+            "it updates the base register and stores it, but not first",
+        ),
+    }
+}
+
 /// Manual 4.11.6: the base is written back after the first store, so an STM
 /// with write-back stores the original base only when the base is the
 /// lowest listed register, and the written-back base otherwise.
@@ -2148,7 +2171,10 @@ fn block_tfr_category(
     };
     let instruction =
         Instruction::new(name, 32).form(block_tfr_form(is_load_block_bits, extra_predicate));
-    instruction.effects(block_tfr_effects(mode))
+    let (condition, reason) = block_undefined_case(mode);
+    instruction
+        .effects(block_tfr_effects(mode))
+        .undefined_if(condition, reason)
 }
 
 pub fn block_load_ops() -> Instruction {

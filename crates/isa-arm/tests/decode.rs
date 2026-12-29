@@ -9,7 +9,7 @@ use isa_arm::{
 use isa_spec::{
     bit::Bit,
     effect_analysis::{analyze, analyze_effects},
-    evaluator::Runner,
+    evaluator::{PreparedInstruction, Runner},
     isa_specification::{ISA, InstructionForm},
     machine::word_to_bits,
     semantic_matching::{BitWord, MachineState},
@@ -248,7 +248,7 @@ fn another_assembler_agrees_on_registers() {
     let expected = [
         // It accepts updates of a base by itself.
         ("-", 50),
-        // Section 4.11.6 of the data sheet defines both.
+        // These are undefined cases instead, see `block_transfers_of_the_base`.
         (
             "Warning: writeback of base register when in register list is UNPREDICTABLE",
             12,
@@ -259,6 +259,62 @@ fn another_assembler_agrees_on_registers() {
         ),
     ];
     assert_eq!(differences, BTreeMap::from(expected));
+}
+
+/// ARM DDI 0100I, pages A4-37, A4-41 and A4-190.
+#[test]
+fn block_transfers_of_the_base() {
+    let isa = isa();
+    let mut rng = StdRng::seed_from_u64(44);
+    let state = MachineState {
+        registers: (0..20).map(|r| (r, BitWord::new(0x1000, 32))).collect(),
+        memory: (0xf00..0x1100)
+            .map(|a| ((a, 8), BitWord::new(0, 8)))
+            .collect(),
+        ..Default::default()
+    };
+    let undefined = |word| {
+        let decoded = decode_word(&isa, word).expect("legal encoding");
+        let prepared = PreparedInstruction::new(&decoded, &isa).unwrap();
+        let writes = prepared.writes(&state).unwrap();
+        writes.undefined().map(str::to_owned)
+    };
+    let mut counts = [0; 2];
+    for _ in 0..10_000 {
+        let base = rng.random_range(0..15);
+        // Few registers below the base, so that it is often the lowest.
+        let list = rng.random::<u32>() & 0xffff & rng.random::<u32>() << rng.random_range(0..16);
+        let (load, update) = (rng.random::<bool>(), rng.random::<bool>());
+        if list == 0 {
+            continue;
+        }
+        let mode = rng.random_range(0..4) << 23;
+        let word = 0xe800_0000 | mode | u32::from(update) << 21 | u32::from(load) << 20;
+        let word = word | base << 16 | list;
+        let is_listed = list >> base & 1 == 1;
+        let is_lowest = list.trailing_zeros() == base;
+        let expected = update && is_listed && (load || !is_lowest);
+        assert_eq!(undefined(word).is_some(), expected, "{word:08x}");
+        counts[usize::from(expected)] += 1;
+    }
+    assert!(counts.iter().all(|&count| count > 200), "{counts:?}");
+    let text = "it updates the base register and also loads it";
+    assert_eq!(undefined(0xe8b1_0002).as_deref(), Some(text)); // ldm r1!, {r1}
+    let text = "it updates the base register and stores it, but not first";
+    assert_eq!(undefined(0xe8a1_0003).as_deref(), Some(text)); // stm r1!, {r0, r1}
+
+    // The GNU assembler warns about the same ones.
+    let records = include_str!("data/registers.txt").lines().skip(1);
+    for record in records.filter(|record| record.contains("{r")) {
+        let word = u32::from_str_radix(&record[..8], 16).expect(record);
+        if decode_word(&isa, word).is_some() {
+            assert_eq!(
+                undefined(word).is_none(),
+                record.ends_with(" | -"),
+                "{record}"
+            );
+        }
+    }
 }
 
 #[test]
