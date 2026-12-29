@@ -323,8 +323,8 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
             return None;
         }
         // The manual does not say which value a loaded base would get, nor which
-        // one of a stored base counts.
-        if new_base.is_some() && rd == rs1 {
+        // one of a stored base counts. It does not mention an updated `%pc`.
+        if new_base.is_some() && (rd == rs1 || rs1 == 2) {
             return None;
         }
         if let Some(new_base) = new_base {
