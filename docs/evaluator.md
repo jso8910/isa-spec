@@ -190,8 +190,38 @@ alignment errors.
 `cargo test -p isa-spec --test machine` runs toy ISAs with 2-byte and 4-byte
 instructions in both byte orders. It covers stepping, delay slots and faults,
 and compares overlap detection with an exhaustive search. Each RV32IM
-instruction and one ARM `BL` also run through `Runner`. No real ISA with a delay
-slot or big-endian memory has been tested.
+instruction and one ARM `BL` also run through `Runner`. OpenRISC and
+Lanai run through it in their own tests.
+
+### Comparison with QEMU
+
+`scripts/qemu-fixtures.sh` runs random instructions of every RV32IM and ARM form
+in QEMU's user mode and in the evaluator. A signal handler sets all registers,
+the flags and the PC, and the memory after the instruction is not executable
+code, so the next signal shows every register, every changed byte and where a
+jump landed. The states often have limits, equal values and addresses that the
+instruction can use.
+
+Some runs of each form are recorded in `tests/data/qemu.txt` of the ISA's crate.
+`cargo test --test qemu` repeats them without QEMU. It also removes or inverts
+one effect of each instruction at a time, and checks that some run of each form
+notices it.
+
+What this comparison cannot show:
+
+- `fence` and `fence.tso` only have to leave registers and memory alone. Their
+  order of accesses is not visible to one program.
+- A load into `x0` is left out. RISC-V still makes the access, which can fault,
+  but in our definitions it reads nothing.
+- ARM instructions that copy the SPSR to the CPSR need a processor mode that has
+  one. In user mode, QEMU refuses 26 forms, and sets flags for the other 100.
+- ARM's `t` forms are only compared in user mode, where they are like the others.
+  `swp` is compared without its lock of the bus.
+- A jump is only compared if its target is a multiple of 4. The others are not
+  allowed, or start Thumb code.
+
+OpenRISC has a comparison of its own, `scripts/or1k-fixtures.py`, because it
+needs GNU's assembler and has delay slots. No emulator was found for Lanai.
 
 `cargo test -p isa-spec division` checks the signed rules over all 4-bit inputs
 and proves them for all 8-bit inputs. Constant folding in `Expr::collapse` shares its arithmetic with the
