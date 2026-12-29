@@ -693,7 +693,7 @@ pub fn evaluate_with_endianness(
     )
 }
 
-fn expect_width(context: &'static str, expected: u16, actual: u16) -> Result<()> {
+pub(crate) fn expect_width(context: &'static str, expected: u16, actual: u16) -> Result<()> {
     if expected == actual {
         Ok(())
     } else {
@@ -726,7 +726,7 @@ fn check_memory_width(width: u16) -> Result<()> {
 }
 
 /// Validates a resolved tree and returns its width. `eval` relies on this.
-fn check_width(expr: &Expr) -> Result<u16> {
+pub(crate) fn check_width(expr: &Expr) -> Result<u16> {
     let pair = |context, lhs: &Expr, rhs: &Expr| {
         let width = check_width(lhs)?;
         expect_width(context, width, check_width(rhs)?)?;

@@ -372,25 +372,18 @@ impl<'a> Z3EquivalenceManager<'a> {
         width: u16,
     ) {
         let address = Z3State::lower_expr(address, context);
-
-        assert_eq!(width % 8, 0, "Memory width must be byte-aligned");
-        for byte_index in 0..(width / 8) {
-            let byte_address = bv_add_const(&address, byte_index as u128);
-            let byte_value = initial.read_memory(&byte_address, 8);
-            if let (Some(byte_address), Some(byte_value)) = (
-                eval_model_bv(model, &byte_address),
-                eval_model_bv(model, &byte_value),
-            ) {
-                state
-                    .memory
-                    .insert((byte_address.value, 8), BitWord::new(byte_value.value, 8));
-            }
+        let bytes = initial.model_bytes(model, &address, width);
+        for (address, value) in bytes.into_iter().flatten() {
+            state.memory.insert((address.value, 8), value);
         }
     }
 }
 
 #[derive(Clone)]
-struct Z3State {
+pub(crate) struct Z3State {
+    /// Values of registers that only constant selectors name, by selector and
+    /// width. Such a read needs no array. [`Z3EquivalenceManager`] has none.
+    pub(crate) named: HashMap<(BitWord, u16), BV>,
     registers: HashMap<(u16, u16), Z3Array>,
     memory: HashMap<u16, Z3Array>,
     endianness: Endianness,
@@ -408,8 +401,9 @@ enum Z3ObservationSide {
 }
 
 impl Z3State {
-    fn new(endianness: Endianness) -> Self {
+    pub(crate) fn new(endianness: Endianness) -> Self {
         Self {
+            named: HashMap::new(),
             registers: HashMap::new(),
             memory: HashMap::new(),
             endianness,
@@ -468,7 +462,7 @@ impl Z3State {
         }
     }
 
-    fn lower_expr(expr: &Expr, state: &Self) -> BV {
+    pub(crate) fn lower_expr(expr: &Expr, state: &Self) -> BV {
         match expr {
             Expr::Const { value, width } => bv_const(*value, *width),
             Expr::Operand(OperandRef::RegisterField(RegisterRef::Fixed {
@@ -479,8 +473,12 @@ impl Z3State {
                 unreachable!("Z3 lowering expects collapsed effects, got {expr:?}")
             }
             Expr::ReadRegister { register, width } => {
-                let register = Self::lower_expr(register, state);
-                state.read_register(&register, *width)
+                let named = fixed_selector(register)
+                    .and_then(|selector| state.named.get(&(selector, *width)));
+                match named {
+                    Some(value) => value.clone(),
+                    None => state.read_register(&Self::lower_expr(register, state), *width),
+                }
             }
             Expr::ReadMemory { address, width } => {
                 let address = Self::lower_expr(address, state);
@@ -616,7 +614,7 @@ impl Z3State {
         }
     }
 
-    fn lower_guard(expr: &Expr, state: &Self) -> Bool {
+    pub(crate) fn lower_guard(expr: &Expr, state: &Self) -> Bool {
         let value = Self::lower_expr(expr, state);
         assert_eq!(value.get_size(), 1, "Guard expressions must be 1 bit");
         value.eq(BV::from_u64(1, 1))
@@ -650,6 +648,25 @@ impl Z3State {
                 .expect("Memory select should produce an 8-bit bit-vector")
         });
         concat_bvs(bytes)
+    }
+
+    /// The address and value in a model of each byte that a read covers.
+    pub(crate) fn model_bytes(
+        &self,
+        model: &Z3Model,
+        address: &BV,
+        width: u16,
+    ) -> Vec<Option<(BitWord, BitWord)>> {
+        assert_eq!(width % 8, 0, "Memory width must be byte-aligned");
+        let bytes = (0..width / 8).map(|index| {
+            let address = bv_add_const(address, index.into());
+            let value = self.read_memory(&address, 8);
+            Some((
+                eval_model_bv(model, &address)?,
+                eval_model_bv(model, &value)?,
+            ))
+        });
+        bytes.collect()
     }
 
     fn write_memory_unconditional(
@@ -744,7 +761,7 @@ fn signed_sub_overflow(lhs: &BV, rhs: &BV, result: &BV, width: u16) -> BV {
     bool_to_bv(&Bool::and(&[&signs_differ, &result_changed]))
 }
 
-fn eval_model_bv(model: &Z3Model, value: &BV) -> Option<BitWord> {
+pub(crate) fn eval_model_bv(model: &Z3Model, value: &BV) -> Option<BitWord> {
     let evaluated = model.eval(value, true)?;
     z3_bv_to_u128(&evaluated).map(|value| BitWord::new(value, evaluated.get_size() as u16))
 }
@@ -796,7 +813,7 @@ pub enum Equivalence {
     Unequal(MachineState),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct BitWord {
     pub value: u128,
     pub width: u16,
@@ -901,6 +918,14 @@ fn is_stack_pointer_value(expr: &Expr, sp: ArchitecturalRegister) -> bool {
     }
 }
 
+/// The register that a selector names in every state, with its identifier width.
+pub(crate) fn fixed_selector(register: &Expr) -> Option<BitWord> {
+    Some(BitWord::new(
+        register_destination(register)?,
+        register.expr_width()?,
+    ))
+}
+
 fn register_destination(register: &Expr) -> Option<u128> {
     match register {
         Expr::Const { value, .. } => Some(*value),
@@ -955,7 +980,7 @@ fn instruction_effects<'a>(instruction: &DecodedInstruction, isa: &'a ISA) -> &'
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::{
         evaluator::{self, PreparedInstruction},
@@ -1009,7 +1034,7 @@ mod tests {
     }
 
     /// Every non-leaf operator applied to the same operands.
-    fn operator_cases(a: &Expr, b: &Expr, flag: &Expr, width: u16) -> Vec<Expr> {
+    pub(crate) fn operator_cases(a: &Expr, b: &Expr, flag: &Expr, width: u16) -> Vec<Expr> {
         let (a, b, flag) = (|| a.clone(), || b.clone(), || flag.clone());
         let mut cases = vec![
             add(a(), b()),
