@@ -190,8 +190,94 @@ alignment errors.
 `cargo test -p isa-spec --test machine` runs toy ISAs with 2-byte and 4-byte
 instructions in both byte orders. It covers stepping, delay slots and faults,
 and compares overlap detection with an exhaustive search. Each RV32IM
-instruction and one ARM `BL` also run through `Runner`. No real ISA with a delay
-slot or big-endian memory has been tested.
+instruction and one ARM `BL` also run through `Runner`. OpenRISC and
+Lanai run through it in their own tests.
+
+### Comparison with QEMU
+
+`scripts/qemu-fixtures.sh` runs random instructions of every RV32IM and ARM form
+in QEMU's user mode and in the evaluator. A signal handler sets all registers,
+the flags and the PC, and the memory after the instruction is not executable
+code, so the next signal shows every register, every changed byte and where a
+jump landed. The states often have limits, equal values and addresses that the
+instruction can use. The script fails if a form differs.
+
+Each form has 200 runs, except seven for `mvn` and `mvns` of a constant into the
+PC, whose result is rarely an address that can be compared. They have 56 to 184.
+At most half of the runs of a form have no effect, such as those with a false
+condition. Every form has at least 53 runs with one, except `fence` and `fence.tso`, which
+have none that a program can see. The script prints these numbers.
+
+Some runs of each form are recorded in `tests/data/qemu.txt` of the ISA's crate.
+`cargo test --test qemu` repeats them without QEMU. It also removes or inverts
+one effect of each instruction at a time. For each form in the assembly syntax,
+some recorded run must notice it, if one has this effect. For example, a register
+that no recorded `ldm` loads is no failure. Another check needs a recorded run
+with an effect for each form, and one without if some recorded word of the form
+only has effects under a condition. So each conditional branch is taken once and
+once not. A test removes all runs of one of these two kinds, and the check must
+then report every branch and every form with a condition.
+
+What this comparison cannot show:
+
+- `fence` and `fence.tso` only have to leave registers and memory alone. Their
+  order of accesses is not visible to one program.
+- A load into `x0` is left out. RISC-V still makes the access, which can fault,
+  but in our definitions it reads nothing.
+- 126 ARM forms copy the SPSR to the CPSR, see below.
+- ARM's `t` forms are only compared in user mode, where they are like the others.
+  `swp` is compared without its lock of the bus.
+- A jump is only compared if its target is a multiple of 4. The others are not
+  allowed, or start Thumb code.
+- A jump to an address where QEMU may keep other memory is left out: 0x40000000
+  to 0x7fffffff, and from 0xffff0000.
+- Cases that the manual does not define are left out. With ARM, the script drew
+  272,854 of them, all for `ldm` and `stm`: the base register is updated and also
+  loaded (203,471), it is stored but not first (69,070), or the addresses run
+  over the top (313). RV32IM has none.
+- `muls`, `mlas` and the long multiplications with `s` give some flags a
+  meaningless value. Our definitions leave these flags alone, and so does QEMU.
+  This says nothing about a real processor.
+
+#### ARM forms that copy the SPSR
+
+These are the data processing instructions with `s` that write the PC. They
+return from exceptions, so they need a processor mode that has an SPSR. In User
+mode, the ARM Architecture Reference Manual calls them UNPREDICTABLE, because
+that mode has none (section A2.5 and each instruction in A4). QEMU's user mode
+runs programs in User mode.
+
+QEMU 11.2 refuses 26 of them with an illegal instruction signal (SIGILL) at their
+own address. If the condition of a `_COND` form is false, it goes on with the next
+instruction, as ours does. This is the same with the SA-1110, ARM926, Cortex-A15
+and `max`. It was tried once by hand with each of them, and is not part of the
+script: one word of each of the 13 instructions below, without a condition, with
+a true one and with a false one. Nothing of these forms is compared:
+
+| Forms | Instruction |
+|---|---|
+| `SUBS_I_PC`, `SUBS_I_PC_COND` | `subs pc, rn, #n` |
+| `SUBS_IR_PC`, `SUBS_IR_PC_COND` | The same, with the constant's rotation written out |
+| `SUBS_R_PC`, `SUBS_R_PC_COND` | `subs pc, rn, rm` |
+| `SUBS_RRX_PC`, `SUBS_RRX_PC_COND` | `subs pc, rn, rm, rrx` |
+| `SUBS_RSI_PC`, `SUBS_RSI_PC_COND` | `subs pc, rn, rm, lsl #n`, and the other shifts |
+| `MOVS_I_PC`, `MOVS_I_PC_COND` | `movs pc, #n` |
+| `MOVS_IR_PC`, `MOVS_IR_PC_COND` | The same, with the constant's rotation written out |
+| `MOVS_R_PC`, `MOVS_R_PC_COND` | `movs pc, rm` |
+| `RRXS_PC`, `RRXS_PC_COND` | `rrxs pc, rm` |
+| `LSLS_I_PC`, `LSLS_I_PC_COND` | `lsls pc, rm, #n` |
+| `LSRS_I_PC`, `LSRS_I_PC_COND` | `lsrs pc, rm, #n` |
+| `ASRS_I_PC`, `ASRS_I_PC_COND` | `asrs pc, rm, #n` |
+| `RORS_I_PC`, `RORS_I_PC_COND` | `rors pc, rm, #n` |
+
+The other 100 forms are those of `rsb`, `add`, `adc`, `sbc`, `rsc`, `and`, `eor`,
+`orr`, `bic` and `mvn`, each with the same five operands, and with and without a
+condition. QEMU jumps to their result, which is compared. It also sets the flags
+of the result, where our definitions leave the flags alone and the syntax table
+says that the copy is not described. So the flags are not compared.
+
+OpenRISC has a comparison of its own, `scripts/or1k-fixtures.py`, because it
+needs GNU's assembler and has delay slots.
 
 `cargo test -p isa-spec division` checks the signed rules over all 4-bit inputs
 and proves them for all 8-bit inputs. Constant folding in `Expr::collapse` shares its arithmetic with the
