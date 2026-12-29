@@ -20,13 +20,19 @@
 //! - A load or store that updates its base register (`Q = 1`) cannot load or
 //!   store it as well. The manual does not say which value would count. The base
 //!   is not `%pc` either, because the manual does not mention such a jump.
+//! - A load that updates its base cannot load its index `Rs2` either. The manual
+//!   writes the load before the update, without saying whether the update uses the
+//!   loaded value. This includes `r0` and `r1`, although a load into them changes
+//!   nothing.
 //! - A shift by 0 discards no bit, so it clears `C`. The logical operations clear
 //!   `C` in RI but leave it alone in RR ("RI", "RR").
 //! - The manual does not say how `popc`, `leadz` and `trailz` set the flags, so
 //!   `F = 1` is an undefined case. The effects follow the logical operations of
 //!   RI there. The count for zero is 32.
 //! - A register shift by an amount that is not from -31 to 31 is undefined. It
-//!   uses bits 31 and 4..0, so for example -32 shifts right by 32.
+//!   uses bits 31 and 4..0, so for example -32 shifts right by 32. This counts
+//!   even if the condition of the instruction is false, because the manual does
+//!   not limit it to a true one.
 
 use isa_spec::instruction_semantics::{
     Effect, Expr, Register, add, add_carry_out, add_overflow, and_expr, arithmetic_shift_right,
@@ -287,7 +293,10 @@ const ALU_OPS: [(&str, &str, AluOp); 7] = [
 
 impl AluOp {
     /// The addends and carry of an arithmetic operation. By the manual ("RI"),
-    /// `sub` is `a + ~b + 1` and `subb` is `a + ~b + C`.
+    /// `sub` is `a + ~b + 1` and `subb` is `a + ~b + C`. Its list of assembler
+    /// instructions says `a - b + C` for `subb`, which is one more. LLVM agrees
+    /// with "RI": `LanaiInstrInfo.td` uses `sub.f` for `subc` and `subb` for `sube`,
+    /// the two halves of a longer subtraction, which the carry flag links.
     fn sum(self, a: Expr, b: Expr) -> Option<(Expr, Expr, Expr)> {
         let carry = read_flag(REG_C);
         match self {
@@ -566,6 +575,7 @@ struct Access {
     rd: InstructionField,
     rs1: InstructionField,
     is_store: bool,
+    is_update: bool,
     /// Does not limit `Rs2`.
     allowed: Predicate,
 }
@@ -651,6 +661,7 @@ fn loads_and_stores(
                     false => rs1.register_read(),
                 },
                 is_store,
+                is_update: updates_base,
                 allowed: and(allowed),
             };
             let name = format!("{group}_{suffix}{}", if updates_base { "_wb" } else { "" });
@@ -704,9 +715,12 @@ fn rrm_instructions() -> Vec<Instruction> {
     let sizes = sizes.map(|(name, width)| (derived(name), width));
     loads_and_stores("rrm", true, &sizes, |access| {
         let form = |name: &str, bbb, allowed: Vec<Predicate>| {
-            let index = match access.is_store {
-                true => vec![field_in("rs2", NON_PC_PATTERNS)],
-                false => vec![],
+            let index = match (access.is_store, access.is_update) {
+                (true, _) => vec![field_in("rs2", NON_PC_PATTERNS)],
+                // The manual does not say whether the new base uses the loaded
+                // value.
+                (false, true) => vec![fields_differ(["rd", "rs2"])],
+                (false, false) => vec![],
             };
             InstructionForm::new(name)
                 .fields([

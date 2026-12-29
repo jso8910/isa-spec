@@ -1053,20 +1053,20 @@ b5a62fc2 | st %rr2, [%r9 sha %fp] | st %rr2, [%r9 sha %fp]
 b4963782 | st %r9, [%fp sh %r6] | st %r9, [%fp sh %r6]
 afbf3c02 | ld [*%rca and %r7], %r31 | ld [*%rca and %r7], %r31
 a33f4d02 | ld [*%rca or %r9], %r6 | ld [*%rca or %r9], %r6
-a21b2502 | ld [*%r6 or %sp], %sp | ld [*%r6 or %sp], %sp
-afbf1e03 | uld [*%rca xor %r3], %r31 | uld [*%rca xor %r3], %r31
-a58ffb03 | uld [*%r3 subb %r31], %rr2 | uld [*%r3 subb %r31], %rr2
-a5239503 | uld [*%rv or %r18], %rr1 | uld [*%rv or %r18], %rr1
-a12f4502 | ld [*%rr2 or %rv], %pc | ld [*%rr2 or %rv], %pc
-a12b1c02 | ld [*%rr1 and %r3], %pc | ld [*%rr1 and %r3], %pc
-a12b9502 | ld [*%rr1 or %r18], %pc | ld [*%rr1 or %r18], %pc
-a12b4403 | uld [*%rr1 and %rv], %pc | uld [*%rr1 and %rv], %pc
-a13f4c03 | uld [*%rca and %r9], %pc | uld [*%rca and %r9], %pc
-a11b9603 | uld [*%r6 xor %r18], %pc | uld [*%r6 xor %r18], %pc
-bfa72202 | st %r31, [*%r9 sub %sp] | st %r31, [*%r9 sub %sp]
-b4af7a02 | st %r9, [*%rr2 sub %rca] | st %r9, [*%rr2 sub %rca]
-b9230802 | st %r18, [*%rv add %r1] | st %r18, [*%rv add %r1]
-a3af7f82 | ld [*%rr2 sh %rca], %r7 | ld [*%rr2 sh %rca], %r7
+a79b2502 | ld [*%r6 or %sp], %rca | ld [*%r6 or %sp], %rca
+af8f4d03 | uld [*%r3 or %r9], %r31 | uld [*%r3 or %r9], %r31
+a52f9203 | uld [*%rr2 sub %r18], %rr1 | uld [*%rr2 sub %r18], %rr1
+a52f4503 | uld [*%rr2 or %rv], %rr1 | uld [*%rr2 or %rv], %rr1
+a13f5002 | ld [*%rca add %rr1], %pc | ld [*%rca add %rr1], %pc
+a17f5502 | ld [*%r31 or %rr1], %pc | ld [*%r31 or %rr1], %pc
+a12f7a02 | ld [*%rr2 sub %rca], %pc | ld [*%rr2 sub %rca], %pc
+a12f3303 | uld [*%rr2 subb %r6], %pc | uld [*%rr2 subb %r6], %pc
+a14bfe03 | uld [*%r18 xor %r31], %pc | uld [*%r18 xor %r31], %pc
+a127fa03 | uld [*%r9 sub %r31], %pc | uld [*%r9 sub %r31], %pc
+b2273c02 | st %sp, [*%r9 and %r7] | st %sp, [*%r9 and %r7]
+b7cb4502 | st %rca, [*%r18 or %rv] | st %rca, [*%r18 or %rv]
+b24b5e02 | st %sp, [*%r18 xor %rr2] | st %sp, [*%r18 xor %rr2]
+a3cb7f82 | ld [*%r18 sh %rca], %r7 | ld [*%r18 sh %rca], %r7
 af9f17c2 | ld [*%r7 sha %pc], %r31 | ld [*%r7 sha %pc], %r31
 a3237fc2 | ld [*%rv sha %rca], %r6 | ld [*%rv sha %rca], %r6
 a5970f83 | uld [*%fp sh %r1], %rr2 | uld [*%fp sh %r1], %rr2
@@ -1074,9 +1074,9 @@ a2a35f83 | uld [*%rv sh %rr2], %fp | uld [*%rv sh %rr2], %fp
 a2a39783 | uld [*%rv sh %r18], %fp | uld [*%rv sh %r18], %fp
 a1172fc2 | ld [*%fp sha %fp], %pc | ld [*%fp sha %fp], %pc
 a14b4782 | ld [*%r18 sh %rv], %pc | ld [*%r18 sh %rv], %pc
-a12717c2 | ld [*%r9 sha %pc], %pc | ld [*%r9 sha %pc], %pc
-a1274f83 | uld [*%r9 sh %r9], %pc | uld [*%r9 sh %r9], %pc
-a1174fc3 | uld [*%fp sha %r9], %pc | uld [*%fp sha %r9], %pc
+a1274fc2 | ld [*%r9 sha %r9], %pc | ld [*%r9 sha %r9], %pc
+a1132fc3 | uld [*%sp sha %fp], %pc | uld [*%sp sha %fp], %pc
+a17f4fc3 | uld [*%r31 sha %r9], %pc | uld [*%r31 sha %r9], %pc
 a11347c3 | uld [*%sp sha %rv], %pc | uld [*%sp sha %rv], %pc
 b92f57c2 | st %r18, [*%rr2 sha %rr1] | st %r18, [*%rr2 sha %rr1]
 b9134fc2 | st %r18, [*%sp sha %r9] | st %r18, [*%sp sha %r9]
@@ -1091,14 +1091,14 @@ a10d3c02 | ld [%r3* and %r7], %pc | ld [%r3* and %r7], %pc
 a10d2c02 | ld [%r3* and %fp], %pc | ld [%r3* and %fp], %pc
 a11d5d02 | ld [%r7* or %rr2], %pc | ld [%r7* or %rr2], %pc
 a11d3a03 | uld [%r7* sub %r7], %pc | uld [%r7* sub %r7], %pc
-a1191203 | uld [%r6* sub %pc], %pc | uld [%r6* sub %pc], %pc
-a1295803 | uld [%rr1* add %rr2], %pc | uld [%rr1* add %rr2], %pc
-b9292602 | st %r18, [%rr1* xor %sp] | st %r18, [%rr1* xor %sp]
-b3150b02 | st %r6, [%fp* subb %r1] | st %r6, [%fp* subb %r1]
-b3bd4602 | st %r7, [%rca* xor %rv] | st %r7, [%rca* xor %rv]
-a40d4fc2 | ld [%r3* sha %r9], %rv | ld [%r3* sha %r9], %rv
-a48d4fc2 | ld [%r3* sha %r9], %r9 | ld [%r3* sha %r9], %r9
-a34947c2 | ld [%r18* sha %rv], %r6 | ld [%r18* sha %rv], %r6
+a1195203 | uld [%r6* sub %rr1], %pc | uld [%r6* sub %rr1], %pc
+a1119403 | uld [%sp* and %r18], %pc | uld [%sp* and %r18], %pc
+b5112902 | st %rr1, [%sp* addc %fp] | st %rr1, [%sp* addc %fp]
+b49d0c02 | st %r9, [%r7* and %r1] | st %r9, [%r7* and %r1]
+b40d5502 | st %rv, [%r3* or %rr1] | st %rv, [%r3* or %rr1]
+afa51fc2 | ld [%r9* sha %r3], %r31 | ld [%r9* sha %r3], %r31
+a91d4fc2 | ld [%r7* sha %r9], %r18 | ld [%r7* sha %r9], %r18
+a33d47c2 | ld [%rca* sha %rv], %r6 | ld [%rca* sha %rv], %r6
 a3257f83 | uld [%r9* sh %rca], %r6 | uld [%r9* sh %rca], %r6
 a97d27c3 | uld [%r31* sha %sp], %r18 | uld [%r31* sha %sp], %r18
 a21917c3 | uld [%r6* sha %pc], %sp | uld [%r6* sha %pc], %sp
@@ -1233,8 +1233,8 @@ a59b7901 | uld.h [*%r6 addc %rca], %rr2 | uld.h [*%r6 addc %rca], %rr2
 a37f1e01 | uld.h [*%r31 xor %r3], %r6 | uld.h [*%r31 xor %r3], %r6
 a1934401 | uld.h [*%sp and %rv], %r3 | uld.h [*%sp and %rv], %r3
 a11b0c00 | ld.h [*%r6 and %r1], %pc | ld.h [*%r6 and %r1], %pc
-a17f1100 | ld.h [*%r31 addc %pc], %pc | ld.h [*%r31 addc %pc], %pc
-a11f2200 | ld.h [*%r7 sub %sp], %pc | ld.h [*%r7 sub %sp], %pc
+a17f3900 | ld.h [*%r31 addc %r7], %pc | ld.h [*%r31 addc %r7], %pc
+a1230800 | ld.h [*%rv add %r1], %pc | ld.h [*%rv add %r1], %pc
 a12b2c01 | uld.h [*%rr1 and %fp], %pc | uld.h [*%rr1 and %fp], %pc
 a10f4a01 | uld.h [*%r3 sub %r9], %pc | uld.h [*%r3 sub %r9], %pc
 a1272001 | uld.h [*%r9 add %sp], %pc | uld.h [*%r9 add %sp], %pc
@@ -1424,44 +1424,44 @@ a1a12205 | uld.b [%rv* sub %sp], %r3 | uld.b [%rv* sub %sp], %r3
 a4fd4105 | uld.b [%r31* addc %rv], %r9 | uld.b [%r31* addc %rv], %r9
 a10dfe04 | ld.b [%r3* xor %r31], %pc | ld.b [%r3* xor %r31], %pc
 a1292604 | ld.b [%rr1* xor %sp], %pc | ld.b [%rr1* xor %sp], %pc
-a1211004 | ld.b [%rv* add %pc], %pc | ld.b [%rv* add %pc], %pc
-a1150a05 | uld.b [%fp* sub %r1], %pc | uld.b [%fp* sub %r1], %pc
-a1292305 | uld.b [%rr1* subb %sp], %pc | uld.b [%rr1* subb %sp], %pc
-a1214605 | uld.b [%rv* xor %rv], %pc | uld.b [%rv* xor %rv], %pc
-b5152604 | st.b %rr1, [%fp* xor %sp] | st.b %rr1, [%fp* xor %sp]
-b5bd4a04 | st.b %rr2, [%rca* sub %r9] | st.b %rr2, [%rca* sub %r9]
-b3219204 | st.b %r6, [%rv* sub %r18] | st.b %r6, [%rv* sub %r18]
-af8c0104 | ld.b [%r3 addc %r0], %r31 | ld.b [%r3 addc %r0], %r31
-a59c0604 | ld.b [%r7 xor %r0], %rr2 | ld.b [%r7 xor %r0], %rr2
+a1212804 | ld.b [%rv* add %fp], %pc | ld.b [%rv* add %fp], %pc
+a1215605 | uld.b [%rv* xor %rr1], %pc | uld.b [%rv* xor %rr1], %pc
+a1294005 | uld.b [%rr1* add %rv], %pc | uld.b [%rr1* add %rv], %pc
+a1212b05 | uld.b [%rv* subb %fp], %pc | uld.b [%rv* subb %fp], %pc
+b22d3c04 | st.b %sp, [%rr2* and %r7] | st.b %sp, [%rr2* and %r7]
+b5a54104 | st.b %rr2, [%r9* addc %rv] | st.b %rr2, [%r9* addc %rv]
+b3c93004 | st.b %r7, [%r18* add %r6] | st.b %r7, [%r18* add %r6]
+a5fc0204 | ld.b [%r31 sub %r0], %rr2 | ld.b [%r31 sub %r0], %rr2
 afa40604 | ld.b [%r9 xor %r0], %r31 | ld.b [%r9 xor %r0], %r31
-a2fc0305 | uld.b [%r31 subb %r0], %fp | uld.b [%r31 subb %r0], %fp
+a2fc0304 | ld.b [%r31 subb %r0], %fp | ld.b [%r31 subb %r0], %fp
 a2a40105 | uld.b [%r9 addc %r0], %fp | uld.b [%r9 addc %r0], %fp
 a30c0005 | uld.b [%r3 add %r0], %r6 | uld.b [%r3 add %r0], %r6
-a17c0404 | ld.b [%r31 and %r0], %pc | ld.b [%r31 and %r0], %pc
-a12c0304 | ld.b [%rr2 subb %r0], %pc | ld.b [%rr2 subb %r0], %pc
-a10c0004 | ld.b [%r3 add %r0], %pc | ld.b [%r3 add %r0], %pc
-a1100305 | uld.b [%sp subb %r0], %pc | uld.b [%sp subb %r0], %pc
+a5fc0405 | uld.b [%r31 and %r0], %rr2 | uld.b [%r31 and %r0], %rr2
+a1240004 | ld.b [%r9 add %r0], %pc | ld.b [%r9 add %r0], %pc
+a10c0604 | ld.b [%r3 xor %r0], %pc | ld.b [%r3 xor %r0], %pc
+a1100304 | ld.b [%sp subb %r0], %pc | ld.b [%sp subb %r0], %pc
 a10c0105 | uld.b [%r3 addc %r0], %pc | uld.b [%r3 addc %r0], %pc
 a13c0405 | uld.b [%rca and %r0], %pc | uld.b [%rca and %r0], %pc
-b2200204 | st.b %sp, [%rv sub %r0] | st.b %sp, [%rv sub %r0]
-b7ac0304 | st.b %rca, [%rr2 subb %r0] | st.b %rca, [%rr2 subb %r0]
+a1100605 | uld.b [%sp xor %r0], %pc | uld.b [%sp xor %r0], %pc
+b43c0404 | st.b %rv, [%rca and %r0] | st.b %rv, [%rca and %r0]
 b5480104 | st.b %rr1, [%r18 addc %r0] | st.b %rr1, [%r18 addc %r0]
-f4a349ff | ld.b 511[%rv], %r9 | ld.b 511[%rv], %r9
-f2bf4ac8 | ld.b -312[%rca], %fp | ld.b -312[%rca], %fp
-f7ab4985 | ld.b 389[%rr1], %rca | ld.b 389[%rr1], %rca
-f7935984 | uld.b 388[%sp], %rca | uld.b 388[%sp], %rca
+b1980104 | st.b %r3, [%r6 addc %r0] | st.b %r3, [%r6 addc %r0]
+f793490f | ld.b 271[%sp], %rca | ld.b 271[%sp], %rca
+f7ab4b99 | ld.b -103[%rr1], %rca | ld.b -103[%rr1], %rca
+f7934984 | ld.b 388[%sp], %rca | ld.b 388[%sp], %rca
 f2ab5a6e | uld.b -402[%rr1], %fp | uld.b -402[%rr1], %fp
 f97f5beb | uld.b -21[%r31], %r18 | uld.b -21[%r31], %r18
-f13f49c6 | ld.b 454[%rca], %pc | ld.b 454[%rca], %pc
+f2bf59c6 | uld.b 454[%rca], %fp | uld.b 454[%rca], %fp
 f17f4a80 | ld.b -384[%r31], %pc | ld.b -384[%r31], %pc
 f10f49ff | ld.b 511[%r3], %pc | ld.b 511[%r3], %pc
-f11b58ff | uld.b 255[%r6], %pc | uld.b 255[%r6], %pc
+f11b48ff | ld.b 255[%r6], %pc | ld.b 255[%r6], %pc
 f11b5a4e | uld.b -434[%r6], %pc | uld.b -434[%r6], %pc
 f10f59ff | uld.b 511[%r3], %pc | uld.b 511[%r3], %pc
-f19b6937 | st.b %r3, 311[%r6] | st.b %r3, 311[%r6]
-f32f6a5a | st.b %r6, -422[%rr2] | st.b %r6, -422[%rr2]
-f91f694f | st.b %r18, 335[%r7] | st.b %r18, 335[%r7]
-f27f4e00 | ld.b -512[*%r31], %sp | ld.b -512[*%r31], %sp
+f1275a00 | uld.b -512[%r9], %pc | uld.b -512[%r9], %pc
+f34b6bc1 | st.b %r6, -63[%r18] | st.b %r6, -63[%r18]
+f19f694f | st.b %r3, 335[%r7] | st.b %r3, 335[%r7]
+f1ab6a00 | st.b %r3, -512[%rr1] | st.b %r3, -512[%rr1]
+f27f4ed4 | ld.b -300[*%r31], %sp | ld.b -300[*%r31], %sp
 f7974c01 | ld.b 1[*%fp], %rca | ld.b [++%fp], %rca
 f4af4ed8 | ld.b -296[*%rr2], %r9 | ld.b -296[*%rr2], %r9
 f1935e04 | uld.b -508[*%sp], %r3 | uld.b -508[*%sp], %r3
