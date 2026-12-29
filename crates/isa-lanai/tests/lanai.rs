@@ -322,8 +322,9 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
         if is_store && (rd == 2 || has_base && rs1 == 2 || has_index && field(15, 11) == 2) {
             return None;
         }
-        // The manual does not say which value a loaded base would get.
-        if !is_store && new_base.is_some() && rd == rs1 {
+        // The manual does not say which value a loaded base would get, nor which
+        // one of a stored base counts.
+        if new_base.is_some() && rd == rs1 {
             return None;
         }
         if let Some(new_base) = new_base {

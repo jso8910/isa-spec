@@ -167,10 +167,11 @@ def lanai_templates():
         for address in addresses:
             # LLVM writes `uld` with a constant offset as `ld`.
             loads = f"ld{sizes}" if not sizes and "x" not in address and "y" not in address else f"ld{sizes} uld{sizes}"
-            # A load cannot update the register that it loads, and a store cannot use the PC.
+            # Neither can update the register that it loads or stores, and a store
+            # cannot use the PC.
             yield loads, address.replace("{r}", "{e}") + ", {e}"
             yield loads, address + ", %pc"
-            yield f"st{sizes}", "{r}, " + address.replace("{n}", "{m}")
+            yield f"st{sizes}", "{e}, " + address.replace("{r}", "{e}").replace("{n}", "{m}")
     yield "ld", "[{w}], {r}"
     yield "ld", "[{w}], %pc"
     yield "st", "{r}, [{w}]"

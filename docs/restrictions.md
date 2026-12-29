@@ -100,6 +100,7 @@ Source: the instruction set document, by section.
 | RR, RRM | No reserved `JJJJJ` and `YL` | "RR", "RRM" | Not an instruction |
 | Stores | No register is `%pc` | "Instruction Interpretation" | Not an instruction |
 | Loads that update their base | Rd is not Rs1. The manual does not say which value wins. | None | Not an instruction |
+| Stores that update their base | Rd is not Rs1, as in `st %r5, 4[*%r5]`. The manual does not say clearly whether the old or the new value is stored. | None | Not an instruction |
 
 The manual contradicts itself about the amount of a register shift:
 

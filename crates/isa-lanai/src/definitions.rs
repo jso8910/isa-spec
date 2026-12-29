@@ -17,8 +17,8 @@
 //!   left free here and constrained in `syntax.rs`.
 //! - Loads into `%pc`, and loads and stores that update their base, are separate
 //!   instructions. See `loads_and_stores`.
-//! - A load that updates its base register (`Q = 1`) cannot load it as well. The
-//!   manual does not say which value would win.
+//! - A load or store that updates its base register (`Q = 1`) cannot load or
+//!   store it as well. The manual does not say which value would count.
 //! - A shift by 0 discards no bit, so it clears `C`. The logical operations clear
 //!   `C` in RI but leave it alone in RR ("RI", "RR").
 //! - The manual does not say what `popc`, `leadz` and `trailz` do with `F = 1`.
@@ -625,8 +625,9 @@ fn loads_and_stores(
                 effects.push(write_gpr("rs1", derived("updated")));
             }
             let mut allowed = vec![rd_allowed.clone()];
-            // The manual does not say which value a loaded base would get.
-            if updates_base && !is_store {
+            // The manual does not say which value a loaded base would get, nor
+            // clearly whether a store has the base from before.
+            if updates_base {
                 allowed.push(fields_differ(["rd", "rs1"]));
             }
             // Only these groups have a base register.
