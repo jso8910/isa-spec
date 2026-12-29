@@ -20,8 +20,9 @@ fn bits(word: u32) -> Vec<Bit> {
     word_to_bits(word.into(), 32)
 }
 
-/// A random encoding which satisfies every field predicate of `form`. Values
-/// with all free bits equal are common, to reach special shifts and registers.
+/// A random word which satisfies every predicate of `form` on a single field.
+/// Fields that must differ can be equal. Values with all free bits equal are
+/// common, to reach special shifts and registers.
 fn word_of(form: &InstructionForm, rng: &mut StdRng) -> u32 {
     let mut word = 0;
     let mut start = 0;
@@ -47,14 +48,20 @@ fn word_of(form: &InstructionForm, rng: &mut StdRng) -> u32 {
 }
 
 fn structured_words(isa: &ISA, per_form: usize, rng: &mut StdRng) -> Vec<u32> {
-    let forms = isa.instructions.iter().flat_map(|i| &i.forms);
-    forms
-        .flat_map(|form| {
-            (0..per_form)
-                .map(|_| word_of(form, rng))
-                .collect::<Vec<_>>()
-        })
-        .collect()
+    let instructions = isa.instructions.iter();
+    let forms = instructions.flat_map(|i| i.forms.iter().map(move |form| (i, form)));
+    let mut words = vec![];
+    for (instruction, form) in forms {
+        let can_fail = !form.when.distinct_fields().is_empty();
+        for _ in 0..per_form {
+            let mut word = word_of(form, rng);
+            while can_fail && instruction.find_match(&bits(word)).is_none() {
+                word = word_of(form, rng);
+            }
+            words.push(word);
+        }
+    }
+    words
 }
 
 #[test]

@@ -13,7 +13,7 @@ use isa_spec::instruction_semantics::{
 pub use isa_spec::isa_specification::decode_word;
 use isa_spec::isa_specification::{
     ArchitecturalRegister, ISA, Instruction, InstructionField, InstructionForm, Predicate,
-    StackDirection, StackPointer, and, bit_eq, c, dv, field_eq, field_in,
+    StackDirection, StackPointer, and, bit_eq, c, dv, field_eq, field_in, fields_differ,
 };
 pub const REG_N: Register = Register(16);
 pub const REG_Z: Register = Register(17);
@@ -1724,7 +1724,11 @@ pub fn mul() -> Instruction {
                     rm_addr(),
                 ])
                 .derived_value(dv("result", mul_result()))
-                .when(cond_valid_predicate()),
+                // Section 4.7.1 of the data sheet forbids an Rd equal to Rm.
+                .when(and([
+                    cond_valid_predicate(),
+                    fields_differ(["rd_addr", "rm_addr"]),
+                ])),
         )
         .effects(mul_effects())
 }
@@ -1752,7 +1756,11 @@ pub fn mull() -> Instruction {
                     rm_addr(),
                 ])
                 .derived_value(dv("result", mull_result()))
-                .when(cond_valid_predicate()),
+                // Section 4.8.1 requires RdHi, RdLo and Rm to be different.
+                .when(and([
+                    cond_valid_predicate(),
+                    fields_differ(["rdhi_addr", "rdlo_addr", "rm_addr"]),
+                ])),
         )
         .effects(mull_effects())
 }

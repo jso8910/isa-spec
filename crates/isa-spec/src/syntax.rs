@@ -281,9 +281,17 @@ pub struct ResolvedForm<'a> {
     pub operands: Vec<ResolvedOperand<'a>>,
     /// Constant and fixed bits, most significant first. Operand bits are `x`.
     pub pattern: BitPattern,
-    /// Every encoding of this form that the ISA allows, sorted. Patterns may
-    /// overlap each other but never those of another form of the instruction.
+    /// The encodings of this form that the ISA allows, sorted. Patterns may
+    /// overlap each other. They also match words in which operands of `distinct`
+    /// are equal, because listing only the others needs far more patterns. Such
+    /// a word is not an instruction, so check `distinct` as well.
     pub encodings: Vec<BitPattern>,
+    /// Pairs of operands that must not be equal, as indexes in `operands`, the
+    /// lower one first. Both are registers with the same encoding.
+    pub distinct: Vec<[usize; 2]>,
+    /// Exactly the encodings of this form that the ISA allows. They never overlap
+    /// those of another form of the instruction.
+    exact: Vec<BitPattern>,
     /// What the table alone selects. `encodings` is the part that the ISA
     /// allows. This has far fewer patterns, so comparing it first is faster.
     selection: Vec<BitPattern>,
@@ -626,7 +634,7 @@ impl<'a> ResolvedSyntax<'a> {
                 }
                 for (_, gap) in gaps.iter().filter(|(of, _)| std::ptr::eq(*of, encoding)) {
                     // A gap must be real, or it would hide a later mistake.
-                    if let Some(form) = forms.iter().find(|f| common(&f.encodings, gap).is_some()) {
+                    if let Some(form) = forms.iter().find(|f| common(&f.exact, gap).is_some()) {
                         let form = &form.form.name;
                         return Err(at(format!("a declared gap overlaps {form}")));
                     }
@@ -768,7 +776,7 @@ impl<'a> ResolvedForm<'a> {
             return Err(format!("two operands are named `{name}`"));
         }
 
-        let allowed = allowed_encodings(encoding);
+        let allowed = patterns(encoding.field_patterns());
         if allowed.is_empty() {
             return Err("the ISA allows none of its encodings".into());
         }
@@ -778,7 +786,12 @@ impl<'a> ResolvedForm<'a> {
         }
         let selection = leave_out(encoding, &fields, selection, &form.except)?;
         let mut encodings = intersect(&allowed, &selection);
-        if encodings.is_empty() {
+        let distinct = distinct_operands(encoding, &fields, &pattern, &operands, &mut encodings)?;
+        let exact = match distinct[..] {
+            [] => encodings.clone(),
+            _ => intersect(&allowed_encodings(encoding), &selection),
+        };
+        if exact.is_empty() {
             return Err("the ISA allows none of its encodings".into());
         }
         // The order must not depend on the set above.
@@ -791,6 +804,8 @@ impl<'a> ResolvedForm<'a> {
             operands,
             pattern,
             encodings,
+            distinct,
+            exact,
             selection,
         })
     }
@@ -813,6 +828,10 @@ impl<'a> ResolvedForm<'a> {
             bits &= !operand.insert(u64::MAX);
             bits |= operand.insert(operand.encode(value).map_err(at)?);
         }
+        if let Some(pair) = self.equal_operands(bits) {
+            let [a, b] = pair.map(|index| &self.operands[index].operand.name);
+            return Err(at(format!("{a} and {b} must be different registers")));
+        }
         if !self.has_encoding(bits) {
             return Err(at(format!("the ISA does not allow {bits:#x}")));
         }
@@ -831,16 +850,24 @@ impl<'a> ResolvedForm<'a> {
             .collect()
     }
 
+    /// The first pair of `distinct` operands that are equal in these bits, which
+    /// are then no encoding even if `encodings` covers them.
+    pub fn equal_operands(&self, bits: u64) -> Option<[usize; 2]> {
+        let raw = |index: usize| self.operands[index].extract(bits);
+        let mut pairs = self.distinct.iter().copied();
+        pairs.find(|&[a, b]| raw(a) == raw(b))
+    }
+
     fn has_encoding(&self, bits: u64) -> bool {
         let width = self.pattern.len();
         let word = BitPattern::new(word_to_bits(bits.into(), width));
-        u128::from(bits) >> width == 0 && self.encodings.iter().any(|e| e.covers(&word))
+        u128::from(bits) >> width == 0 && self.exact.iter().any(|e| e.covers(&word))
     }
 
     /// An encoding that both forms have.
     fn shared_encoding(&self, other: &Self) -> Option<BitPattern> {
         common(&self.selection, &other.selection)?;
-        common(&self.encodings, &other.encodings)
+        common(&self.exact, &other.exact)
     }
 
     /// Spellings of each token of the form's text or of `alias`. A placeholder
@@ -1254,7 +1281,13 @@ impl<'a> ResolvedAlias<'a> {
                 }
             }
         }
-        if common(&form.encodings, &[pattern]).is_none() {
+        let same = |a: usize, b: usize| match (&alias.operands[a], &alias.operands[b]) {
+            (AliasOperand::Named(a), AliasOperand::Named(b)) => a == b,
+            _ => false,
+        };
+        if common(&form.exact, &[pattern]).is_none()
+            || form.distinct.iter().any(|[a, b]| same(*a, *b))
+        {
             return Err("the ISA allows none of its encodings".into());
         }
         let operands: Vec<_> = named
@@ -1379,10 +1412,62 @@ fn leave_out(
     })
 }
 
-/// Patterns of every encoding that the form's predicate allows, sorted.
+/// The pairs of operands that a condition of the form keeps different. If one
+/// side is fixed instead of an operand, its value is removed from `encodings`.
+fn distinct_operands(
+    encoding: &InstructionForm,
+    fields: &Fields,
+    pattern: &BitPattern,
+    operands: &[ResolvedOperand],
+    encodings: &mut Vec<BitPattern>,
+) -> Result<Vec<[usize; 2]>, String> {
+    let mut distinct = vec![];
+    for names in encoding.when.distinct_fields() {
+        let [a, b] = names;
+        let range = |name| match fields.get(name) {
+            Some((_, range)) => Ok(range.clone()),
+            None => Err(format!("the ISA has no field `{name}` to compare")),
+        };
+        let ranges = [range(a)?, range(b)?];
+        let fixed = |i: usize| {
+            let bits = &pattern.bits[ranges[i].clone()];
+            bits.iter().all(Bit::is_concrete).then_some(bits)
+        };
+        if let Some((fixed, other)) = [(0, 1), (1, 0)]
+            .into_iter()
+            .find_map(|(i, other)| Some((fixed(i)?, other)))
+        {
+            let mut equal = BitPattern::variable(pattern.len());
+            equal.bits[ranges[other].clone()].copy_from_slice(fixed);
+            *encodings = subtract(std::mem::take(encodings), &[equal]);
+            continue;
+        }
+        // Only a whole register is known to differ if its field does.
+        let operand = |name| {
+            operands
+                .iter()
+                .position(|o| o.operand.kind == OperandKind::Register && o.operand.fields == [name])
+        };
+        let [Some(a), Some(b)] = names.map(operand) else {
+            return Err(format!(
+                "fields `{a}` and `{b}` must differ, so each must be fixed or a register operand"
+            ));
+        };
+        distinct.push([a.min(b), a.max(b)]);
+    }
+    distinct.sort_unstable();
+    distinct.dedup();
+    Ok(distinct)
+}
+
+/// Patterns of exactly the encodings that the form's predicate allows, sorted
+/// unless some fields must differ.
 fn allowed_encodings(encoding: &InstructionForm) -> Vec<BitPattern> {
-    let patterns = encoding.matching_patterns().into_iter();
-    patterns.map(BitPattern::new).collect()
+    patterns(encoding.matching_patterns())
+}
+
+fn patterns(patterns: Vec<Vec<Bit>>) -> Vec<BitPattern> {
+    patterns.into_iter().map(BitPattern::new).collect()
 }
 
 /// A bit of an operand's value.

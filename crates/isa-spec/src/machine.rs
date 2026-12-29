@@ -337,20 +337,24 @@ fn check_no_test_bits(pattern: &BitPattern) -> Result<(), String> {
 
 /// Rejects conditions on which decoding and [`InstructionForm::matching_patterns`] could
 /// disagree: they must name one field or bit that exists, and compare it with
-/// values of its own width.
+/// values of its own width, or with other fields of that width.
 fn check_condition(form: &InstructionForm, condition: &Predicate) -> Result<(), String> {
-    let check_values = |name: &str, values: &[BitPattern]| {
+    let field = |name: &str| {
         let fields: Vec<_> = form
             .fields
             .iter()
             .filter(|field| field.name.as_deref() == Some(name))
             .collect();
-        let [field] = fields[..] else {
-            return Err(format!(
+        match fields[..] {
+            [field] => Ok(field),
+            _ => Err(format!(
                 "needs one field named {name}, not {}",
                 fields.len()
-            ));
-        };
+            )),
+        }
+    };
+    let check_values = |name: &str, values: &[BitPattern]| {
+        let field = field(name)?;
         match values.iter().find(|value| value.len() != field.width()) {
             Some(value) => Err(format!(
                 "compares the {}-bit field {name} with {}",
@@ -383,6 +387,23 @@ fn check_condition(form: &InstructionForm, condition: &Predicate) -> Result<(), 
         Predicate::FieldIn { field_name, values } => {
             values.iter().try_for_each(check_no_test_bits)?;
             check_values(field_name, values)
+        }
+        Predicate::FieldsDiffer { field_names } => {
+            if field_names.len() < 2 {
+                return Err("needs at least two fields that differ".into());
+            }
+            check_unique("field that must differ:", field_names)?;
+            let first = field(&field_names[0])?;
+            for name in &field_names[1..] {
+                let (want, got) = (first.width(), field(name)?.width());
+                if want != got {
+                    let first = &field_names[0];
+                    return Err(format!(
+                        "compares the {want}-bit field {first} with the {got}-bit field {name}"
+                    ));
+                }
+            }
+            Ok(())
         }
     }
 }
