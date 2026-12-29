@@ -213,8 +213,10 @@ Some runs of each form are recorded in `tests/data/qemu.txt` of the ISA's crate.
 one effect of each instruction at a time. For each form in the assembly syntax,
 some recorded run must notice it, if one has this effect. For example, a register
 that no recorded `ldm` loads is no failure. Another check needs a recorded run
-with an effect for each form, and one without if all effects depend on a
-condition. So each conditional branch is taken once and once not.
+with an effect for each form, and one without if some recorded word of the form
+only has effects under a condition. So each conditional branch is taken once and
+once not. A test removes all runs of one of these two kinds, and the check must
+then report every branch and every form with a condition.
 
 What this comparison cannot show:
 

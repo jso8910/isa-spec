@@ -2,7 +2,9 @@
 //! recorded.
 use isa_riscv::machine;
 use isa_testing::{
-    execution::{check_coverage, check_mistakes_are_noticed, check_runs},
+    execution::{
+        check_coverage, check_missing_cases_are_noticed, check_mistakes_are_noticed, check_runs,
+    },
     recording::{Comparison, Recording},
 };
 
@@ -22,6 +24,12 @@ fn every_form_is_compared() {
     let machine = machine();
     let syntax = machine.syntax.resolve(&machine.isa).unwrap();
     check_coverage(&machine, &syntax, QEMU, &[]);
+}
+
+#[test]
+fn a_branch_without_both_cases_is_noticed() {
+    let branches = ["BEQ", "BNE", "BLT", "BGE", "BLTU", "BGEU"];
+    check_missing_cases_are_noticed(&machine(), QEMU, |form| branches.contains(&form));
 }
 
 #[test]

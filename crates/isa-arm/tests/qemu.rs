@@ -3,7 +3,9 @@
 use isa_arm::{definitions::*, machine};
 use isa_spec::syntax::AsmForm;
 use isa_testing::{
-    execution::{check_coverage, check_mistakes_are_noticed, check_runs},
+    execution::{
+        check_coverage, check_missing_cases_are_noticed, check_mistakes_are_noticed, check_runs,
+    },
     recording::{Comparison, Recording},
 };
 
@@ -21,6 +23,15 @@ fn every_form_is_compared() {
     let with_condition = |name| [String::from(name), format!("{name}_COND")];
     let left_out: Vec<_> = NOT_COMPARED.into_iter().flat_map(with_condition).collect();
     check_coverage(&machine, &syntax, QEMU, &left_out);
+}
+
+#[test]
+fn a_condition_without_both_cases_is_noticed() {
+    check_missing_cases_are_noticed(&machine(), QEMU, |form| {
+        // `BEQ` and the others, but not `BIC`.
+        let is_branch = form.starts_with('B') && form.len() == 3 && form != "BIC";
+        is_branch || form.ends_with("_COND")
+    });
 }
 
 #[test]

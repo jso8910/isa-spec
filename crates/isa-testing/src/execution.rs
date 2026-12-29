@@ -292,8 +292,7 @@ pub fn check_runs(machine: &Machine, records: &str) {
 }
 
 /// Checks that the recorded runs cover every form, except for those in `left_out`.
-/// Each needs a run with an effect, if it has any. If all its effects depend on a
-/// condition, such as the one of a branch, it also needs a run without an effect.
+/// Each needs the cases of [`missing_cases`].
 pub fn check_coverage(
     machine: &Machine,
     syntax: &ResolvedSyntax,
@@ -310,20 +309,54 @@ pub fn check_coverage(
         .cloned()
         .collect();
     assert_eq!(missing, left_out);
+    let wrong = missing_cases(machine, &recorded);
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
 
-    let mut wrong = vec![];
-    for (form, runs) in &recorded {
-        let guards: Vec<_> = runs.iter().flat_map(|run| guards(machine, run)).collect();
-        let has_effect: Vec<_> = runs.iter().map(Run::has_effect).collect();
-        if !guards.is_empty() && !has_effect.contains(&true) {
-            wrong.push(format!("{form} never has an effect"));
-        }
-        let is_conditional = !guards.contains(&bool_const(true));
-        if !guards.is_empty() && is_conditional && !has_effect.contains(&false) {
-            wrong.push(format!("{form} always has an effect"));
+/// A form needs a run with an effect, if it can have any. If some of its words only
+/// have effects under a condition, such as the one of a branch, it also needs a run
+/// without an effect. Returns the forms that lack one, and whether that is the run
+/// with an effect.
+fn missing_cases(machine: &Machine, recorded: &BTreeMap<String, Vec<Run>>) -> Vec<(String, bool)> {
+    let mut missing = vec![];
+    for (form, runs) in recorded {
+        let guards: Vec<_> = runs.iter().map(|run| guards(machine, run)).collect();
+        let can_have_effect = guards.iter().any(|guards| !guards.is_empty());
+        // Each word alone, because `bgeu` with `x0` as its second register always
+        // jumps, and says nothing about the others.
+        let is_conditional = guards
+            .iter()
+            .any(|guards| !guards.is_empty() && !guards.contains(&bool_const(true)));
+        for (is_needed, has_effect) in [(can_have_effect, true), (is_conditional, false)] {
+            if is_needed && !runs.iter().any(|run| run.has_effect() == has_effect) {
+                missing.push((form.clone(), has_effect));
+            }
         }
     }
-    assert!(wrong.is_empty(), "{wrong:#?}");
+    missing
+}
+
+/// Checks that [`check_coverage`] would notice it if a condition was never false:
+/// without all runs that have no effect, it must report just the forms that
+/// `is_conditional` names. The same for a condition that is never true.
+pub fn check_missing_cases_are_noticed(
+    machine: &Machine,
+    records: &str,
+    is_conditional: impl Fn(&str) -> bool,
+) {
+    for kept in [true, false] {
+        let mut recorded: BTreeMap<_, Vec<_>> = BTreeMap::new();
+        for run in runs(records).filter(|run| run.has_effect() == kept) {
+            recorded.entry(run.form.clone()).or_default().push(run);
+        }
+        let mut noticed = missing_cases(machine, &recorded);
+        // Forms without a condition can have words without any effect.
+        noticed.retain(|(form, _)| kept || is_conditional(form));
+        let forms: BTreeSet<_> = runs(records).map(|run| run.form).collect();
+        let expected = forms.into_iter().filter(|form| is_conditional(form));
+        let expected: Vec<_> = expected.map(|form| (form, !kept)).collect();
+        assert_eq!(noticed, expected);
+    }
 }
 
 /// The guards of the effects of an instruction, without those that its encoding
