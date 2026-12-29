@@ -21,7 +21,7 @@ fn every_instruction_does_what_qemu_does() {
 fn every_form_is_compared() {
     let machine = machine();
     let syntax = machine.syntax.resolve(&machine.isa).unwrap();
-    check_coverage(&syntax, QEMU, &[]);
+    check_coverage(&machine, &syntax, QEMU, &[]);
 }
 
 #[test]

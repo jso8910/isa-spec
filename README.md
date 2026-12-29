@@ -45,7 +45,7 @@ cargo test
 - The answers to [claims about expressions](docs/claims.md#tests) agree with trying every state, and the evaluator replays every counterexample.
 - All three ISAs pass `Machine::validate`, so no two encodings overlap. On toy ISAs, the overlap check agrees with an exhaustive search.
 - LLVM's encodings of all 47 instructions in the default RV32IM specification decode to the right instruction. Their results match an oracle written from the manual, on edge and random operands.
-- Every RV32IM instruction and 889 of the 915 ARM forms, with all jumps, do the same as in QEMU 11.2, for 200 random states of each. QEMU's user mode refuses [the other 26](docs/evaluator.md#arm-forms-that-copy-the-spsr), which return from exceptions. See [comparison with QEMU](docs/evaluator.md#comparison-with-qemu).
+- Every RV32IM instruction and 889 of the 915 ARM forms, with all jumps, do the same as in QEMU 11.2, for up to 200 random states of each form. At least 53 of them have an effect, for example because the condition is true. `fence` and `fence.tso` have none. QEMU's user mode refuses [the other 26](docs/evaluator.md#arm-forms-that-copy-the-spsr), which return from exceptions. See [comparison with QEMU](docs/evaluator.md#comparison-with-qemu).
 - The machine-mode profile gets the same treatment: the six Zicsr instructions on every default CSR, ECALL, EBREAK, MRET and the illegal-instruction trap, from random states.
 - The ILP32 and AAPCS32 definitions agree with Clang and LLD 23.1.7. See [the ABI guide](docs/abi.md).
 - The RV32IM and ARM assembly syntax agree with `llvm-mc` 23.1.7 on encodings and text. See [the syntax guide](docs/syntax.md).

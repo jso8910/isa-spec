@@ -20,7 +20,7 @@ fn every_form_is_compared() {
     let syntax = machine.syntax.resolve(&machine.isa).unwrap();
     let with_condition = |name| [String::from(name), format!("{name}_COND")];
     let left_out: Vec<_> = NOT_COMPARED.into_iter().flat_map(with_condition).collect();
-    check_coverage(&syntax, QEMU, &left_out);
+    check_coverage(&machine, &syntax, QEMU, &left_out);
 }
 
 #[test]

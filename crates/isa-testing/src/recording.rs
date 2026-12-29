@@ -9,7 +9,7 @@ use isa_spec::{
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 use crate::{
-    execution::{Run, Source, Values, code, evaluate},
+    execution::{NoRun, Run, Source, Values, code, evaluate},
     random_words,
 };
 
@@ -21,7 +21,7 @@ const MIDDLE: Range<u32> = 0x0400_1800..0x0400_2800;
 /// it would not cause a signal.
 const OCCUPIED: [Range<u32>; 2] = [0x4000_0000..0x8000_0000, 0xffff_0000..u32::MAX];
 /// Words and starting states that are tried for each form.
-const WORDS: usize = 400;
+const WORDS: usize = 4000;
 const STATES: usize = 100;
 
 /// What of an instruction QEMU can check.
@@ -64,10 +64,11 @@ impl Source for Start {
     }
 
     fn byte(&self, address: u32) -> Option<u8> {
-        let seed = self.seed ^ u64::from(address);
-        ARENA
-            .contains(&address)
-            .then(|| StdRng::seed_from_u64(seed).random())
+        // Whole words, so that a load can also find limits and addresses.
+        let seed = self.seed ^ u64::from(address / 4);
+        let word = || random_value(&mut StdRng::seed_from_u64(seed));
+        let byte = || word().to_le_bytes()[address as usize % 4];
+        ARENA.contains(&address).then(byte)
     }
 
     fn can_store(&self, address: u32) -> bool {
@@ -147,8 +148,10 @@ impl Recording<'_> {
             // a change.
             let mut of_kind = BTreeMap::new();
             of_form.sort_by_cached_key(|(case, theirs)| {
-                let jumps = theirs.next != theirs.address + 4;
-                let kind = (jumps, theirs.written != Values::default());
+                let kind = (
+                    theirs.next != theirs.address + 4,
+                    theirs.written != Values::default(),
+                );
                 let earlier = of_kind.entry(kind).or_insert(0);
                 *earlier += 1;
                 let is_same = case.ours.has_result_of(theirs);
@@ -162,6 +165,7 @@ impl Recording<'_> {
         }
         println!("{} runs, {different} forms differ", cases.len());
         fs::write(file, lines).unwrap();
+        assert_eq!(different, 0, "forms differ");
     }
 
     fn cases(&self) -> Vec<Case> {
@@ -169,6 +173,8 @@ impl Recording<'_> {
         let mut runner = Runner::new(self.machine).unwrap();
         let mut cases = vec![];
         let mut counts = vec![0; self.syntax.forms.len()];
+        let mut without_effect = counts.clone();
+        let mut undefined = BTreeMap::new();
         random_words(self.syntax, WORDS, |form, word| {
             let word = word as u32;
             let asm = &self.syntax.forms[form].form;
@@ -183,11 +189,22 @@ impl Recording<'_> {
                 }
                 let start = self.random_start(&mut rng);
                 let address = rng.random_range(MIDDLE) & !3;
-                let Ok(ours) = evaluate(self.machine, &mut runner, (name, word, address), &start)
-                else {
-                    continue;
+                let instruction = (&**name, word, address);
+                let ours = match evaluate(self.machine, &mut runner, instruction, &start) {
+                    Ok(ours) => ours,
+                    Err(NoRun::Undefined(reason)) => {
+                        *undefined.entry(reason).or_insert(0) += 1;
+                        continue;
+                    }
+                    Err(NoRun::Failed(_)) => continue,
                 };
+                // A jump to a random address is often not visible. Without this limit,
+                // conditions that are false could fill all cases.
+                if !ours.has_effect() && without_effect[form] == self.cases / 2 {
+                    continue;
+                }
                 if self.is_visible(&ours) {
+                    without_effect[form] += usize::from(!ours.has_effect());
                     cases.push(Case {
                         ours,
                         start,
@@ -199,6 +216,10 @@ impl Recording<'_> {
                 }
             }
         });
+        println!("cases left out because the manual does not define them: {undefined:#?}");
+        self.print_fewest(&counts, "cases");
+        let with_effect = counts.iter().zip(&without_effect).map(|(all, w)| all - w);
+        self.print_fewest(&with_effect.collect::<Vec<_>>(), "cases with an effect");
         for (word, registers) in self.special {
             let mut start = self.random_start(&mut rng);
             start.registers.extend(*registers);
@@ -215,6 +236,17 @@ impl Recording<'_> {
             });
         }
         cases
+    }
+
+    /// The forms with the fewest cases, without those that are not compared.
+    fn print_fewest(&self, counts: &[usize], what: &str) {
+        let names = self.syntax.forms.iter().map(|form| &form.form.name);
+        let mut forms: Vec<_> = counts.iter().zip(names).filter(|(n, _)| **n > 0).collect();
+        forms.sort();
+        println!(
+            "forms with the fewest {what}: {:?}",
+            &forms[..forms.len().min(30)]
+        );
     }
 
     fn random_start(&self, rng: &mut StdRng) -> Start {

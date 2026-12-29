@@ -11,8 +11,8 @@ use std::{
 };
 
 use isa_spec::{
-    evaluator::{Fault, ReadState, Runner, State},
-    instruction_semantics::{Effect, bool_const, not_expr},
+    evaluator::{Fault, ReadState, Runner, State, StepError},
+    instruction_semantics::{Effect, Expr, bool_const, not_expr},
     isa_specification::DecodedInstruction,
     machine::{Machine, word_to_bits},
     semantic_matching::BitWord,
@@ -101,6 +101,12 @@ impl Values {
 impl Run {
     pub(crate) fn has_result_of(&self, other: &Self) -> bool {
         (self.next, &self.written) == (other.next, &other.written)
+    }
+
+    /// Whether it did anything but go on with the next instruction, such as a
+    /// branch that is not taken.
+    pub(crate) fn has_effect(&self) -> bool {
+        self.next != self.address + 4 || self.written != Values::default()
     }
 
     fn parse(line: &str) -> Self {
@@ -212,14 +218,30 @@ pub(crate) fn code(machine: &Machine, word: u32, address: u32) -> BTreeMap<u32, 
     (address..).zip(bytes.unwrap()).collect()
 }
 
-/// Runs one instruction in the evaluator. An error is also a case that the
-/// manual does not define. `runner` belongs to `machine`.
+/// Why there is no run to compare.
+#[derive(Debug)]
+pub(crate) enum NoRun {
+    /// The manual does not define this case.
+    Undefined(String),
+    Failed(StepError),
+}
+
+impl Display for NoRun {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        match self {
+            Self::Undefined(reason) => write!(f, "{reason}"),
+            Self::Failed(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+/// Runs one instruction in the evaluator. `runner` belongs to `machine`.
 pub(crate) fn evaluate(
     machine: &Machine,
     runner: &mut Runner,
     (form, word, address): (&str, u32, u32),
     source: &dyn Source,
-) -> Result<Run, String> {
+) -> Result<Run, NoRun> {
     let mut state = Observed {
         machine,
         source,
@@ -228,9 +250,9 @@ pub(crate) fn evaluate(
         read: RefCell::default(),
         written: Values::default(),
     };
-    let step = runner.step(&mut state).map_err(|e| e.to_string())?;
+    let step = runner.step(&mut state).map_err(NoRun::Failed)?;
     if let Some(reason) = step.undefined {
-        return Err(reason);
+        return Err(NoRun::Undefined(reason));
     }
     Ok(Run {
         form: form.into(),
@@ -248,7 +270,7 @@ fn runs(records: &str) -> impl Iterator<Item = Run> {
 }
 
 /// What the evaluator does, or why it cannot run, if that differs from QEMU.
-fn difference(machine: &Machine, runner: &mut Runner, run: &Run) -> Option<Result<Run, String>> {
+fn difference(machine: &Machine, runner: &mut Runner, run: &Run) -> Option<Result<Run, NoRun>> {
     let instruction = (&*run.form, run.word, run.address);
     let ours = evaluate(machine, runner, instruction, &run.read);
     let is_same = ours.as_ref().is_ok_and(|ours| ours.has_result_of(run));
@@ -270,34 +292,76 @@ pub fn check_runs(machine: &Machine, records: &str) {
 }
 
 /// Checks that the recorded runs cover every form, except for those in `left_out`.
-pub fn check_coverage(syntax: &ResolvedSyntax, records: &str, left_out: &[String]) {
-    let recorded: BTreeSet<_> = runs(records).map(|run| run.form).collect();
+/// Each needs a run with an effect, if it has any. If all its effects depend on a
+/// condition, such as the one of a branch, it also needs a run without an effect.
+pub fn check_coverage(
+    machine: &Machine,
+    syntax: &ResolvedSyntax,
+    records: &str,
+    left_out: &[String],
+) {
+    let mut recorded: BTreeMap<_, Vec<_>> = BTreeMap::new();
+    for run in runs(records) {
+        recorded.entry(run.form.clone()).or_default().push(run);
+    }
     let names = syntax.forms.iter().map(|form| &form.form.name);
     let missing: Vec<_> = names
-        .filter(|name| !recorded.contains(*name))
+        .filter(|name| !recorded.contains_key(*name))
         .cloned()
         .collect();
     assert_eq!(missing, left_out);
+
+    let mut wrong = vec![];
+    for (form, runs) in &recorded {
+        let guards: Vec<_> = runs.iter().flat_map(|run| guards(machine, run)).collect();
+        let has_effect: Vec<_> = runs.iter().map(Run::has_effect).collect();
+        if !guards.is_empty() && !has_effect.contains(&true) {
+            wrong.push(format!("{form} never has an effect"));
+        }
+        let is_conditional = !guards.contains(&bool_const(true));
+        if !guards.is_empty() && is_conditional && !has_effect.contains(&false) {
+            wrong.push(format!("{form} always has an effect"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The guards of the effects of an instruction, without those that its encoding
+/// makes false.
+fn guards(machine: &Machine, run: &Run) -> Vec<Expr> {
+    let instruction = decode(machine, run);
+    let mut instructions = machine.isa.instructions.iter();
+    let definition = instructions.find(|i| i.name == instruction.name).unwrap();
+    let effects = definition.effects.iter();
+    let guards = effects.map(|effect| known_guard(effect, &instruction));
+    guards.filter(|guard| *guard != bool_const(false)).collect()
+}
+
+fn known_guard(effect: &Effect, instruction: &DecodedInstruction) -> Expr {
+    let (Effect::WriteRegister { guard, .. } | Effect::WriteMemory { guard, .. }) = effect;
+    guard.clone().collapse_and_canonicalize(instruction)
+}
+
+fn decode(machine: &Machine, run: &Run) -> DecodedInstruction {
+    let bits = word_to_bits(run.word.into(), 32);
+    machine.isa.decode(&bits).unwrap()
 }
 
 /// Makes a mistake in one effect of each instruction, and checks that the
-/// recorded runs notice it for each of its forms. The effect is missing, or every
-/// bit of its value is inverted.
+/// recorded runs notice it for each form in the assembly syntax that has a run
+/// with the effect. The effect is missing, or every bit of its value is inverted.
 pub fn check_mistakes_are_noticed(machine: &Machine, records: &str) {
-    let decode = |run: Run| {
-        let bits = word_to_bits(run.word.into(), 32);
-        (machine.isa.decode(&bits).unwrap(), run)
-    };
-    let runs: Vec<_> = runs(records).map(decode).collect();
+    let runs: Vec<_> = runs(records)
+        .filter(Run::has_effect)
+        .map(|run| (decode(machine, &run), run))
+        .collect();
     let instructions = &machine.isa.instructions;
     let effects: HashMap<_, _> = instructions.iter().map(|i| (&i.name, &i.effects)).collect();
     // Whether the encoding allows the effect: ARM's stores also have the effect
     // of a load, which never happens.
     let has_effect = |instruction: &DecodedInstruction, index: usize| {
-        effects[&instruction.name].get(index).is_some_and(|effect| {
-            let (Effect::WriteRegister { guard, .. } | Effect::WriteMemory { guard, .. }) = effect;
-            guard.clone().collapse_and_canonicalize(instruction) != bool_const(false)
-        })
+        let effect = effects[&instruction.name].get(index);
+        effect.is_some_and(|effect| known_guard(effect, instruction) != bool_const(false))
     };
 
     for index in 0..effects.values().map(|e| e.len()).max().unwrap() {
@@ -320,11 +384,10 @@ pub fn check_mistakes_are_noticed(machine: &Machine, records: &str) {
             let mut runner = Runner::new(&wrong).unwrap();
             let mut unnoticed = BTreeSet::new();
             let mut noticed = BTreeSet::new();
-            for (instruction, run) in &runs {
-                let form = (&instruction.name, &instruction.form.name);
+            for (_, run) in &runs {
                 match difference(&wrong, &mut runner, run) {
-                    Some(_) => noticed.insert(form),
-                    None => unnoticed.insert(form),
+                    Some(_) => noticed.insert(&run.form),
+                    None => unnoticed.insert(&run.form),
                 };
             }
             let unnoticed: Vec<_> = unnoticed.difference(&noticed).collect();

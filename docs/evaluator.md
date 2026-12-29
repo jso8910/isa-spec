@@ -200,12 +200,21 @@ in QEMU's user mode and in the evaluator. A signal handler sets all registers,
 the flags and the PC, and the memory after the instruction is not executable
 code, so the next signal shows every register, every changed byte and where a
 jump landed. The states often have limits, equal values and addresses that the
-instruction can use.
+instruction can use. The script fails if a form differs.
+
+Each form has 200 runs, except `mvn` and `mvns` of a constant into the PC, whose
+result is rarely an address that can be compared. They have 56 to 184. At most
+half of the runs of a form have no effect, such as those with a false condition.
+Every form has at least 53 runs with one, except `fence` and `fence.tso`, which
+have none that a program can see. The script prints these numbers.
 
 Some runs of each form are recorded in `tests/data/qemu.txt` of the ISA's crate.
 `cargo test --test qemu` repeats them without QEMU. It also removes or inverts
-one effect of each instruction at a time, and checks that some run of each form
-notices it.
+one effect of each instruction at a time. For each form in the assembly syntax,
+some recorded run must notice it, if one has this effect. For example, a register
+that no recorded `ldm` loads is no failure. Another check needs a recorded run
+with an effect for each form, and one without if all effects depend on a
+condition. So each conditional branch is taken once and once not.
 
 What this comparison cannot show:
 
@@ -218,6 +227,15 @@ What this comparison cannot show:
   `swp` is compared without its lock of the bus.
 - A jump is only compared if its target is a multiple of 4. The others are not
   allowed, or start Thumb code.
+- A jump to an address where QEMU may keep other memory is left out: 0x40000000
+  to 0x7fffffff, and from 0xffff0000.
+- Cases that the manual does not define are left out. With ARM, the script drew
+  272,854 of them, all for `ldm` and `stm`: the base register is updated and also
+  loaded (203,471), it is stored but not first (69,070), or the addresses run
+  over the top (313). RV32IM has none.
+- `muls`, `mlas` and the long multiplications with `s` give some flags a
+  meaningless value. Our definitions leave these flags alone, and so does QEMU.
+  This says nothing about a real processor.
 
 #### ARM forms that copy the SPSR
 
@@ -228,9 +246,11 @@ that mode has none (section A2.5 and each instruction in A4). QEMU's user mode
 runs programs in User mode.
 
 QEMU 11.2 refuses 26 of them with an illegal instruction signal (SIGILL) at their
-own address. It does so with all processors that were tried: SA-1110, ARM926,
-Cortex-A15 and `max`. If the condition of a `_COND` form is false, it goes on
-with the next instruction, as ours does. Nothing of them is compared:
+own address. If the condition of a `_COND` form is false, it goes on with the next
+instruction, as ours does. This is the same with the SA-1110, ARM926, Cortex-A15
+and `max`. It was tried once by hand with each of them, and is not part of the
+script: one word of each of the 13 instructions below, without a condition, with
+a true one and with a false one. Nothing of these forms is compared:
 
 | Forms | Instruction |
 |---|---|
