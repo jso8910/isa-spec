@@ -1,5 +1,6 @@
 //! Checks of assembly syntax tables that the tests of each ISA crate share.
 //! They panic at the first problem.
+pub mod costs;
 pub mod execution;
 pub mod recording;
 

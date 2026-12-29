@@ -1,6 +1,7 @@
 //! OpenRISC 1000 (ORBIS32, big-endian) encodings, effects, assembly syntax,
 //! machine description and ABI.
 pub mod abi;
+pub mod costs;
 pub mod definitions;
 pub mod syntax;
 
@@ -22,5 +23,6 @@ pub fn machine() -> Machine {
         delay_slot_exceptions: vec![],
         strict_alignment: true,
         syntax: syntax::syntax(),
+        costs: vec![costs::table()],
     }
 }

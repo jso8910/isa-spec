@@ -6,6 +6,7 @@
 pub mod bit;
 pub mod claim;
 pub mod core_definition;
+pub mod cost;
 pub mod decoded_program;
 pub mod effect_analysis;
 pub mod evaluator;

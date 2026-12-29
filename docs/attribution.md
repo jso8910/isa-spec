@@ -4,7 +4,7 @@
 
 | Here | TAILOR source |
 |---|---|
-| `crates/isa-spec/src/*.rs`, except `claim.rs`, `lib.rs`, `machine.rs` and `syntax.rs` | `crates/tailor-core/src/` |
+| `crates/isa-spec/src/*.rs`, except `claim.rs`, `cost.rs`, `lib.rs`, `machine.rs` and `syntax.rs` | `crates/tailor-core/src/` |
 | `crates/isa-riscv/src/{definitions,core_profile}.rs` | `targets/riscv/src/` |
 | `crates/isa-arm/src/{definitions,core_profile}.rs` | `targets/arm7tdmi/src/arm32/` |
 | `crates/isa-arm/tests/decode.rs` | Two tests and their helpers from `targets/arm7tdmi/src/arm32/derived_effects_tests.rs` |
@@ -17,6 +17,11 @@ Changes from TAILOR: import paths, crate names, comments that named TAILOR files
 - `effect_analysis.rs` follows the method of `src/program_analysis.rs` in TAILOR. The decode index in `isa_specification.rs` was written by Claude for TAILOR.
 - Claude wrote `crates/isa-riscv/tests/{rv32im,machine}.rs`, the crate manifests and the README for this repository.
 - Jason Rosenzweig decided that ABIs belong here, next to the ISA specifications. Claude wrote the `isa-abi` crate, both `abi.rs` definitions, `scripts/abi-fixtures.py` and `docs/abi.md`. Gemini, through the agy command-line tool, added big-endian and narrow relocations, unsigned ranges and stack return addresses, which Claude reviewed and simplified.
+- Claude wrote `cost.rs`, every `costs.rs` file and `docs/costs.md`. The numbers come from these sources, and no text or code is included:
+  - [Ibex](https://github.com/lowRISC/ibex), revision `35c95d7`, Apache-2.0: `doc/03_reference/pipeline_details.rst` and `rtl/ibex_decoder.sv`.
+  - ARM Limited, ARM7TDMI Technical Reference Manual, ARM DDI 0210C: Table 6-23 and section 6.4.
+  - [OpenRISC 1200 IP Core Specification](https://github.com/openrisc/or1200) (preliminary draft), version 0.13, revision `83ac6b4`: Table 3.2 and sections 3.2.4 and 3.3.1.
+  - LLVM 23.1.7: `LanaiSchedule.td` and `LanaiInstrInfo.td`.
 - Claude wrote every `syntax.rs` file, their tests, `crates/isa-testing`, `scripts/{fixtures,syntax-fixtures}.py` and `docs/syntax.md`.
 - [LLVM](https://llvm.org) 23.1.7, Apache-2.0 with LLVM exceptions. `llvm-mc` generated the encodings in both `isa-riscv` test files, and with LLD the `BL` encoding in `isa-arm/tests/decode.rs`. Clang, LLD and the LLVM tools produced the data in `crates/isa-abi/tests/data`, and `llvm-mc` the data in `crates/{isa-riscv,isa-arm,isa-lanai}/tests/data`. Its output also decided details of the ARM syntax, such as signed immediates. `LanaiFrameLowering.cpp` and `LanaiDelaySlotFiller.cpp` are the source for Lanai's delay slots in `docs/evaluator.md`. No LLVM code is included.
 - [RISC-V ABIs Specification](https://github.com/riscv-non-isa/riscv-elf-psabi-doc), revision `96c634b`, CC BY 4.0. Source of the ILP32 register roles, type sizes, calling convention and relocations. No specification text is included.

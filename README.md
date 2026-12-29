@@ -10,7 +10,7 @@ Executable instruction-set specifications in Rust. One description of each instr
 | `isa-arm` | ARM7TDMI ARM state and its assembly syntax, plus core-defined modes, SWI and undefined traps. The AAPCS32 base ABI. |
 | `isa-or1k` | OpenRISC 1000's 32-bit integer instructions (ORBIS32) and their assembly syntax. Big-endian, with a delay slot. Its ABI. |
 | `isa-lanai` | Google's Lanai and its assembly syntax. Big-endian, with condition codes and one or two delay slots. An ABI close to Clang's. |
-| `isa-testing` | Checks of assembly syntax, and of instructions against QEMU, that the tests of several ISAs share. |
+| `isa-testing` | Checks of assembly syntax, of [costs](docs/costs.md), and of instructions against QEMU, that the tests of several ISAs share. |
 
 ## Use
 
@@ -66,4 +66,4 @@ cargo test
 - `Z3EquivalenceManager` compares decoded instruction sequences. It does not prove a rule for every register and immediate, and does not know [undefined cases](docs/evaluator.md#undefined-cases). [Claims](docs/claims.md) can be about unknown ones, but the caller has to turn instructions into expressions.
 - The RISC-V effects have no alignment rule. `isa_riscv::machine()` requires aligned loads and stores, because the manual leaves misaligned ones to the environment. See `isa-riscv/src/definitions.rs` for the full conventions.
 
-See [the evaluator](docs/evaluator.md), [the ABI guide](docs/abi.md), [the syntax guide](docs/syntax.md), [the restrictions on operands](docs/restrictions.md) and [attribution](docs/attribution.md).
+See [the evaluator](docs/evaluator.md), [the costs of instructions](docs/costs.md), [the ABI guide](docs/abi.md), [the syntax guide](docs/syntax.md), [the restrictions on operands](docs/restrictions.md) and [attribution](docs/attribution.md).

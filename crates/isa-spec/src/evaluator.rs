@@ -12,6 +12,7 @@
 //! single instruction that the caller has already decoded.
 
 use crate::{
+    cost::{CYCLES_WIDTH, Cost, Varying, cycles},
     instruction_semantics::{Effect, Expr, OperandRef, RegisterRef, constant},
     isa_specification::{DecodedInstruction, ISA, Undefined},
     machine::{DecodeError, Endianness, InstructionDecoder, Machine},
@@ -136,6 +137,7 @@ pub struct WriteSet {
     memory: Vec<(u128, u8)>,
     pc: Option<u128>,
     undefined: Option<String>,
+    cycles: u32,
 }
 
 impl WriteSet {
@@ -143,6 +145,11 @@ impl WriteSet {
     /// writes are then an assumption of the ISA. See [`Undefined`].
     pub fn undefined(&self) -> Option<&str> {
         self.undefined.as_deref()
+    }
+
+    /// What the instruction costs in this state. See [`Cost`].
+    pub fn cycles(&self) -> u32 {
+        self.cycles
     }
 
     /// `(selector, value)` pairs in effect order, including any PC write.
@@ -182,6 +189,8 @@ pub struct PreparedInstruction {
     /// Delay slots that this instruction has if it transfers control.
     transfer_slots: u8,
     memory: MemoryRules,
+    /// Its `cycles` and `typical` are numbers.
+    cost: Cost,
 }
 
 /// How loads and stores behave, apart from what the state holds.
@@ -280,17 +289,39 @@ impl PreparedInstruction {
             is_control_transfer,
             transfer_slots: 0,
             memory: MemoryRules::default(),
+            cost: 1.into(),
         })
     }
 
-    /// Like [`Self::new`], with the machine's byte order, alignment rule and
-    /// delay slots.
+    /// Like [`Self::new`], with the machine's byte order, alignment rule, delay
+    /// slots and costs.
     pub fn for_machine(instruction: &DecodedInstruction, machine: &Machine) -> Result<Self> {
         let mut prepared =
             Self::new(instruction, &machine.isa)?.with_data_endianness(machine.data_endianness);
         prepared.memory.strict_alignment = machine.strict_alignment;
         prepared.transfer_slots = machine.transfer_slots(&instruction.name);
+        if let Some(table) = machine.costs.first() {
+            let (name, form) = (&instruction.name, &instruction.form.name);
+            let cost = table.find(name, form);
+            let cost = cost.ok_or_else(|| EvalError::Unresolved(format!("the cost of {name}")))?;
+            prepared.cost = resolve_cost(cost, instruction, &machine.isa)?;
+        }
         Ok(prepared)
+    }
+
+    /// What the instruction costs if only `known` registers have a value, to compare
+    /// two ways to calculate something. If the values matter and are not known, the
+    /// typical number counts. The condition never is, so the higher cost counts.
+    pub fn expected_cycles(&self, known: &impl ReadState) -> Result<u32> {
+        let varying = match &self.cost.varying {
+            None => 0,
+            Some(Varying { cycles, typical }) => match evaluate(cycles, known) {
+                Err(EvalError::Register { .. }) => evaluate(typical, known)?.value as u32,
+                exact => exact?.value as u32,
+            },
+        };
+        let with_effect = evaluate(&self.cost.cycles, known)?.value as u32 + varying;
+        Ok(with_effect.max(self.cost.without_effect.unwrap_or(0).into()))
     }
 
     /// Sets the byte order of loads and stores.
@@ -399,6 +430,16 @@ impl PreparedInstruction {
                 }
             }
         }
+        writes.cycles = match self.cost.without_effect {
+            Some(count) if writes.registers.is_empty() && writes.memory.is_empty() => count.into(),
+            _ => {
+                let mut cycles = eval(&self.cost.cycles, view)?.value;
+                if let Some(varying) = &self.cost.varying {
+                    cycles += eval(&varying.cycles, view)?.value;
+                }
+                cycles as u32
+            }
+        };
         Ok(())
     }
 
@@ -518,6 +559,8 @@ pub struct Step<'a> {
     pub target: Option<u128>,
     /// See [`WriteSet::undefined`].
     pub undefined: Option<String>,
+    /// See [`WriteSet::cycles`].
+    pub cycles: u32,
 }
 
 /// Runs the program in a state's memory, one instruction at a time.
@@ -620,6 +663,7 @@ impl<'a> Runner<'a> {
             address: address.value,
             instruction: decoded,
             target: writes.pc,
+            cycles: writes.cycles,
             undefined: writes.undefined,
         })
     }
@@ -959,6 +1003,32 @@ fn resolve(expr: Expr, instruction: &DecodedInstruction, depth: usize) -> Result
     Ok(constant(value, width))
 }
 
+/// Replaces the fields of the instruction and checks all widths.
+fn resolve_cost(cost: &Cost, instruction: &DecodedInstruction, isa: &ISA) -> Result<Cost> {
+    let part = |expr: &Expr| {
+        let expr = resolve(expr.clone(), instruction, 0)?;
+        expect_width("cycles", CYCLES_WIDTH, check_width(&expr)?)?;
+        check_registers(&expr, isa)?;
+        Ok(expr)
+    };
+    let number = |expr: &Expr| {
+        Ok(cycles(
+            evaluate(&part(expr)?, &MachineState::default())?.value as u16,
+        ))
+    };
+    let varying = cost.varying.as_ref().map(|varying| {
+        Ok(Varying {
+            cycles: part(&varying.cycles)?,
+            typical: number(&varying.typical)?,
+        })
+    });
+    Ok(Cost {
+        cycles: number(&cost.cycles)?,
+        varying: varying.transpose()?,
+        without_effect: cost.without_effect,
+    })
+}
+
 /// Recognizes a guard that the encoding alone rules out. ARM guards have the
 /// form `condition & load_bit`, so the other conjunct can depend on state.
 fn statically_false(guard: &Expr) -> bool {
@@ -969,7 +1039,7 @@ fn statically_false(guard: &Expr) -> bool {
     }
 }
 
-fn check_registers(expr: &Expr, isa: &ISA) -> Result<()> {
+pub(crate) fn check_registers(expr: &Expr, isa: &ISA) -> Result<()> {
     if let Expr::ReadRegister { register, width } = expr {
         check_selector(register, *width, isa)?;
     }
