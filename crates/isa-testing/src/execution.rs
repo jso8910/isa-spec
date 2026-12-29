@@ -401,6 +401,8 @@ pub fn check_mistakes_are_noticed(machine: &Machine, records: &str) {
         let runs: Vec<_> = runs.iter().filter(|(i, _)| has_effect(i, index)).collect();
         for is_missing in [true, false] {
             let mut wrong = machine.clone();
+            // An instruction without its effect cannot have a cost that depends on it.
+            wrong.costs.clear();
             for instruction in &mut wrong.isa.instructions {
                 let effects = &mut instruction.effects;
                 if index >= effects.len() {
