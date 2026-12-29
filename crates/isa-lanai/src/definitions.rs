@@ -125,11 +125,6 @@ pub fn unsupported_by_spec() -> &'static [(&'static str, &'static str)] {
             "reading %pc inside a delay slot or as a stored value is undefined by the \
              manual; Runner supplies the instruction's own address",
         ),
-        (
-            "rr_shift_minus_32",
-            "register shift by -32 (bit 31 = 1, bits 4:0 = 0) is undefined by the \
-             manual; the model shifts right by 32",
-        ),
     ]
 }
 
@@ -358,6 +353,14 @@ fn register_shift_amount(rs2: Expr) -> Expr {
     concat([extract(rs2.clone(), 31, 31), extract(rs2, 4, 0)])
 }
 
+const UNDEFINED_SHIFT: &str = "the shift amount in Rs2 is -32";
+
+/// Whether the manual leaves a shift by this register undefined. The effects
+/// shift right by 32 then.
+fn is_undefined_shift(rs2: Expr) -> Expr {
+    equal(register_shift_amount(rs2), constant(0b10_0000, 6))
+}
+
 /// Register-Immediate ALU instruction (`0 | AAA | Rd | Rs1 | F | H | imm16`).
 fn ri_alu(name: &str, aaa: &'static str, op: AluOp) -> Instruction {
     let other_half = constant(if let AluOp::And = op { 0xffff } else { 0 }, 16);
@@ -457,6 +460,7 @@ fn rr_shift(name: &str, jjjjj: &'static str, arithmetic: bool) -> Instruction {
     let (result, carry) = shift(derived("a"), amount, arithmetic);
     let flags = Flags::of(&result, Some(carry));
     rr(name, "111", c(jjjjj), result, flags)
+        .undefined_if(is_undefined_shift(derived("b")), UNDEFINED_SHIFT)
 }
 
 /// `select`, whose `Rd` may be `%pc` with any condition.
@@ -730,7 +734,8 @@ fn rrm_instructions() -> Vec<Instruction> {
         let shift = with_size(
             with_address(form("shift", c("111"), vec![shifts]), result),
             [false, false, true].map(bool_const),
-        );
+        )
+        .undefined_if(is_undefined_shift(b), UNDEFINED_SHIFT);
         vec![alu, shift]
     })
 }

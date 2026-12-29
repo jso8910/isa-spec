@@ -225,10 +225,13 @@ fn qemu_execution_matches_evaluator() {
 
                 let step = runner.step(&mut state).expect(line);
                 assert_eq!(step.instruction.name, name, "{line}");
+                let reported = step.undefined;
                 assert_eq!(get_reg(&state, REG_PC.0), pc + 4, "{line}");
                 // Manual 5.3 pp. 55-56 leaves rD undefined on division by
-                // zero. The flags are defined, so they are always compared.
+                // zero. QEMU sets the flags as the manual says.
                 let undefined = matches!(name, "l.div" | "l.divu") && inputs[2] == "00000000";
+                let reason = undefined.then_some("the divisor in rB is 0");
+                assert_eq!(reported.as_deref(), reason, "{line}");
                 for (reg, value) in (3..).zip(&outputs[..3]) {
                     if !(undefined && reg == 3) {
                         assert_eq!(get_reg(&state, reg), parse_hex32(value), "r{reg}: {line}");
@@ -314,16 +317,31 @@ fn undefined_division_shift_bit5_r0_and_strict_alignment() {
     let pc = 0x1000;
 
     // l.div r3, r4, r5 = 0xe064_2b09; l.divu r3, r4, r5 = 0xe064_2b0a
-    for (word, a, b, want_rd, want_cy, want_ov) in [
-        (0xe064_2b09, 123, 0, u32::MAX, 0, 1),
-        (0xe064_2b09, 0x8000_0000, u32::MAX, 0x8000_0000, 0, 1),
-        (0xe064_2b0a, 123, 0, u32::MAX, 1, 0),
+    let by_zero = Some("the divisor in rB is 0");
+    let overflow = Some("it divides the smallest number by -1");
+    for (word, a, b, want_rd, want_cy, want_ov, undefined) in [
+        (0xe064_2b09, 123, 0, u32::MAX, 0, 1, by_zero),
+        (
+            0xe064_2b09,
+            0x8000_0000,
+            u32::MAX,
+            0x8000_0000,
+            0,
+            1,
+            overflow,
+        ),
+        (0xe064_2b0a, 123, 0, u32::MAX, 1, 0, by_zero),
+        // Close to the undefined cases.
+        (0xe064_2b09, 0x8000_0001, u32::MAX, 0x7fff_ffff, 0, 0, None),
+        (0xe064_2b09, 0x8000_0000, 1, 0x8000_0000, 0, 0, None),
+        (0xe064_2b0a, 0x8000_0000, u32::MAX, 0, 0, 0, None),
     ] {
         let mut state = base_state(pc, (0, 0, 0));
         set_reg(&mut state, 4, a);
         set_reg(&mut state, 5, b);
         write_be_word(&mut state, pc, word);
-        runner.step(&mut state).unwrap();
+        let step = runner.step(&mut state).unwrap();
+        assert_eq!(step.undefined.as_deref(), undefined);
         assert_eq!(get_reg(&state, 3), want_rd);
         assert_eq!(get_flags(&state), (0, want_cy, want_ov));
     }

@@ -1552,6 +1552,10 @@ fn selectors(instruction: &Instruction, encoding: &InstructionForm, field: &str)
         field,
         found: HashSet::new(),
     };
+    for case in &encoding.undefined {
+        let condition = search.resolve(case.condition.clone());
+        search.visit(&condition);
+    }
     for effect in &instruction.effects {
         let number = search.resolve(effect.destination().clone());
         if !effect.is_memory() {

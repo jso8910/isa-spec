@@ -6,6 +6,7 @@ A manual can forbid registers that the encoding has room for, or call the result
 |---|---|
 | Not an instruction | `when` of the form excludes these words. `decode`, `encode` and `is_encoding` refuse them. |
 | No syntax | A gap in the syntax table. The word decodes, but no assembly form has it. |
+| Undefined case | `undefined_if` of the form names a condition on values. The word decodes and runs, but a proof must show that [the condition is false](evaluator.md#undefined-cases). |
 
 ## ARM7TDMI
 
@@ -55,3 +56,41 @@ So `push {sp}` and `pop {sp}`, which are a `str` and a `ldr` with write-back, ar
 
 `b` and `bl` have no other restriction. `swi`, `mrs`, `msr`, the coprocessor instructions, and `ldm` and `stm` with `^` are not in the specification.
 
+
+## OpenRISC 1000
+
+Source: the architecture manual, version 1.4.
+
+| Instruction | Restriction | Source | In the specification |
+|---|---|---|---|
+| `l.div`, `l.divu` | The divisor is not 0 | p. 55, 56 | Undefined case |
+| `l.div` | Not `i32::MIN / -1`. The manual does not mention it. | p. 55 | Undefined case |
+
+**The undefined cases of OpenRISC and Lanai are a provisional choice. The designer has not confirmed it (Q45 in `docs/questions.md` of verified-backend).**
+
+Allowed, but not fully defined:
+
+- `l.nop K` can have a meaning in a simulator (p. 93). `l.nop 1` ends a run of some. Here it does nothing.
+- `r0` is zero by software convention only. Here it is an ordinary register.
+- Instructions of class II are optional, for example `l.div`, `l.ror` and `l.cmov`. Here all are there.
+- An instruction in a delay slot must not change what the jump reads (section 6.3.1). The condition and target are computed before the slot runs, so it cannot.
+
+## Lanai
+
+Source: the instruction set document, by section.
+
+| Instruction | Restriction | Source | In the specification |
+|---|---|---|---|
+| `sh`, `sha` with a constant | The amount is from -31 to 31 | "RI" | Not an instruction |
+| `sh`, `sha` with a register, also in an address | The amount is not -32 | "RR" | Undefined case |
+| RR other than `select`, to `%pc` | The condition is "always" | "RR" | Not an instruction |
+| RR, RRM | No reserved `JJJJJ` and `YL` | "RR", "RRM" | Not an instruction |
+
+Allowed, but not fully defined:
+
+- With `F = 1`, the manual does not say what `popc`, `leadz` and `trailz` do to the flags. They follow the logical operations of RI.
+- `%pc` is undefined in a delay slot ("Instruction Interpretation"). No condition on operands can exclude it. `Runner` gives the address of the instruction itself.
+
+## RV32IM
+
+The manual restricts no registers, and defines division by zero and the overflow of a signed division. The only cases without a definition here are misaligned loads and stores, which the environment decides. `isa_riscv::machine()` refuses them.

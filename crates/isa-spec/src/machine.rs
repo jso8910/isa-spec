@@ -169,6 +169,13 @@ impl Machine {
                 }
                 check_condition(form, &form.when)
                     .map_err(|problem| format!("condition of {form_name} {problem}"))?;
+                if form
+                    .undefined
+                    .iter()
+                    .any(|case| case.reason.trim().is_empty())
+                {
+                    return Err(format!("an undefined case of {form_name} has no reason"));
+                }
             }
         }
         self.check_overlaps()

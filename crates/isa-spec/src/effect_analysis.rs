@@ -19,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::{
     instruction_semantics::{Effect, Expr, OperandRef, Register, RegisterRef, ValueName},
-    isa_specification::{ArchitecturalRegister, DecodedInstruction, ISA},
+    isa_specification::{ArchitecturalRegister, DecodedInstruction, ISA, Undefined},
 };
 
 /// Accesses made by one decoded instruction.
@@ -33,7 +33,8 @@ pub enum Accesses {
 /// Complete access sets. All reads happen before any write.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct KnownAccesses {
-    /// Registers whose old value can affect a guard, address, or written value.
+    /// Registers whose old value can affect a guard, address, or written value,
+    /// or whether the manual defines the instruction.
     pub registers_read: HashSet<ArchitecturalRegister>,
     /// Registers overwritten in every execution.
     pub registers_definitely_written: HashSet<ArchitecturalRegister>,
@@ -145,7 +146,8 @@ pub fn analyze(isa: &ISA, decoded: &DecodedInstruction) -> Accesses {
     }
 }
 
-/// Derive the accesses of `effects` using the fields and form of `decoded`.
+/// Derive the accesses of `effects`, and of the undefined cases of the form,
+/// using the fields and form of `decoded`.
 /// `isa` supplies the registers and program counter. Panics as [`analyze`] does.
 pub fn analyze_effects(isa: &ISA, effects: &[Effect], decoded: &DecodedInstruction) -> Accesses {
     let mut collector = Collector {
@@ -154,10 +156,15 @@ pub fn analyze_effects(isa: &ISA, effects: &[Effect], decoded: &DecodedInstructi
         checked: HashMap::new(),
         found: KnownAccesses::default(),
     };
+    let undefined = &decoded.form.undefined;
     match effects
         .iter()
         .try_for_each(|effect| collector.effect(effect))
-    {
+        .and_then(|()| {
+            undefined
+                .iter()
+                .try_for_each(|case| collector.undefined(case))
+        }) {
         Ok(()) => Accesses::Known(collector.found),
         Err(reason) => Accesses::Unknown(reason),
     }
@@ -217,6 +224,15 @@ impl Collector<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Its condition reads like an effect's guard.
+    fn undefined(&mut self, case: &Undefined) -> Result<(), UnknownReason> {
+        let condition = self.fold(&case.condition)?;
+        if condition.expr_width() != Some(1) {
+            return Err(UnknownReason::Width(condition));
+        }
+        self.reads(&condition, true)
     }
 
     /// Resolve fields and derived values, then fold constant subexpressions.
@@ -511,6 +527,30 @@ mod tests {
         let other = known(run(effects, "00000_00000_0"));
         assert_eq!(other.registers_read, set([5]));
         assert!(other.memory_reads[0].definite);
+    }
+
+    #[test]
+    fn undefined_cases_read_like_effects() {
+        let analyze = |condition, word| {
+            let form = InstructionForm::new("base").undefined_if(condition, "reason");
+            run_with(form, vec![Effect::write_register(fixed(1), read(3))], word)
+        };
+        let is_zero = |value| equal(value, constant(0, 32));
+        let condition = select(
+            field_is("flag", 1, 1),
+            is_zero(read_register_field("rs", 32)),
+            is_zero(read_memory(read(5), 32)),
+        );
+        let register = known(analyze(condition.clone(), "00000_00100_1"));
+        assert_eq!(register.registers_read, set([3, 4]));
+        assert!(register.memory_reads.is_empty());
+        assert_eq!(register.registers_definitely_written, set([1]));
+        let memory = known(analyze(condition, "00000_00100_0"));
+        assert_eq!(memory.registers_read, set([3, 5]));
+        assert!(memory.memory_reads[0].definite);
+        for condition in [read(4), field_is("none", 0, 1), is_zero(read(9))] {
+            assert!(analyze(condition, "00000_00000_0").known().is_none());
+        }
     }
 
     #[test]

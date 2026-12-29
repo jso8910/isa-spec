@@ -416,22 +416,32 @@ fn unsigned_mul_effects() -> Vec<Effect> {
     vec![write_rd(extract(wide, 31, 0)), write_flag(REG_CY, overflow)]
 }
 
+const DIVIDES_BY_ZERO: &str = "the divisor in rB is 0";
+
+fn divides_by_zero() -> Expr {
+    equal(derived("b"), c32(0))
+}
+
+/// The signed quotient of `i32::MIN / -1` has no representation.
+fn quotient_overflows() -> Expr {
+    and_expr(
+        equal(derived("a"), c32(0x8000_0000)),
+        equal(derived("b"), c32(u32::MAX)),
+    )
+}
+
 /// Effects for `l.div` (section 5.3 p. 55).
 ///
 /// The manual leaves `rD` undefined on division by zero, and says nothing about
 /// `i32::MIN / -1`. This uses the results of RISC-V division, and sets `SR[OV]`
 /// in both cases. QEMU agrees on the flag for division by zero. It crashes on
-/// `i32::MIN / -1`, so nothing confirms that case.
+/// `i32::MIN / -1`, so nothing confirms that case. Both cases are marked with
+/// `undefined_if`.
 fn signed_div_effects() -> Vec<Effect> {
     let (a, b) = (derived("a"), derived("b"));
-    let div_zero = equal(b.clone(), c32(0));
-    let signed_overflow = and_expr(
-        equal(a.clone(), c32(0x8000_0000)),
-        equal(b.clone(), c32(u32::MAX)),
-    );
     vec![
         write_rd(riscv_signed_divide(a, b, 32)),
-        write_flag(REG_OV, or_expr(div_zero, signed_overflow)),
+        write_flag(REG_OV, or_expr(divides_by_zero(), quotient_overflows())),
     ]
 }
 
@@ -440,13 +450,12 @@ fn signed_div_effects() -> Vec<Effect> {
 /// The prose on p. 56 says "overflow flag" (an editorial typo), while both the
 /// pseudocode on p. 56 and `AECR[DBZE]` on p. 348 specify `SR[CY]`. On divide
 /// by zero `rD` is architecturally undefined; `unsigned_divide` yields
-/// `u32::MAX` (SMT-LIB `bvudiv`).
+/// `u32::MAX` (SMT-LIB `bvudiv`), and `undefined_if` marks the case.
 fn unsigned_div_effects() -> Vec<Effect> {
     let (a, b) = (derived("a"), derived("b"));
-    let div_zero = equal(b.clone(), c32(0));
     vec![
         write_rd(unsigned_divide(a, b)),
-        write_flag(REG_CY, div_zero),
+        write_flag(REG_CY, divides_by_zero()),
     ]
 }
 
@@ -690,8 +699,11 @@ pub fn instructions() -> Vec<Instruction> {
             vec![write_rd(select(read_flag(REG_F), a(), b()))],
         ),
         alu_rrr("l.mul", "11", "0110", signed_mul_effects()),
-        alu_rrr("l.div", "11", "1001", signed_div_effects()),
-        alu_rrr("l.divu", "11", "1010", unsigned_div_effects()),
+        alu_rrr("l.div", "11", "1001", signed_div_effects())
+            .undefined_if(divides_by_zero(), DIVIDES_BY_ZERO)
+            .undefined_if(quotient_overflows(), "it divides the smallest number by -1"),
+        alu_rrr("l.divu", "11", "1010", unsigned_div_effects())
+            .undefined_if(divides_by_zero(), DIVIDES_BY_ZERO),
         alu_rrr("l.mulu", "11", "1011", unsigned_mul_effects()),
         // Register shifts and rotate
         shift_rrr("l.sll", "0000", shift_left(a(), sh())),

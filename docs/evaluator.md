@@ -30,6 +30,7 @@ while state.registers[&pc].value != exit {
 | `PreparedInstruction::new` | Substitute fields and derived values, fold constants, check widths and register names |
 | `PreparedInstruction::writes`, `writes_into` | Compute a `WriteSet` from the pre-state without changing it. `writes_into` reuses buffers. |
 | `WriteSet::{registers, memory, pc, commit}` | Inspect the simultaneous writes or apply them |
+| `WriteSet::undefined`, `Step::undefined` | Why the manual does not define the instruction in this state, if so |
 | `PreparedInstruction::execute` | Compute and commit. Return the value written to the PC, if any. |
 | `PreparedInstruction::for_machine` | `new` with the byte order, alignment rule and delay slots of a `Machine` |
 | `PreparedInstruction::delay_slots` | Delay slots of a decoded instruction |
@@ -62,6 +63,25 @@ can report `Unmapped`, `Uninitialized`, `ReadOnly` and `Misaligned` separately.
    or PC, with the same identifier width and value width.
 6. Memory is little-endian unless the caller or the `Machine` chooses
    big-endian. Byte addresses wrap at the address width.
+
+### Undefined cases
+
+A manual can leave the result undefined for some values, for example a division
+by zero. An encoding cannot exclude them, so the form says so with
+`undefined_if(condition, reason)`. A form can have several.
+
+- The effects still give some value, and the evaluator calculates it. **This is an
+  assumption about the hardware. Nothing about the instruction may be relied on
+  then, also not its flags.** `WriteSet::undefined` gives the reason.
+- A proof about the instruction must therefore show that every condition is
+  false. `effect_analysis` counts what they read. `Z3EquivalenceManager` does not
+  look at them.
+- A condition reads the state before the instruction, and the PC like an effect.
+- It counts even if the instruction's own condition is false, because the manuals
+  do not say that it does not.
+
+Registers that a manual forbids are no instructions instead. See
+[the restrictions](restrictions.md).
 
 Every error is an `EvalError`: an unresolved or recursive name, a width
 mismatch, an unknown register, a refused access or a conflicting write.
@@ -138,7 +158,7 @@ which links the address of the delay slot plus 4.
 delay slots and the names of their exceptions, register identifiers and widths,
 unique names and form conditions. It then compares every pair of forms and
 refuses two that can match the same bytes, including a shorter instruction that
-is a prefix of a longer one. The error names both forms and gives a pattern that
+is a prefix of a longer one. An undefined case needs a reason. The error names both forms and gives a pattern that
 they share. Whether one instruction is a prefix of another depends on
 `instruction_endianness`. It does not check the assembly syntax or the effects.
 

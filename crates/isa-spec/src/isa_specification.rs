@@ -431,6 +431,15 @@ impl Instruction {
         self
     }
 
+    /// Marks a case that the manual leaves undefined in every form so far. See
+    /// [`Undefined`].
+    pub fn undefined_if(mut self, condition: Expr, reason: &str) -> Self {
+        let forms = self.forms.into_iter();
+        let marked = forms.map(|form| form.undefined_if(condition.clone(), reason));
+        self.forms = marked.collect();
+        self
+    }
+
     /// Attempt to match the given bits to this instruction, returning a DecodedInstruction if successful
     /// This works by checking that all static bits (non-variable) match, and then extracting the variable bits into fields
     /// If there are multiple forms that match, this will fail (return None) to avoid ambiguity.
@@ -582,6 +591,23 @@ pub fn decode_word(isa: &ISA, word: u32) -> Option<DecodedInstruction> {
     isa.decode(&word_to_bits(word.into(), 32))
 }
 
+/// A case in which the manual does not define what an instruction does, though
+/// the effects assume something.
+///
+/// Nothing about the effects may be relied on then: not the main result, and not
+/// the flags or any other write. The evaluator still calculates them, so a proof
+/// has to show that the condition is false.
+///
+/// The condition is one bit, and reads the state before the instruction. It
+/// counts whether or not the instruction's own condition holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Undefined {
+    pub condition: Expr,
+    /// Completes "the manual does not define this instruction if", for example
+    /// "the divisor `rB` is 0".
+    pub reason: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstructionForm {
     pub name: String,
@@ -595,6 +621,9 @@ pub struct InstructionForm {
     /// Derived values for this instruction form for semantics (eg defining a certain "operand2 = Rm << Rs")
     pub derived_values: Vec<DerivedValue>,
 
+    /// Cases that the manual leaves undefined, each with its own reason.
+    pub undefined: Vec<Undefined>,
+
     /// Candidate ISAs must keep this form active with its full original encoding space.
     pub unrestrictable: bool,
 }
@@ -606,6 +635,7 @@ impl InstructionForm {
             fields: Vec::new(),
             when: Predicate::Always,
             derived_values: Vec::new(),
+            undefined: Vec::new(),
             unrestrictable: false,
         }
     }
@@ -627,6 +657,16 @@ impl InstructionForm {
 
     pub fn derived_value(mut self, derived_value: DerivedValue) -> Self {
         self.derived_values.push(derived_value);
+        self
+    }
+
+    /// See [`Undefined`]. Registers that a manual forbids belong in
+    /// [`Self::when`] instead, if a predicate can say it.
+    pub fn undefined_if(mut self, condition: Expr, reason: &str) -> Self {
+        self.undefined.push(Undefined {
+            condition,
+            reason: reason.to_owned(),
+        });
         self
     }
 

@@ -96,6 +96,8 @@ struct Outcome {
     /// Address and bytes.
     load: Option<(u32, u32)>,
     store: Option<(u32, Vec<u8>)>,
+    /// Whether the manual leaves this undefined, so that the rest is assumed.
+    undefined: bool,
 }
 
 /// The table under "Conditional Branch (BR)".
@@ -179,6 +181,7 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
         let amount = (b >> 31 << 5 | b & 31) as i32;
         shift(a, amount << 26 >> 26, arithmetic)
     };
+    let undefined_shift = b >> 31 == 1 && b & 31 == 0;
     let holds = |ddd: u32| condition(ddd << 1 | field(0, 0), before.flags);
 
     let mut out = Outcome {
@@ -186,6 +189,7 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
         jump: None,
         load: None,
         store: None,
+        undefined: false,
     };
     let write = |out: &mut Outcome, register: u32, value: u32, slots: u32| match register {
         0 | 1 => {}
@@ -231,6 +235,7 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
             access = Some((modes(sum, p, q), 4, false, opcode == 9));
         }
         opcode @ (10 | 11) => {
+            out.undefined = field(10, 8) == 7 && undefined_shift;
             let (sum, bytes) = match (field(10, 8), field(7, 3), field(2, 1)) {
                 (7, 0b10000, _) => (register_shift(false).0, 4),
                 (7, 0b11000, _) => (register_shift(true).0, 4),
@@ -241,6 +246,7 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
         }
         12 => {
             let holds = condition(field(2, 0) << 1 | field(16, 16), before.flags);
+            out.undefined = field(10, 8) == 7 && field(7, 3) != 0 && undefined_shift;
             let (is_select, (result, flags)) = match (field(10, 8), field(7, 3)) {
                 (7, 0) => {
                     let (result, flags) = alu(5, if holds { a } else { b }, 0, before.flags);
@@ -416,7 +422,9 @@ fn check(runner: &mut Runner, word: u32, cpu: &Cpu) -> bool {
     let slots = expected.jump.map_or(0, |(_, slots)| slots);
     for step in 0..=slots {
         assert_eq!(pc(&found), start + 4 * step, "{context}");
-        runner.step(&mut found).expect(&context);
+        let undefined = runner.step(&mut found).expect(&context).undefined;
+        let is_undefined = step == 0 && expected.undefined;
+        assert_eq!(undefined.is_some(), is_undefined, "{context}");
     }
     let mut next = start + 4;
     if expected.jump.is_none() && runner.in_delay_slot() {
