@@ -14,6 +14,30 @@ fact max_align | 8
 fact stack_alignment | 8
 fact machine | 40
 fact flags | 83886080
+vector char 2 | 2
+vector char 4 | 4
+vector char 8 | 8
+vector char 16 | 8
+vector short 2 | 4
+vector short 4 | 8
+vector short 8 | 8
+vector short 16 | 8
+vector int 2 | 8
+vector int 4 | 8
+vector int 8 | 8
+vector int 16 | 8
+vector long_long 2 | 8
+vector long_long 4 | 8
+vector long_long 8 | 8
+vector long_long 16 | 8
+vector float 2 | 8
+vector float 4 | 8
+vector float 8 | 8
+vector float 16 | 8
+vector double 2 | 8
+vector double 4 | 8
+vector double 8 | 8
+vector double 16 | 8
 preserved r0 | caller
 preserved r1 | caller
 preserved r2 | caller

@@ -7,7 +7,7 @@
 use isa_abi::{
     Abi,
     call::{CallingConvention, EvenRegister},
-    data::{DataModel, Layout},
+    data::{DataModel, Layout, VectorAlignment},
     elf::{AddendStorage, Bits, ByteOrder, Elf, Formula, Patch, Range, Relocation},
     registers::{Preservation, RegisterRole, Registers, ReturnAddress},
 };
@@ -100,6 +100,9 @@ pub fn aapcs32() -> Abi {
             wchar: word,
             wchar_signed: false,
             max_align: 8,
+            // The document says 8 for vectors of 8 and 16 bytes, and nothing about
+            // others. There this follows GCC and Clang.
+            vectors: VectorAlignment::Size { limit: 8 },
         },
         stack_alignment: 8,
         call: CallingConvention {

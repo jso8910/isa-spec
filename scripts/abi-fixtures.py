@@ -187,6 +187,15 @@ def saved(target):
         yield f"preserved {names[n]} | {'callee' if restores else 'caller'}"
 
 
+def vectors(target):
+    cases = [(e, n) for e in ["char", "short", "int", "long long", "float", "double"] for n in [2, 4, 8, 16]]
+    source = "".join(f"typedef {e} v{i} __attribute__((vector_size({n} * sizeof({e})))); int a{i} = _Alignof(v{i});\n"
+                     for i, (e, n) in enumerate(cases))
+    ir = compile_c(target, source, "-S", "-emit-llvm")
+    for i, (e, n) in enumerate(cases):
+        yield f"vector {e.replace(' ', '_')} {n} | {re.search(rf'^@a{i} = .*global i32 (\d+)', ir, re.M)[1]}"
+
+
 def facts(target, scratch):
     macros = dict(re.findall(r"#define (\w+) (.*)", compile_c(target, "", "-dM", "-E")))
     for name in ["SHORT", "INT", "LONG", "LONG_LONG", "POINTER", "FLOAT", "DOUBLE", "LONG_DOUBLE", "WCHAR_T"]:
@@ -275,6 +284,8 @@ def main():
             records = [*facts(target, scratch), *results(target), *arguments(target, rng)]
             # LLD has no Lanai target, and isa-lanai explains how variadic calls
             # differ. Every function there saves only its frame pointer.
+            if target == "aapcs32":
+                records += vectors(target)
             if target != "lanai":
                 records += [*saved(target), *calls(target, rng), *relocations(target, scratch, rng)]
         write(out / f"{target}.txt", "clang", flags, __file__, records)

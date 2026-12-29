@@ -10,6 +10,7 @@
 //! reloc NAME VALUE | BEFORE AFTER    bytes before and after linking
 //! number NAME | NUMBER               of a relocation
 //! type NAME | SIZE ALIGN
+//! vector ELEMENT COUNT | ALIGN       only for Arm
 //! fact NAME | VALUE
 //! ```
 //!
@@ -18,7 +19,7 @@
 use isa_abi::{
     Abi,
     call::{Location, Passing, Value},
-    data::Layout,
+    data::{Layout, VectorAlignment},
     elf::{AddendStorage, Bits, ByteOrder, Formula, Patch, Range, Relocation, RelocationError},
     registers::{Preservation, ReturnAddress},
 };
@@ -206,6 +207,36 @@ fn types_and_elf_header_match_clang() {
             };
             assert_eq!(found.to_string(), record[1], "{}: {}", abi.name, record[0]);
         }
+    }
+}
+
+/// Clang does not follow the document for RISC-V, and there is none for Lanai.
+#[test]
+fn vectors_match_clang_on_arm() {
+    let data = isa_arm::abi::aapcs32().data;
+    let records = records(AAPCS32, "vector");
+    for record in records {
+        let (element, count) = record[0].split_once(' ').unwrap();
+        let element = match element {
+            "char" => Layout::natural(1),
+            "short" => data.short,
+            "int" => data.int,
+            "long_long" => data.long_long,
+            "float" => data.float,
+            "double" => data.double,
+            other => panic!("unknown type {other}"),
+        };
+        let found = data.vectors.of(element, count.parse().unwrap());
+        assert_eq!(found.to_string(), record[1], "{}", record[0]);
+    }
+}
+
+#[test]
+fn refuses_wrong_limits_for_vectors() {
+    for limit in [0, 6, 16] {
+        let mut abi = isa_arm::abi::aapcs32();
+        abi.data.vectors = VectorAlignment::Size { limit };
+        assert!(abi.validate(&isa_arm::definitions::isa()).is_err());
     }
 }
 

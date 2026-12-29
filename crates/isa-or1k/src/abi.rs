@@ -30,7 +30,7 @@
 use isa_abi::{
     Abi,
     call::{CallingConvention, EvenRegister},
-    data::{DataModel, Layout},
+    data::{DataModel, Layout, VectorAlignment},
     elf::{AddendStorage, Bits, ByteOrder, Elf, Formula, Patch, Range, Relocation},
     registers::{Preservation, RegisterRole, Registers, ReturnAddress},
 };
@@ -154,6 +154,9 @@ pub fn abi() -> Abi {
             wchar: word,
             wchar_signed: true,
             max_align: 4,
+            // Table 17-2 aligns vectors of 8 bytes to 8. That is only possible
+            // with an extension that needs more alignment of the stack.
+            vectors: VectorAlignment::Element,
         },
         // Section 17.2.1 & 17.2.2: stack pointer and frames are word aligned.
         stack_alignment: 4,

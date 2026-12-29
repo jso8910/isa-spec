@@ -5,7 +5,7 @@ An ISA specification says what instructions do. An ABI says how separately compi
 | Part | Contents |
 |---|---|
 | `registers` | Assembly names and aliases. Whether each register is reserved, caller-saved or callee-saved. The stack pointer, return address (a register or a stack offset on entry), frame pointer and registers with a hard-wired value. |
-| `data` | Sizes and alignments of C types, and the signedness of `char` and `wchar_t` |
+| `data` | Sizes and alignments of C types, the signedness of `char` and `wchar_t`, and how vectors are aligned |
 | `stack_alignment` | Alignment at every call |
 | `call` | Argument and result registers, and the few rules that differ between ABIs |
 | `elf` | Machine number, flags, where addends are stored, and relocations |
@@ -41,7 +41,7 @@ A relocation computes a value from a symbol, an addend and its own address, and 
 
 ## Tests
 
-`cargo test -p isa-abi` compares the RISC-V and Arm ABIs with recorded output from Clang and LLD 23.1.7: random argument lists, variadic calls, results, preserved registers, type sizes, ELF headers and linked relocations. Reserved registers are checked against the documents by hand. It also covers big-endian 1-, 2-, and 4-byte patches, relocation range bounds and error atomicity, stack return address alignment, and invalid patch rejection. Not compared: variadic structures, values of 16-byte alignment, and structures of odd size or alignment as arguments, except for their effect on later arguments.
+`cargo test -p isa-abi` compares the RISC-V and Arm ABIs with recorded output from Clang and LLD 23.1.7: random argument lists, variadic calls, results, preserved registers, type sizes, alignments of vectors on Arm, ELF headers and linked relocations. Reserved registers are checked against the documents by hand. It also covers big-endian 1-, 2-, and 4-byte patches, relocation range bounds and error atomicity, stack return address alignment, and invalid patch rejection. Not compared: variadic structures, values of 16-byte alignment, and structures of odd size or alignment as arguments, except for their effect on later arguments.
 
 `crates/isa-or1k/tests/or1k.rs` tests the OpenRISC ABI against the examples and rules in its manual only. No compiler for it was available.
 

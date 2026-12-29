@@ -6,7 +6,7 @@
 use isa_abi::{
     Abi,
     call::{CallingConvention, EvenRegister},
-    data::{DataModel, Layout},
+    data::{DataModel, Layout, VectorAlignment},
     elf::{AddendStorage, Bits, ByteOrder, Elf, Formula, Patch, Range, Relocation},
     registers::{Preservation, RegisterRole, Registers, ReturnAddress},
 };
@@ -156,6 +156,8 @@ pub fn ilp32() -> Abi {
             wchar: word,
             wchar_signed: true,
             max_align: 16,
+            // Clang does not follow the document here, and uses the size.
+            vectors: VectorAlignment::Element,
         },
         stack_alignment: 16,
         call: CallingConvention {

@@ -28,7 +28,7 @@
 use isa_abi::{
     Abi,
     call::{CallingConvention, EvenRegister},
-    data::{DataModel, Layout},
+    data::{DataModel, Layout, VectorAlignment},
     elf::{AddendStorage, Bits, ByteOrder, Elf, Formula, Patch, Range, Relocation},
     registers::{Preservation, RegisterRole, Registers, ReturnAddress},
 };
@@ -169,6 +169,9 @@ pub fn abi() -> Abi {
             wchar: word,
             wchar_signed: true,
             max_align: 8,
+            // No document is known. Clang uses the size, which can be more than
+            // the stack has.
+            vectors: VectorAlignment::Element,
         },
         // `LanaiFrameLowering.h`: `StackAlignment = Align(8)`.
         stack_alignment: 8,

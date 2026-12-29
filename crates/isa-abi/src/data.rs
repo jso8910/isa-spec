@@ -14,6 +14,25 @@ impl Layout {
     }
 }
 
+/// How C aligns vectors, which GCC and Clang have as an extension.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VectorAlignment {
+    /// Like one element.
+    Element,
+    /// Like the whole vector, but at most to `limit` bytes.
+    Size { limit: u32 },
+}
+
+impl VectorAlignment {
+    /// The alignment of a vector whose number of elements is a power of 2.
+    pub fn of(self, element: Layout, count: u32) -> u32 {
+        match self {
+            Self::Element => element.align,
+            Self::Size { limit } => (element.size * count).min(limit),
+        }
+    }
+}
+
 /// Floating-point types are included because C code can use them through
 /// library calls on an integer-only target.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,6 +50,7 @@ pub struct DataModel {
     pub wchar_signed: bool,
     /// Alignment of `max_align_t`.
     pub max_align: u32,
+    pub vectors: VectorAlignment,
 }
 
 impl DataModel {
@@ -53,6 +73,11 @@ impl DataModel {
             if align > self.max_align {
                 return Err(format!("{name} is aligned more strictly than max_align_t"));
             }
+        }
+        if let VectorAlignment::Size { limit } = self.vectors
+            && (!limit.is_power_of_two() || limit > self.max_align)
+        {
+            return Err("vectors have an invalid limit of their alignment".into());
         }
         Ok(())
     }
