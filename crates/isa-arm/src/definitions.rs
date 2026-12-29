@@ -120,14 +120,6 @@ fn true_pc() -> Expr {
     read_fixed_register(REG_PC, ARM_REGISTER_IDENTIFIER_WIDTH, 32)
 }
 
-fn read_register_field_with_pc_delta(field: &str, pc_delta: u128) -> Expr {
-    select(
-        field_is(field, 15, 4),
-        add(true_pc(), constant(pc_delta, 32)),
-        read_register_field(field, 32),
-    )
-}
-
 fn cond_guard() -> Expr {
     arm_condition_holds()
 }
@@ -741,7 +733,7 @@ fn byte_or_word_load_value(address: Expr) -> Expr {
 }
 
 fn byte_or_word_store_value() -> Expr {
-    let rd_value = read_register_field_with_pc_delta("rd_addr", 4);
+    let rd_value = read_register_field("rd_addr", 32);
     select(
         if_field("is_byte_tfr", 1),
         extract(rd_value.clone(), 7, 0),
@@ -948,9 +940,7 @@ fn block_runs_over_the_top() -> Expr {
 /// with write-back stores the original base only when the base is the
 /// lowest listed register, and the written-back base otherwise.
 fn block_store_register_value(register: u8) -> Expr {
-    if register == 15 {
-        add(true_pc(), constant(4, 32))
-    } else if register == 0 {
+    if register == 0 {
         read_reg(register)
     } else {
         select(
@@ -1001,12 +991,15 @@ fn block_tfr_effects(mode: TransferMode) -> Vec<Effect> {
             reg(register as u8),
             read_memory(address.clone(), 32),
         ));
-        effects.push(Effect::write_memory_if(
-            guard_all([store_guard.clone(), register_guard]),
-            address,
-            block_store_register_value(register as u8),
-            32,
-        ));
+        // No form stores the PC.
+        if register != 15 {
+            effects.push(Effect::write_memory_if(
+                guard_all([store_guard.clone(), register_guard]),
+                address,
+                block_store_register_value(register as u8),
+                32,
+            ));
+        }
     }
 
     effects
@@ -2125,12 +2118,16 @@ pub fn load_ops() -> Instruction {
     data_tfr_category("load_ops", BIT_SET, not_pc("rd_addr"))
 }
 
+/// The PC cannot be stored. The data sheet defines the value, the address plus 12
+/// (section 4.9.4), but in the ARM Architecture Reference Manual it can also be
+/// the address plus 8 (page A2-9). [`block_store_ops`] is the same.
 pub fn store_ops() -> Instruction {
-    data_tfr_category("store_ops", BIT_CLEAR, field_eq("is_byte_tfr", BIT_CLEAR))
+    let allowed = and([field_eq("is_byte_tfr", BIT_CLEAR), not_pc("rd_addr")]);
+    data_tfr_category("store_ops", BIT_CLEAR, allowed)
 }
 
-/// Unlike a word, a byte of the PC cannot be stored (pages A4-195 and A4-197 of
-/// the ARM Architecture Reference Manual).
+/// The PC cannot be stored (pages A4-195 and A4-197 of the ARM Architecture
+/// Reference Manual).
 pub fn store_byte_ops() -> Instruction {
     let allowed = and([field_eq("is_byte_tfr", BIT_SET), not_pc("rd_addr")]);
     data_tfr_category("store_byte_ops", BIT_CLEAR, allowed)
@@ -2195,7 +2192,7 @@ pub fn block_load_ops() -> Instruction {
 }
 
 pub fn block_store_ops() -> Instruction {
-    block_tfr_category("block_store_ops", BIT_CLEAR, Predicate::Always)
+    block_tfr_category("block_store_ops", BIT_CLEAR, bit_eq(16, Bit::Low))
 }
 
 pub fn branch_ops_block_tfr() -> Instruction {

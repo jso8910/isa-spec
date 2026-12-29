@@ -18,11 +18,13 @@
 //! - Loads into `%pc`, and loads and stores that update their base, are separate
 //!   instructions. See `loads_and_stores`.
 //! - A load or store that updates its base register (`Q = 1`) cannot load or
-//!   store it as well. The manual does not say which value would count.
+//!   store it as well. The manual does not say which value would count. The base
+//!   is not `%pc` either, because the manual does not mention such a jump.
 //! - A shift by 0 discards no bit, so it clears `C`. The logical operations clear
 //!   `C` in RI but leave it alone in RR ("RI", "RR").
-//! - The manual does not say what `popc`, `leadz` and `trailz` do with `F = 1`.
-//!   They follow the logical operations of RI here. The count for zero is 32.
+//! - The manual does not say how `popc`, `leadz` and `trailz` set the flags, so
+//!   `F = 1` is an undefined case. The effects follow the logical operations of
+//!   RI there. The count for zero is 32.
 //! - A register shift by an amount that is not from -31 to 31 is undefined. It
 //!   uses bits 31 and 4..0, so for example -32 shifts right by 32.
 
@@ -493,6 +495,7 @@ fn special_unary(name: &str, op: &'static str, result: Expr) -> Instruction {
         .form(form)
         .effects(Flags::of(&result, Some(bool_const(false))).effects())
         .effect(write_gpr("rd", result))
+        .undefined_if(field_is("f", 1, 1), "it sets the flags (F is 1)")
 }
 
 fn leading_zeros(a: Expr) -> Expr {
@@ -575,7 +578,7 @@ struct Access {
 /// that does not jump.
 ///
 /// A store uses `%pc` in no field, because that is undefined ("Instruction
-/// Interpretation"). A load can use it as a base.
+/// Interpretation"). A load can use it as a base that it does not update.
 ///
 /// `forms` derives the address `ea` and, for `_wb`, the new base `updated`.
 /// `sizes` lists conditions and widths. The last applies if no other does.
@@ -630,8 +633,9 @@ fn loads_and_stores(
             if updates_base {
                 allowed.push(fields_differ(["rd", "rs1"]));
             }
-            // Only these groups have a base register.
-            if is_store && can_update_base {
+            // Only these groups have a base register. The manual does not say
+            // what an update of `%pc` by a load does.
+            if can_update_base && (is_store || updates_base) {
                 allowed.push(field_in("rs1", NON_PC_PATTERNS));
             }
             let (rd, rs1) = (register("rd"), register("rs1"));

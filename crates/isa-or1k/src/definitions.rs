@@ -486,7 +486,8 @@ fn adrp() -> Instruction {
     instruction("l.adrp", form, vec![write_rd(add(page, offset))])
 }
 
-/// `l.nop K` (section 5.3 p. 93): no architectural state effects.
+/// `l.nop K` (section 5.3 p. 93): no architectural state effects. The assembly
+/// syntax marks every K but 0, which can have a meaning in a simulator.
 fn nop() -> Instruction {
     let form =
         InstructionForm::new("base").fields([c(OPCODE_NOP_8), c("00000000"), imm("imm", 16)]);

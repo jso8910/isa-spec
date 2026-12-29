@@ -138,9 +138,12 @@ fn is_predictable(word: u32) -> bool {
         // A4-207, A5-25, A5-27, A5-30 and A5-32.
         (class @ (2 | 3), _, _) => {
             let (is_load, is_byte, is_user) = (bit(20), bit(22), !bit(24) && bit(21));
-            !(rd == 15 && (is_byte || is_load && is_user))
+            // The value of a stored PC is implementation-defined, A2-9.
+            !(rd == 15 && (!is_load || is_byte || is_user))
                 && !(updates_base && (rn == rd || class == 3 && rn == rm))
         }
+        // `stm`, A2-9 and A4-190.
+        (4, _, _) => bit(20) || !bit(15),
         _ => true,
     }
 }
@@ -242,12 +245,22 @@ fn another_assembler_agrees_on_registers() {
         let parts: Vec<_> = record.split(" | ").collect();
         let word = u32::from_str_radix(parts[0], 16).expect(record);
         if decode_word(&isa, word).is_none() == (parts[2] == "-") {
-            *differences.entry(parts[2]).or_insert(0) += 1;
+            let is_store = word >> 20 & 1 == 0;
+            let stores_pc = match word >> 25 & 7 {
+                2 | 3 => is_store && word >> 12 & 15 == 15,
+                4 => is_store && word >> 15 & 1 == 1,
+                _ => false,
+            };
+            let difference = if stores_pc { "stores the PC" } else { parts[2] };
+            *differences.entry(difference).or_insert(0) += 1;
         }
     }
     let expected = [
         // It accepts updates of a base by itself.
-        ("-", 50),
+        ("-", 44),
+        // It accepts these, whose value is implementation-defined, and 6 of them
+        // also update a base that they must not.
+        ("stores the PC", 35),
         // These are undefined cases instead, see `block_transfers_of_the_base`.
         (
             "Warning: writeback of base register when in register list is UNPREDICTABLE",
@@ -289,6 +302,8 @@ fn block_transfers_of_the_base() {
         // Few registers below the base, so that it is often the lowest.
         let list = rng.random::<u32>() & 0xffff & rng.random::<u32>() << rng.random_range(0..16);
         let (load, update) = (rng.random::<bool>(), rng.random::<bool>());
+        // `stm` cannot store the PC.
+        let list = if load { list } else { list & 0x7fff };
         if list == 0 {
             continue;
         }

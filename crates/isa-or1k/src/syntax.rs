@@ -65,7 +65,6 @@ fn forms() -> Vec<AsmForm> {
             "$rd, $imm",
             vec![register("rd"), immediate("imm", false)],
         ),
-        ("nop", "$imm", vec![immediate("imm", false)]),
     ];
     let mut forms = vec![];
     for (names, text, operands) in groups {
@@ -78,6 +77,17 @@ fn forms() -> Vec<AsmForm> {
             ));
         }
     }
+    let nop = |name: &str| {
+        let number = immediate("imm", false);
+        AsmForm::new(name, ("l.nop", "base"), "l.nop $imm", [number])
+    };
+    // Both have the number as an operand, so that `0x0` also means a plain NOP.
+    let not_zero = (0..16).map(|one| format!("{}1{}", "x".repeat(one), "x".repeat(15 - one)));
+    forms.push(not_zero.fold(nop("NOP"), |form, value| form.except("imm", &value)));
+    // Section 5.3, p. 93: the number can be a message to a simulator.
+    let effect = "can have a meaning in a simulator, such as ending the program";
+    let zero = "0".repeat(16);
+    forms.push(nop("NOP_K").except("imm", &zero).side_effects(effect));
     forms
 }
 
