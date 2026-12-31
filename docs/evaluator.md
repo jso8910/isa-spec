@@ -35,6 +35,7 @@ while state.registers[&pc].value != exit {
 | `PreparedInstruction::for_machine` | `new` with the byte order, alignment rule, delay slots and [costs](costs.md) of a `Machine` |
 | `WriteSet::cycles`, `Step::cycles`, `PreparedInstruction::expected_cycles` | [What an instruction costs](costs.md) |
 | `PreparedInstruction::delay_slots` | Delay slots of a decoded instruction |
+| `PreparedInstruction::{effects, undefined_cases, cost}` | The prepared expressions, for another evaluator |
 | `PreparedInstruction::with_data_endianness` | Choose the byte order alone |
 | `PcConvention::step` | `execute` with a PC read offset and a fallthrough rule, for one decoded instruction |
 | `Runner::{new, step, in_delay_slot}` | Fetch, decode and run a `Machine`'s program, with delay slots |

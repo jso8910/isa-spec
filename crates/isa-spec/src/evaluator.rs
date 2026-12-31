@@ -349,6 +349,23 @@ impl PreparedInstruction {
         }
     }
 
+    /// The effects that the encoding does not rule out. Fields and derived values are
+    /// filled in. Another evaluator must also follow the rules of a [`Machine`] for
+    /// memory, the PC and delay slots, which are not part of them.
+    pub fn effects(&self) -> &[Effect] {
+        &self.effects
+    }
+
+    /// The cases of [`WriteSet::undefined`] that the encoding does not rule out.
+    pub fn undefined_cases(&self) -> &[Undefined] {
+        &self.undefined
+    }
+
+    /// Fields are filled in, and `cycles` and `typical` are numbers.
+    pub fn cost(&self) -> &Cost {
+        &self.cost
+    }
+
     /// Computes every write from `state` without changing it.
     pub fn writes(&self, state: &impl ReadState) -> Result<WriteSet> {
         let mut writes = WriteSet::default();
