@@ -349,6 +349,24 @@ impl PreparedInstruction {
         }
     }
 
+    /// The effects that the encoding does not rule out. Fields and derived values are
+    /// filled in. Another evaluator must also follow the rules of a [`Machine`] for
+    /// memory, the PC and delay slots, which are not part of them. All reads,
+    /// also those of undefined cases and costs, come before all writes.
+    pub fn effects(&self) -> &[Effect] {
+        &self.effects
+    }
+
+    /// The cases of [`WriteSet::undefined`] that the encoding does not rule out.
+    pub fn undefined_cases(&self) -> &[Undefined] {
+        &self.undefined
+    }
+
+    /// Fields are filled in, and `cycles` and `typical` are numbers.
+    pub fn cost(&self) -> &Cost {
+        &self.cost
+    }
+
     /// Computes every write from `state` without changing it.
     pub fn writes(&self, state: &impl ReadState) -> Result<WriteSet> {
         let mut writes = WriteSet::default();
@@ -579,12 +597,12 @@ pub struct Runner<'a> {
 }
 
 /// What the last instruction outside a delay slot does to the PC.
-#[derive(Clone, Copy, Debug, Default)]
-struct Transfer {
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Transfer {
     /// Delay slots still to run before it takes effect.
-    slots: u8,
+    pub slots: u8,
     /// Where execution then continues, or `None` to fall through.
-    target: Option<u128>,
+    pub target: Option<u128>,
 }
 
 impl<'a> Runner<'a> {
@@ -603,6 +621,16 @@ impl<'a> Runner<'a> {
     /// holds the slot's address, not the target of the transfer.
     pub fn in_delay_slot(&self) -> bool {
         self.transfer.slots > 0
+    }
+
+    /// The transfer that waits, if [`Self::in_delay_slot`] holds.
+    pub fn transfer(&self) -> Transfer {
+        self.transfer
+    }
+
+    /// For a caller that ran the instruction before the delay slot by itself.
+    pub fn set_transfer(&mut self, transfer: Transfer) {
+        self.transfer = transfer;
     }
 
     /// Runs the instruction at the address in the PC register, then sets that

@@ -673,6 +673,10 @@ fn delay_slots_run_before_the_target() {
         );
         assert_eq!(state.registers[&PC.into()].value, START + next);
         assert_eq!(runner.in_delay_slot(), next != 12);
+        // Another runner can go on from here.
+        let transfer = runner.transfer();
+        runner = Runner::new(&machine).unwrap();
+        runner.set_transfer(transfer);
     }
 }
 
