@@ -351,7 +351,8 @@ impl PreparedInstruction {
 
     /// The effects that the encoding does not rule out. Fields and derived values are
     /// filled in. Another evaluator must also follow the rules of a [`Machine`] for
-    /// memory, the PC and delay slots, which are not part of them.
+    /// memory, the PC and delay slots, which are not part of them. All reads,
+    /// also those of undefined cases and costs, come before all writes.
     pub fn effects(&self) -> &[Effect] {
         &self.effects
     }
