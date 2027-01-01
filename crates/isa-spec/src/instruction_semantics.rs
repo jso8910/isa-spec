@@ -2168,6 +2168,17 @@ impl RegisterValue {
         let Ok(changed) = self.try_map(|expr| Ok::<_, Infallible>(change(expr)));
         changed
     }
+
+    /// Changes the value, but not when it is known.
+    pub fn map_value(&self, change: impl FnOnce(&Expr) -> Expr) -> Self {
+        match self {
+            Self::Known(value) => Self::Known(change(value)),
+            Self::KnownIf { condition, value } => Self::KnownIf {
+                condition: condition.clone(),
+                value: change(value),
+            },
+        }
+    }
 }
 
 impl From<Expr> for RegisterValue {
@@ -2741,6 +2752,10 @@ mod tests {
         assert_eq!(decide(false), RegisterValue::unknown(32));
         assert_eq!(decide(false).known(), None);
         assert_eq!(decide(false).is_known(), bool_const(false));
+
+        let changed = sometimes.map_value(|_| constant(4, 32));
+        assert_eq!((changed.is_known(), changed.known()), (flag(), None));
+        assert_ne!(changed, sometimes);
 
         let register = || fixed_register(Register(2), 8);
         let write = Effect::write_register_known_if(bool_const(true), flag(), register(), value());

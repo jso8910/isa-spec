@@ -12,7 +12,7 @@ use std::{
 
 use isa_spec::{
     evaluator::{Fault, ReadState, Runner, State, StepError},
-    instruction_semantics::{Effect, Expr, RegisterValue, bool_const, not_expr},
+    instruction_semantics::{Effect, Expr, bool_const, not_expr},
     isa_specification::DecodedInstruction,
     machine::{Machine, word_to_bits},
     semantic_matching::BitWord,
@@ -415,13 +415,7 @@ pub fn check_mistakes_are_noticed(machine: &Machine, records: &str) {
                 match &mut effects[index] {
                     // An unknown value stays one: the evaluator refuses it either way.
                     Effect::WriteRegister { value, .. } => {
-                        *value = match value {
-                            RegisterValue::Known(value) => not_expr(value.clone()).into(),
-                            RegisterValue::KnownIf { condition, value } => RegisterValue::KnownIf {
-                                condition: condition.clone(),
-                                value: not_expr(value.clone()),
-                            },
-                        }
+                        *value = value.map_value(|value| not_expr(value.clone()));
                     }
                     Effect::WriteMemory { value, .. } => *value = not_expr(value.clone()),
                 }
