@@ -412,9 +412,13 @@ pub fn check_mistakes_are_noticed(machine: &Machine, records: &str) {
                     effects.remove(index);
                     continue;
                 }
-                let (Effect::WriteRegister { value, .. } | Effect::WriteMemory { value, .. }) =
-                    &mut effects[index];
-                *value = not_expr(value.clone());
+                match &mut effects[index] {
+                    // An unknown value stays one: the evaluator refuses it either way.
+                    Effect::WriteRegister { value, .. } => {
+                        *value = value.map_value(|value| not_expr(value.clone()));
+                    }
+                    Effect::WriteMemory { value, .. } => *value = not_expr(value.clone()),
+                }
             }
             let mut runner = Runner::new(&wrong).unwrap();
             let mut unnoticed = BTreeSet::new();

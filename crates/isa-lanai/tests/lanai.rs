@@ -1,7 +1,7 @@
 //! Compares the syntax table with llvm-mc, whose output
 //! `scripts/syntax-fixtures.py` recorded, and the effects with a second reading
 //! of the manual.
-use std::{collections::HashSet, sync::LazyLock};
+use std::{cell::Cell, collections::HashSet, sync::LazyLock};
 
 use isa_lanai::{
     abi::abi,
@@ -10,7 +10,7 @@ use isa_lanai::{
 };
 use isa_spec::{
     effect_analysis::analyze,
-    evaluator::{EvalError, Fault, Runner, StepError},
+    evaluator::{EvalError, Fault, ReadState, Runner, State, StepError},
     machine::{Endianness, Machine, word_to_bits},
     semantic_matching::{BitWord, MachineState},
     syntax::{OperandNames, ResolvedSyntax},
@@ -98,6 +98,57 @@ struct Outcome {
     store: Option<(u32, Vec<u8>)>,
     /// Whether the manual leaves this undefined, so that the rest is assumed.
     undefined: bool,
+    /// The flags that nobody knows afterwards. Here they have their old values.
+    unknown: [bool; 4],
+}
+
+/// A state that gives flags the other value than before if nobody knows it, so that a flag
+/// which just stays is noticed.
+#[derive(Clone)]
+struct Lanai {
+    state: MachineState,
+    /// Which flags the evaluator has asked for.
+    unknown: Cell<[bool; 4]>,
+}
+
+impl ReadState for Lanai {
+    fn read_register(&self, selector: BitWord) -> Result<BitWord, Fault> {
+        self.state.read_register(selector)
+    }
+
+    fn register_width(&self, selector: BitWord) -> Result<u16, Fault> {
+        self.state.register_width(selector)
+    }
+
+    fn read_byte(&self, address: u128) -> Result<u8, Fault> {
+        self.state.read_byte(address)
+    }
+
+    fn check_store(&self, address: u128) -> Result<(), Fault> {
+        self.state.check_store(address)
+    }
+
+    fn unknown_value(&self, selector: BitWord) -> Result<BitWord, Fault> {
+        let flags = [REG_Z, REG_N, REG_V, REG_C];
+        let flag = flags
+            .iter()
+            .position(|flag| u128::from(flag.0) == selector.value);
+        let mut unknown = self.unknown.get();
+        unknown[flag.ok_or(Fault::Unknown)?] = true;
+        self.unknown.set(unknown);
+        let old = self.read_register(selector)?;
+        Ok(BitWord::new(old.value ^ 1, 1))
+    }
+}
+
+impl State for Lanai {
+    fn write_register(&mut self, selector: BitWord, value: BitWord) {
+        self.state.write_register(selector, value);
+    }
+
+    fn write_byte(&mut self, address: u128, value: u8) {
+        self.state.write_byte(address, value);
+    }
 }
 
 /// The table under "Conditional Branch (BR)".
@@ -191,6 +242,7 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
         load: None,
         store: None,
         undefined: false,
+        unknown: [false; 4],
     };
     let write = |out: &mut Outcome, register: u32, value: u32, slots: u32| match register {
         0 | 1 => {}
@@ -265,7 +317,11 @@ fn execute(word: u32, before: &Cpu, memory: impl Fn(u32) -> u8) -> Option<Outcom
                 write(&mut out, rd, result, 1);
             }
             if field(17, 17) == 1 {
-                set_flags(&mut out, flags);
+                if holds || is_select {
+                    set_flags(&mut out, flags);
+                } else {
+                    out.unknown = flags.map(|flag| flag.is_some());
+                }
             }
         }
         13 => {
@@ -401,7 +457,10 @@ fn check(runner: &mut Runner, word: u32, cpu: &Cpu) -> bool {
         }
     };
     let expected = execute(word, cpu, memory);
-    let mut found = state(cpu, &program);
+    let mut found = Lanai {
+        state: state(cpu, &program),
+        unknown: Cell::default(),
+    };
     let context = format!("{word:#010x} {cpu:x?}");
     let Some(expected) = expected else {
         let error = runner.step(&mut found).unwrap_err();
@@ -421,7 +480,7 @@ fn check(runner: &mut Runner, word: u32, cpu: &Cpu) -> bool {
             return true; // It would overwrite the program.
         }
         let values = (0..bytes).map(|at| memory(address.wrapping_add(at)));
-        set_bytes(&mut found, address, values);
+        set_bytes(&mut found.state, address, values);
         if address % bytes != 0 {
             let fault = Fault::Misaligned;
             let address = address.into();
@@ -430,15 +489,18 @@ fn check(runner: &mut Runner, word: u32, cpu: &Cpu) -> bool {
             return true;
         }
     }
-    let mut wanted_memory = found.clone();
+    let mut wanted_memory = found.state.clone();
     if let Some((address, bytes)) = expected.store {
         set_bytes(&mut wanted_memory, address, bytes);
     }
 
     let mut after = expected.cpu;
+    for (flag, is_unknown) in after.flags.iter_mut().zip(expected.unknown) {
+        *flag ^= is_unknown;
+    }
     let slots = expected.jump.map_or(0, |(_, slots)| slots);
     for step in 0..=slots {
-        assert_eq!(pc(&found), start + 4 * step, "{context}");
+        assert_eq!(pc(&found.state), start + 4 * step, "{context}");
         let undefined = runner.step(&mut found).expect(&context).undefined;
         let is_undefined = step == 0 && expected.undefined;
         assert_eq!(undefined.is_some(), is_undefined, "{context}");
@@ -446,7 +508,7 @@ fn check(runner: &mut Runner, word: u32, cpu: &Cpu) -> bool {
     let mut next = start + 4;
     if expected.jump.is_none() && runner.in_delay_slot() {
         // The slot of a branch that is not taken.
-        assert_eq!(pc(&found), next, "{context}");
+        assert_eq!(pc(&found.state), next, "{context}");
         runner.step(&mut found).expect(&context);
         next += 4;
     }
@@ -455,7 +517,8 @@ fn check(runner: &mut Runner, word: u32, cpu: &Cpu) -> bool {
         memory: wanted_memory.memory,
         ..state(&after, &[])
     };
-    assert_eq!(found, wanted, "{context}");
+    assert_eq!(found.unknown.get(), expected.unknown, "{context}");
+    assert_eq!(found.state, wanted, "{context}");
     assert!(!runner.in_delay_slot(), "{context}");
     true
 }
@@ -504,12 +567,42 @@ fn effects_match_the_manual() {
     assert!((50_000..99_000).contains(&count), "{count}");
 }
 
+/// Without a state that answers, nobody runs on with a flag that is not known. `select`
+/// always has flags, and the logical operations never change `C`.
+#[test]
+fn unknown_flags_are_refused() {
+    let cpu = Cpu {
+        registers: std::array::from_fn(|number| 4 * number as u32),
+        flags: [false; 4],
+    };
+    // The condition is `eq`, and `Z` is 0.
+    let word = |form| encode(form, &[5, 6, 7, 7]);
+    let asked = |word| {
+        let mut runner = Runner::new(&MACHINE).unwrap();
+        runner.step(&mut state(&cpu, &[word])).map(|_| ())
+    };
+    for form in ["ADDS_R_COND", "ANDS_R_COND", "SHS_R_COND"] {
+        let error = asked(word(form)).unwrap_err();
+        let StepError::Eval(EvalError::Register { selector, fault }) = error else {
+            panic!("{form}: {error}");
+        };
+        let first = BitWord::new(REG_Z.0.into(), 6);
+        assert_eq!((selector, fault), (first, Fault::Unknown), "{form}");
+    }
+    for form in ["ADD_R_COND", "AND_R_COND", "SEL"] {
+        assert_eq!(asked(word(form)), Ok(()), "{form}");
+    }
+    // The syntax has no `select` that sets the flags.
+    assert_eq!(asked(word("SEL") | 1 << 17), Ok(()));
+}
+
 /// A generator relies on what the names say.
 #[test]
 fn names_agree_with_effects() {
     let isa = &MACHINE.isa;
     let decoder = isa.decode_index();
     let mut conditional = HashSet::new();
+    let mut conditional_with_flags = HashSet::new();
     random_words(&SYNTAX, 20, |form, word| {
         let form = &SYNTAX.forms[form].form;
         let name = form.name.as_str();
@@ -535,6 +628,20 @@ fn names_agree_with_effects() {
         let sets_flags = ["RI", "R"].contains(&parts[0]) && mnemonic.ends_with('S');
         let writes_flags = flags().iter().any(|flag| possible.contains(flag));
         assert_eq!(writes_flags, sets_flags, "{name} {word:#x}");
+        if sets_flags {
+            // Also if its condition is false: an old flag is never alive before it. The
+            // logical operations of two registers never change `C`.
+            let keeps_carry = parts[0] == "R" && ["ANDS", "ORS", "XORS"].contains(&mnemonic);
+            for flag in flags() {
+                let is_written = flag.identifier != REG_C.0 || !keeps_carry;
+                let definite = accesses.registers_definitely_written.contains(&flag);
+                assert_eq!(definite, is_written, "{name} {word:#x}");
+                assert_eq!(possible.contains(&flag), is_written, "{name} {word:#x}");
+            }
+            if parts.contains(&"COND") {
+                conditional_with_flags.insert(name);
+            }
+        }
 
         let is_branch = form.instruction == "br";
         let jumps = is_branch && name != "BF" || parts.contains(&"PC");
@@ -556,6 +663,14 @@ fn names_agree_with_effects() {
         }
     });
     assert_eq!(conditional.len(), 18 + 14);
+    let all = [
+        "ADDS", "ADDCS", "SUBS", "SUBBS", "ANDS", "ORS", "XORS", "SHS", "SHAS",
+    ];
+    let all = all.map(|mnemonic| format!("{mnemonic}_R_COND"));
+    assert_eq!(
+        conditional_with_flags,
+        all.iter().map(String::as_str).collect()
+    );
 }
 
 fn encode(form: &str, operands: &[i64]) -> u32 {
