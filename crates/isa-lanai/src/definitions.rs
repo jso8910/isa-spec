@@ -33,6 +33,8 @@
 //!   uses bits 31 and 4..0, so for example -32 shifts right by 32. This counts
 //!   even if the condition of the instruction is false, because the manual does
 //!   not limit it to a true one.
+//! - If the condition of an RR instruction other than `select` is false, the flags
+//!   that it would write are unknown afterwards. See `docs/restrictions.md`.
 
 use isa_spec::instruction_semantics::{
     Effect, Expr, Register, add, add_carry_out, add_overflow, and_expr, arithmetic_shift_right,
@@ -232,15 +234,22 @@ impl Flags {
 
     /// Updates the flags if `F` is set.
     fn effects(self) -> impl Iterator<Item = Effect> {
+        self.effects_known_if(bool_const(true))
+    }
+
+    /// Updates the flags if `F` is set. If `known` is false, nobody knows what those
+    /// that it would update hold then. The others stay.
+    fn effects_known_if(self, known: Expr) -> impl Iterator<Item = Effect> {
         let updates = [
             (REG_Z, Some(self.z)),
             (REG_N, Some(self.n)),
             (REG_V, Some(self.v)),
             (REG_C, self.c),
         ];
-        updates.into_iter().filter_map(|(flag, value)| {
+        updates.into_iter().filter_map(move |(flag, value)| {
+            let (guard, known) = (field_is("f", 1, 1), known.clone());
             let flag = fixed_register(flag, FLAG_IDENTIFIER_WIDTH);
-            Some(Effect::write_register_if(field_is("f", 1, 1), flag, value?))
+            Some(Effect::write_register_known_if(guard, known, flag, value?))
         })
     }
 }
@@ -443,7 +452,9 @@ fn rr_form(name: &str, bbb: &'static str, jjjjj: InstructionField) -> Instructio
         .derived_value(dv("b", read_gpr("rs2")))
 }
 
-/// RR other than `select`. It updates the flags even if the condition is false.
+/// RR other than `select`. If the condition is false, `Rd` stays, but the flags that the
+/// instruction would write are unknown: the sources do not agree whether they change. See
+/// `docs/restrictions.md`.
 ///
 /// The form `pc` jumps, which is defined only for the condition "always".
 fn rr(
@@ -462,7 +473,7 @@ fn rr(
         .form(rr_form("base", bbb, jjjjj.clone()).when(field_in("rd", NON_PC_PATTERNS)))
         .form(rr_form("pc", bbb, jjjjj).when(jump))
         .effect(write_gpr_if("rd", condition_holds(), result))
-        .effects(flags.effects())
+        .effects(flags.effects_known_if(condition_holds()))
 }
 
 fn rr_alu(name: &str, bbb: &'static str, op: AluOp) -> Instruction {

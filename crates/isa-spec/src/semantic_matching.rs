@@ -10,7 +10,7 @@ use z3::{
 
 use crate::{
     decoded_program::Program,
-    instruction_semantics::{Effect, Expr, OperandRef, RegisterRef},
+    instruction_semantics::{Effect, Expr, OperandRef, RegisterRef, RegisterValue},
     isa_specification::{ArchitecturalRegister, DecodedInstruction, ISA, StackDirection},
     machine::Endianness,
 };
@@ -25,6 +25,10 @@ use crate::{
 /// It compares straight-line code. The PC is an ordinary register that nothing
 /// advances, so fallthrough, PC read offsets and delay slots are not modelled.
 /// Alignment rules are not either: a misaligned access is an ordinary one.
+///
+/// An [unknown value](RegisterValue) is a new one for each instruction of each side. So two
+/// programs that leave one in a live register are not equal, even if they are the same
+/// program. The state of [`Equivalence::Unequal`] does not say which value it was.
 pub struct Z3EquivalenceManager<'a> {
     left: Program,
     right: Program,
@@ -228,7 +232,7 @@ impl<'a> Z3EquivalenceManager<'a> {
                         .try_into()
                         .expect("register identifier width should fit in u8"),
                     width: value
-                        .expr_width()
+                        .width()
                         .expect("register write value should have width")
                         .try_into()
                         .expect("register value width should fit in u8"),
@@ -294,15 +298,10 @@ impl<'a> Z3EquivalenceManager<'a> {
             } => {
                 self.add_expr_state_points(state, model, initial, context, guard);
                 self.add_expr_state_points(state, model, initial, context, register);
-                self.add_expr_state_points(state, model, initial, context, value);
-                self.add_register_point(
-                    state,
-                    model,
-                    initial,
-                    context,
-                    register,
-                    value.expr_width(),
-                );
+                for part in value.parts() {
+                    self.add_expr_state_points(state, model, initial, context, part);
+                }
+                self.add_register_point(state, model, initial, context, register, value.width());
             }
             Effect::WriteMemory {
                 guard,
@@ -416,9 +415,7 @@ impl Z3State {
                 register, value, ..
             } => Z3Observation::Register {
                 selector: Self::lower_expr(register, before),
-                width: value
-                    .expr_width()
-                    .expect("Register write value needs width"),
+                width: value.width().expect("Register write value needs width"),
             },
             Effect::WriteMemory { address, width, .. } => Z3Observation::Memory {
                 address: Self::lower_expr(address, before),
@@ -436,7 +433,15 @@ impl Z3State {
             } => {
                 let guard = Self::lower_guard(guard, before);
                 let register = Self::lower_expr(register, before);
-                let value = Self::lower_expr(value, before);
+                let value = match value {
+                    RegisterValue::Known(value) => Self::lower_expr(value, before),
+                    RegisterValue::KnownIf { condition, value } => {
+                        let value = Self::lower_expr(value, before);
+                        // A new one for each execution, also of the same instruction.
+                        let unknown = BV::fresh_const("unknown", value.get_size());
+                        Self::lower_guard(condition, before).ite(&value, &unknown)
+                    }
+                };
                 let key = (register.get_size() as u16, value.get_size() as u16);
                 let old_file = self.register_file(key.0, key.1);
                 let written_file = old_file.store(&register, &value);
@@ -790,7 +795,7 @@ fn collapse_effect(effect: Effect, instruction: &DecodedInstruction) -> Effect {
         } => Effect::WriteRegister {
             guard: guard.collapse(instruction).canonicalize(),
             register: register.collapse(instruction).canonicalize(),
-            value: value.collapse(instruction).canonicalize(),
+            value: value.map(|part| part.clone().collapse(instruction).canonicalize()),
         },
         Effect::WriteMemory {
             guard,
@@ -1223,6 +1228,10 @@ pub(crate) mod tests {
         read_register(reg(register), 32)
     }
 
+    fn read_reg8(register: u8) -> Expr {
+        read_register(reg(register), 8)
+    }
+
     fn test_arch_register(
         identifier: u8,
         identifier_width: u8,
@@ -1300,6 +1309,57 @@ pub(crate) mod tests {
             execute_program_concrete(&unequal_right, &isa, &counterexample).registers[&0].value,
             2
         );
+    }
+
+    /// Not even the same program gives the same unknown value again. What does not depend
+    /// on one can still be equal.
+    #[test]
+    fn z3_equivalence_manager_takes_a_new_unknown_value_each_time() {
+        let unknown = |known| {
+            Effect::write_register_known_if(bool_const(true), known, reg(0), constant(1, 8))
+        };
+        let r0 = || read_register(reg(0), 8);
+        let keep = || Effect::write_register(reg(1), r0());
+        let nothing_known = Effect::write_register(reg(0), xor_expr(r0(), r0()));
+        let isa = equivalence_test_isa(
+            8,
+            vec![
+                isa_instruction("UNKNOWN", vec![unknown(bool_const(false))]),
+                isa_instruction("IF_R1", vec![unknown(equal(read_reg8(1), constant(0, 8)))]),
+                isa_instruction("KNOWN", vec![unknown(bool_const(true))]),
+                isa_instruction("ONE", vec![Effect::write_register(reg(0), constant(1, 8))]),
+                isa_instruction("NOTHING", vec![]),
+                isa_instruction("KEEP", vec![keep()]),
+                isa_instruction(
+                    "XOR",
+                    vec![Effect::write_register(reg(0), xor_expr(r0(), read_reg8(1)))],
+                ),
+                isa_instruction("ZERO", vec![Effect::write_register(reg(0), constant(0, 8))]),
+                isa_instruction("XOR_ITSELF", vec![nothing_known]),
+                isa_instruction(
+                    "CLEAR",
+                    vec![Effect::write_register(reg(1), constant(0, 8))],
+                ),
+            ],
+        );
+        let is_equal = |left: &[&str], right: &[&str]| {
+            let (left, right) = (decoded_sequence(left), decoded_sequence(right));
+            let mut manager = Z3EquivalenceManager::from_instructions(&left, &right, &isa);
+            manager.compare_instructions() == Equivalence::Equal
+        };
+        for name in ["UNKNOWN", "IF_R1", "ONE", "NOTHING"] {
+            assert!(!is_equal(&["UNKNOWN"], &[name]), "{name}");
+        }
+        for name in ["UNKNOWN", "IF_R1", "ONE"] {
+            assert!(!is_equal(&[name], &["IF_R1"]), "{name}");
+        }
+        assert!(is_equal(&["KNOWN"], &["ONE"]));
+        // Two reads of one unknown value agree, but those of two executions do not.
+        assert!(is_equal(&["UNKNOWN", "XOR_ITSELF"], &["ZERO"]));
+        let same = ["UNKNOWN", "KEEP", "XOR", "CLEAR"];
+        let new = ["UNKNOWN", "KEEP", "UNKNOWN", "XOR", "CLEAR"];
+        assert!(is_equal(&same, &["ZERO", "CLEAR"]));
+        assert!(!is_equal(&new, &["ZERO", "CLEAR"]));
     }
 
     #[test]

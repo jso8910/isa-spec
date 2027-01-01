@@ -2,6 +2,7 @@ use crate::{
     instruction_semantics::OperandRef::{ImmediateField, RegisterField},
     isa_specification::DecodedInstruction,
 };
+use std::convert::Infallible;
 
 /// Symbolic expression used to describe instruction semantics.
 ///
@@ -1365,6 +1366,9 @@ impl Expr {
     /// substituted. Run this once per instruction-composition step; applying it
     /// repeatedly to the same prior effects can repeatedly wrap the fallback
     /// read.
+    ///
+    /// Panics if a previous write can leave a value unknown, because the result has no
+    /// way to say so.
     pub fn substitute(self, previous_effects: &[Effect]) -> Self {
         match self {
             Expr::ReadRegister { register, width } => {
@@ -1376,8 +1380,9 @@ impl Expr {
                         register: write_register,
                         value,
                     } = effect
-                        && value.expr_width() == Some(width)
+                        && value.width() == Some(width)
                     {
+                        let value = value.known().expect("the value can be unknown");
                         forwarded = select(
                             and_expr(
                                 guard.clone(),
@@ -2073,6 +2078,104 @@ pub struct Register(
     pub u8,
 );
 
+/// What an instruction writes to a register.
+///
+/// Not every value is known: a manual can leave open what a flag holds afterwards. This is
+/// a type of its own, so that code which does not handle that case does not compile.
+/// Nobody may take an unknown value for a known one. There are two safe ways to get an
+/// expression: [`Self::known`], and [`Self::with_unknown`].
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub enum RegisterValue {
+    /// The register holds this afterwards.
+    Known(Expr),
+    /// The register holds `value` if the 1-bit `condition` is true. Otherwise it holds a
+    /// value that nobody knows, and not the old one. Each execution gives a new such
+    /// value, and everything that reads the register before the next write gets the same.
+    ///
+    /// `value` is evaluated only if the condition is true.
+    KnownIf { condition: Expr, value: Expr },
+}
+
+impl RegisterValue {
+    /// A value of this many bits that is never known.
+    pub fn unknown(width: u16) -> Self {
+        Self::KnownIf {
+            condition: bool_const(false),
+            value: constant(0, width),
+        }
+    }
+
+    /// The value, if it is known in every case.
+    pub fn known(&self) -> Option<&Expr> {
+        match self {
+            Self::Known(value) => Some(value),
+            Self::KnownIf { .. } => None,
+        }
+    }
+
+    /// The value, if `unknown` stands for the one that nobody knows. Each execution of the
+    /// instruction needs another `unknown`, about which nothing may be assumed.
+    pub fn with_unknown(self, unknown: impl FnOnce() -> Expr) -> Expr {
+        match self {
+            Self::Known(value) => value,
+            Self::KnownIf { condition, value } => select(condition, value, unknown()),
+        }
+    }
+
+    /// When the value is known.
+    pub fn is_known(&self) -> Expr {
+        match self {
+            Self::Known(_) => bool_const(true),
+            Self::KnownIf { condition, .. } => condition.clone(),
+        }
+    }
+
+    /// Its width in bits, like [`Expr::expr_width`].
+    pub fn width(&self) -> Option<u16> {
+        let (Self::Known(value) | Self::KnownIf { value, .. }) = self;
+        value.expr_width()
+    }
+
+    /// The condition, if there is one, and the value, which holds only under it.
+    pub fn parts(&self) -> impl Iterator<Item = &Expr> {
+        let (condition, value) = match self {
+            Self::Known(value) => (None, value),
+            Self::KnownIf { condition, value } => (Some(condition), value),
+        };
+        condition.into_iter().chain([value])
+    }
+
+    /// Changes each expression in it. A condition that becomes constant decides the case,
+    /// so equal instructions get equal values.
+    pub fn try_map<E>(&self, mut change: impl FnMut(&Expr) -> Result<Expr, E>) -> Result<Self, E> {
+        let (condition, value) = match self {
+            Self::Known(value) => return Ok(Self::Known(change(value)?)),
+            Self::KnownIf { condition, value } => (change(condition)?, change(value)?),
+        };
+        let decided = match condition {
+            Expr::Const { value, width: 1 } => Some(value & 1 == 1),
+            _ => None,
+        };
+        Ok(match (decided, value.expr_width()) {
+            (Some(true), _) => Self::Known(value),
+            (Some(false), Some(width)) => Self::unknown(width),
+            _ => Self::KnownIf { condition, value },
+        })
+    }
+
+    /// Like [`Self::try_map`], for a change that always works.
+    pub fn map(&self, mut change: impl FnMut(&Expr) -> Expr) -> Self {
+        let Ok(changed) = self.try_map(|expr| Ok::<_, Infallible>(change(expr)));
+        changed
+    }
+}
+
+impl From<Expr> for RegisterValue {
+    fn from(value: Expr) -> Self {
+        Self::Known(value)
+    }
+}
+
 /// Effect of an instruction
 /// Every effect is either on a register or memory
 /// This is sufficient to encapsulate the whole system because you can effectively create
@@ -2085,11 +2188,11 @@ pub enum Effect {
     ///
     /// `guard` is a 1-bit boolean expression; if false, the write does not
     /// happen. `register` evaluates to the register identifier to update.
-    /// `value` is the bit-vector written to that register.
+    /// `value` is what that register holds afterwards, which can be unknown.
     WriteRegister {
         guard: Expr,
         register: Expr,
-        value: Expr,
+        value: RegisterValue,
     },
 
     /// Conditionally write memory.
@@ -2120,22 +2223,20 @@ impl Effect {
         }
     }
 
-    /// Normalized value, removing the guard and merging it into the value
-    pub fn normalized_value(&self) -> Expr {
+    /// Normalized value, removing the guard and merging it into the value. `None` if the
+    /// value can be unknown.
+    pub fn normalized_value(&self) -> Option<Expr> {
         let (value, guard, original_value) = match self {
             Self::WriteRegister {
                 value,
                 guard,
                 register,
                 ..
-            } => (
-                value,
-                guard,
-                read_register(
-                    register.clone(),
-                    value.expr_width().expect("Register width should exist"),
-                ),
-            ),
+            } => {
+                let value = value.known()?;
+                let width = value.expr_width().expect("Register width should exist");
+                (value, guard, read_register(register.clone(), width))
+            }
             Self::WriteMemory {
                 guard,
                 value,
@@ -2144,7 +2245,7 @@ impl Effect {
                 ..
             } => (value, guard, read_memory(address.clone(), *width)),
         };
-        select(guard.clone(), value.clone(), original_value)
+        Some(select(guard.clone(), value.clone(), original_value))
     }
 
     pub fn canonicalize(self) -> Self {
@@ -2156,7 +2257,7 @@ impl Effect {
             } => Effect::WriteRegister {
                 guard: guard.canonicalize(),
                 register: register.canonicalize(),
-                value: value.canonicalize(),
+                value: value.map(|part| part.clone().canonicalize()),
             },
             Effect::WriteMemory {
                 guard,
@@ -2173,11 +2274,7 @@ impl Effect {
     }
     /// Creates an unconditional register write.
     pub fn write_register(register: Expr, value: Expr) -> Self {
-        Self::WriteRegister {
-            guard: bool_const(true),
-            register,
-            value,
-        }
+        Self::write_register_if(bool_const(true), register, value)
     }
 
     /// Creates a register write guarded by a 1-bit condition.
@@ -2185,7 +2282,20 @@ impl Effect {
         Self::WriteRegister {
             guard,
             register,
-            value,
+            value: RegisterValue::Known(value),
+        }
+    }
+
+    /// Creates a register write guarded by a 1-bit condition. The register holds `value`
+    /// afterwards only if `known` is true too, and an unknown value otherwise.
+    pub fn write_register_known_if(guard: Expr, known: Expr, register: Expr, value: Expr) -> Self {
+        Self::WriteRegister {
+            guard,
+            register,
+            value: RegisterValue::KnownIf {
+                condition: known,
+                value,
+            },
         }
     }
 
@@ -2585,23 +2695,72 @@ mod tests {
         assert!(!register_effect.is_memory());
         assert_eq!(
             register_effect.normalized_value(),
-            select(
+            Some(select(
                 bool_const(false),
                 constant(9, 32),
                 read_register(fixed_register(Register(2), 8), 32),
-            )
+            ))
         );
 
         assert_eq!(memory_effect.destination(), &constant(4, 32));
         assert!(memory_effect.is_memory());
         assert_eq!(
             memory_effect.normalized_value(),
-            select(
+            Some(select(
                 bool_const(true),
                 constant(0xab, 8),
                 read_memory(constant(4, 32), 8),
-            )
+            ))
         );
+    }
+
+    #[test]
+    fn an_unknown_value_is_never_a_known_one() {
+        let flag = || read_register(fixed_register(Register(3), 8), 1);
+        let value = || constant(9, 32);
+        let known_if = |condition| RegisterValue::KnownIf {
+            condition,
+            value: value(),
+        };
+        let sometimes = known_if(flag());
+        assert_eq!(sometimes.known(), None);
+        assert_eq!(sometimes.is_known(), flag());
+        assert_eq!(sometimes.width(), Some(32));
+        assert_eq!(
+            sometimes.clone().with_unknown(|| constant(4, 32)),
+            select(flag(), value(), constant(4, 32))
+        );
+        // A condition that becomes constant decides. The value that does not count goes.
+        let decide = |known| {
+            sometimes.map(|part| match part.expr_width() {
+                Some(1) => bool_const(known),
+                _ => part.clone(),
+            })
+        };
+        assert_eq!(decide(true), RegisterValue::Known(value()));
+        assert_eq!(decide(false), RegisterValue::unknown(32));
+        assert_eq!(decide(false).known(), None);
+        assert_eq!(decide(false).is_known(), bool_const(false));
+
+        let register = || fixed_register(Register(2), 8);
+        let write = Effect::write_register_known_if(bool_const(true), flag(), register(), value());
+        assert_eq!(write.normalized_value(), None);
+        // A read of another width is another register.
+        let other = read_register(register(), 8);
+        assert_eq!(other.clone().substitute(&[write]), other);
+    }
+
+    #[test]
+    #[should_panic = "the value can be unknown"]
+    fn an_unknown_value_is_not_substituted() {
+        let register = || fixed_register(Register(2), 8);
+        let write = Effect::write_register_known_if(
+            bool_const(true),
+            bool_const(false),
+            register(),
+            constant(9, 32),
+        );
+        read_register(register(), 32).substitute(&[write]);
     }
 
     /// Asserts recursively that subtraction, OR, and XOR have been lowered.

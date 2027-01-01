@@ -18,7 +18,9 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::{
-    instruction_semantics::{Effect, Expr, OperandRef, Register, RegisterRef, ValueName},
+    instruction_semantics::{
+        Effect, Expr, OperandRef, Register, RegisterRef, RegisterValue, ValueName,
+    },
     isa_specification::{ArchitecturalRegister, DecodedInstruction, ISA, Undefined},
 };
 
@@ -198,10 +200,25 @@ impl Collector<'_> {
                 register, value, ..
             } => {
                 let register = self.fold(register)?;
-                let value = self.fold(value)?;
-                self.reads(&value, definite)?;
+                let value = value.try_map(|part| self.fold(part))?;
+                // Also if the new value is unknown, the old one is gone. So the write
+                // counts, but what the value reads matters only if it is known.
+                let value = match &value {
+                    RegisterValue::Known(value) => {
+                        self.reads(value, definite)?;
+                        value
+                    }
+                    RegisterValue::KnownIf { condition, value } => {
+                        if condition.expr_width() != Some(1) {
+                            return Err(UnknownReason::Width(condition.clone()));
+                        }
+                        self.reads(condition, definite)?;
+                        self.reads(value, false)?;
+                        value
+                    }
+                };
                 let Some(width) = value.expr_width() else {
-                    return Err(UnknownReason::Width(value));
+                    return Err(UnknownReason::Width(value.clone()));
                 };
                 let register = self.register(&register, width)?;
                 if definite {
@@ -416,10 +433,10 @@ mod tests {
     use crate::{
         bit::BitPattern,
         instruction_semantics::{
-            add, and_expr, concat, constant, derived_value, equal, field_is, fixed_register,
-            immediate_field, not_expr, read_fixed_register, read_memory, read_register,
-            read_register_field, register_field, select, unsigned_divide, unsigned_remainder,
-            zero_extend,
+            add, and_expr, bool_const, concat, constant, derived_value, equal, field_is,
+            fixed_register, immediate_field, not_expr, read_fixed_register, read_memory,
+            read_register, read_register_field, register_field, select, unsigned_divide,
+            unsigned_remainder, zero_extend,
         },
         isa_specification::{
             DerivedValue, Instruction, InstructionField, InstructionForm, StackDirection,
@@ -500,6 +517,24 @@ mod tests {
         assert_eq!(one.registers_definitely_written, set([1]));
         assert_eq!(one.registers_possibly_written, set([1]));
         assert!(!one.may_write_pc);
+    }
+
+    /// The old value is gone in any case. The new one is read only if it counts.
+    #[test]
+    fn a_register_with_an_unknown_value_is_written() {
+        let write =
+            |known| Effect::write_register_known_if(bool_const(true), known, fixed(1), read(3));
+        let sometimes = equal(read(4), constant(0, 32));
+        for (known_if, reads) in [
+            (sometimes, set([3, 4])),
+            (field_is("flag", 0, 1), set([3])),
+            (field_is("flag", 1, 1), HashSet::new()),
+        ] {
+            let found = known(run(vec![write(known_if)], "00000_00000_0"));
+            assert_eq!(found.registers_definitely_written, set([1]));
+            assert_eq!(found.registers_possibly_written, set([1]));
+            assert_eq!(found.registers_read, reads);
+        }
     }
 
     #[test]

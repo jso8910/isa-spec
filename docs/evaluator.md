@@ -41,7 +41,7 @@ while state.registers[&pc].value != exit {
 | `Runner::{new, step, in_delay_slot}` | Fetch, decode and run a `Machine`'s program, with delay slots |
 | `Runner::{transfer, set_transfer}` | The jump that waits for its delay slots, to go on with another runner or evaluator |
 | `evaluate`, `evaluate_with_endianness` | Evaluate one expression that has no fields or derived values |
-| `ReadState`, `State` | Adapter traits for a target's registers and bytes |
+| `ReadState`, `State` | Adapter traits for a target's registers and bytes, and for [unknown values](#unknown-values) |
 
 `MachineState` implements `State` as a sparse map. It is the type of a Z3
 counterexample. An absent register or byte is an error on reads and writes, so
@@ -82,6 +82,28 @@ by zero. An encoding cannot exclude them, so the form says so with
 - A condition reads the state before the instruction, and the PC like an effect.
 - It counts even if the instruction's own condition is false, because the manuals
   do not say that it does not.
+
+### Unknown values
+
+A source can leave open what a register holds after an instruction that is otherwise
+defined. `Effect::write_register_known_if(guard, known, register, value)` says so: if
+`known` is false, the register gets a value that nobody knows, and not its old one. The
+value of a register write is therefore a `RegisterValue`, which is `Known(value)` or
+`KnownIf { condition, value }`. It is a type of its own, so that code which does not handle
+the second case does not compile.
+
+- Each execution gives a new unknown value. Everything that reads the register before the
+  next write gets the same one.
+- The evaluator asks the state for it, with `ReadState::unknown_value`. **A state that does
+  not answer gets the error `Fault::Unknown`.** So nobody gets some value without asking
+  for it.
+- `value` is not evaluated if it does not count.
+- An instruction must not leave the PC unknown. Preparing or running one is an error.
+- For `effect_analysis`, the register is definitely written, because the old value is gone.
+- `Z3EquivalenceManager` takes a new unknown for each instruction of each side.
+- The rest of the instruction can be relied on, unlike in an undefined case.
+
+Only Lanai uses this, for [some flags](restrictions.md#lanai).
 
 Registers that a manual forbids are no instructions instead. See
 [the restrictions](restrictions.md).

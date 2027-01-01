@@ -118,6 +118,7 @@ It also contradicts itself about `subb`. The specification takes `a + ~b + C` fr
 
 Allowed, but not fully defined:
 
+- RR instructions other than `select` that set flags (F is 1) and whose condition is false. Nothing we have says clearly whether the flags change then. So the flags that the instruction would write [are unknown](evaluator.md#unknown-values) afterwards: `Z`, `N`, `V` and, except for `and`, `or` and `xor`, `C`. This holds for `add`, `addc`, `sub`, `subb`, `and`, `or`, `xor`, `sh` and `sha`.
 - `%pc` is undefined in a delay slot ("Instruction Interpretation"). No condition on operands can exclude it. `Runner` gives the address of the instruction itself.
 
 ## RV32IM

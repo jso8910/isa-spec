@@ -1573,9 +1573,11 @@ fn selectors(instruction: &Instruction, encoding: &InstructionForm, field: &str)
             search.select(&number);
         }
         search.visit(&number);
-        let (Effect::WriteRegister { guard, value, .. } | Effect::WriteMemory { guard, value, .. }) =
-            effect;
-        for part in [guard, value] {
+        let (guard, value): (_, Vec<_>) = match effect {
+            Effect::WriteRegister { guard, value, .. } => (guard, value.parts().collect()),
+            Effect::WriteMemory { guard, value, .. } => (guard, vec![value]),
+        };
+        for part in [guard].into_iter().chain(value) {
             let part = search.resolve(part.clone());
             search.visit(&part);
         }

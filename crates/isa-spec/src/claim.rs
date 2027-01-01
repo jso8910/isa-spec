@@ -205,6 +205,10 @@ impl<S: ReadState> ReadState for Defined<'_, S> {
     fn check_access(&self, address: u128, bytes: u16) -> Result<(), Fault> {
         self.state.check_access(address, bytes)
     }
+
+    fn unknown_value(&self, selector: BitWord) -> Result<BitWord, Fault> {
+        self.state.unknown_value(selector)
+    }
 }
 
 /// What the solver says about a set of conditions.

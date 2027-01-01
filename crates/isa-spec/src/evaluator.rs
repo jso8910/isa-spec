@@ -13,7 +13,7 @@
 
 use crate::{
     cost::{CYCLES_WIDTH, Cost, Varying, cycles},
-    instruction_semantics::{Effect, Expr, OperandRef, RegisterRef, constant},
+    instruction_semantics::{Effect, Expr, OperandRef, RegisterRef, RegisterValue, constant},
     isa_specification::{DecodedInstruction, ISA, Undefined},
     machine::{DecodeError, Endianness, InstructionDecoder, Machine},
     semantic_matching::{BitWord, MachineState, bit_mask},
@@ -32,6 +32,10 @@ pub enum Fault {
     ReadOnly,
     #[error("misaligned")]
     Misaligned,
+    /// The specification does not say what the register holds after this write, and the
+    /// state has no value for it. See [`ReadState::unknown_value`].
+    #[error("the new value is unknown")]
+    Unknown,
 }
 
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
@@ -82,6 +86,13 @@ pub trait ReadState {
     /// before this is called, so an adapter needs it only for other rules.
     fn check_access(&self, _address: u128, _bytes: u16) -> std::result::Result<(), Fault> {
         Ok(())
+    }
+    /// What a register holds after a write that leaves its value
+    /// [unknown](crate::instruction_semantics::RegisterValue), with the register's width.
+    /// Each execution of such a write asks, and may get another value. An adapter that
+    /// says nothing refuses it, so nobody takes some value for the right one.
+    fn unknown_value(&self, _selector: BitWord) -> std::result::Result<BitWord, Fault> {
+        Err(Fault::Unknown)
     }
 }
 
@@ -216,6 +227,10 @@ impl PreparedInstruction {
             .find(|candidate| candidate.name == instruction.name)
             .ok_or_else(|| EvalError::UnknownInstruction(instruction.name.clone()))?;
         let pc = BitWord::new(isa.pc.identifier.into(), isa.pc.identifier_width.into());
+        let names_pc = |register: &Expr| {
+            matches!(register, Expr::Const { value, width }
+                if BitWord::new(*value, *width) == pc)
+        };
         let mut is_control_transfer = false;
         let mut effects = Vec::with_capacity(definition.effects.len());
         for effect in &definition.effects {
@@ -225,10 +240,8 @@ impl PreparedInstruction {
             // Before a guard that the encoding makes false removes the effect: a
             // branch that is never taken still has a delay slot.
             if let Effect::WriteRegister { register, .. } = effect {
-                is_control_transfer |= matches!(
-                    resolve(register.clone(), instruction, 0),
-                    Ok(Expr::Const { value, width }) if BitWord::new(value, width) == pc
-                );
+                is_control_transfer |=
+                    resolve(register.clone(), instruction, 0).is_ok_and(|r| names_pc(&r));
             }
             if statically_false(&guard) {
                 continue;
@@ -245,8 +258,19 @@ impl PreparedInstruction {
                     register, value, ..
                 } => {
                     let (register, _) = part(register)?;
-                    let (value, width) = part(value)?;
+                    let value = value.try_map(|expr| Ok(part(expr)?.0))?;
+                    let width = match &value {
+                        RegisterValue::Known(value) => check_width(value)?,
+                        RegisterValue::KnownIf { condition, value } => {
+                            let width = check_width(condition)?;
+                            expect_width("condition of a known value", 1, width)?;
+                            check_width(value)?
+                        }
+                    };
                     check_selector(&register, width, isa)?;
+                    if names_pc(&register) && value.known().is_none() {
+                        return Err(unknown_pc());
+                    }
                     Effect::WriteRegister {
                         guard,
                         register,
@@ -410,7 +434,19 @@ impl PreparedInstruction {
                     register, value, ..
                 } => {
                     let selector = eval(register, view)?;
-                    let value = eval(value, view)?;
+                    let known = match value {
+                        RegisterValue::Known(value) => Some(value),
+                        RegisterValue::KnownIf { condition, value } => {
+                            (eval(condition, view)?.value == 1).then_some(value)
+                        }
+                    };
+                    let value = match known {
+                        Some(value) => eval(value, view)?,
+                        None if selector == self.pc => return Err(unknown_pc()),
+                        None => state
+                            .unknown_value(selector)
+                            .map_err(|fault| EvalError::Register { selector, fault })?,
+                    };
                     let width = state
                         .register_width(selector)
                         .map_err(|fault| EvalError::Register { selector, fault })?;
@@ -471,6 +507,11 @@ impl PreparedInstruction {
         writes.commit(state);
         Ok(writes.pc)
     }
+}
+
+/// Nothing can run after a jump to an address that nobody knows.
+fn unknown_pc() -> EvalError {
+    EvalError::Unresolved("the PC, which the instruction leaves unknown".into())
 }
 
 /// Supplies the fallthrough rule that the effects do not define, for one
@@ -1711,6 +1752,148 @@ mod tests {
         let nop = prepare(vec![]).unwrap();
         assert_eq!(PcConvention::RV32.step(&nop, &mut state), Ok(None));
         assert_eq!(state.registers[&15].value, 0);
+    }
+
+    /// Answers with the next of 100, 101 and so on, and counts.
+    struct Answers(MachineState, std::cell::Cell<u128>, u16);
+
+    impl ReadState for Answers {
+        fn read_register(&self, selector: BitWord) -> std::result::Result<BitWord, Fault> {
+            self.0.read_register(selector)
+        }
+        fn register_width(&self, selector: BitWord) -> std::result::Result<u16, Fault> {
+            self.0.register_width(selector)
+        }
+        fn read_byte(&self, address: u128) -> std::result::Result<u8, Fault> {
+            self.0.read_byte(address)
+        }
+        fn check_store(&self, address: u128) -> std::result::Result<(), Fault> {
+            self.0.check_store(address)
+        }
+        fn unknown_value(&self, _: BitWord) -> std::result::Result<BitWord, Fault> {
+            Ok(BitWord::new(100 + self.1.replace(self.1.get() + 1), self.2))
+        }
+    }
+
+    impl State for Answers {
+        fn write_register(&mut self, selector: BitWord, value: BitWord) {
+            self.0.write_register(selector, value);
+        }
+        fn write_byte(&mut self, address: u128, value: u8) {
+            self.0.write_byte(address, value);
+        }
+    }
+
+    #[test]
+    fn each_execution_asks_for_a_new_unknown_value() {
+        let is = |register, value| equal(read(register), constant(value, 32));
+        // R2 is never written, because its guard is false. The load fails.
+        let bad_load = || read_memory(constant(0x9000, 32), 32);
+        let instruction = prepare(vec![
+            Effect::write_register_known_if(bool_const(true), is(0, 1), reg(1), bad_load()),
+            Effect::write_register_known_if(is(0, 1), bool_const(false), reg(2), read(1)),
+            Effect::write_register(reg(3), read(1)),
+        ])
+        .unwrap();
+        let mut answers = Answers(state(), Default::default(), 32);
+        instruction.execute(&mut answers).unwrap();
+        instruction.execute(&mut answers).unwrap();
+        let value = |id| answers.0.registers[&id].value;
+        // R3 reads the first one, and both loads that do not count were left out.
+        assert_eq!((value(1), value(2), value(3)), (101, 20, 100));
+        assert_eq!(answers.1.get(), 2, "only writes that happen ask");
+
+        answers.0.registers.insert(0, BitWord::new(1, 32));
+        let error = instruction.execute(&mut answers).unwrap_err();
+        assert!(matches!(
+            error,
+            EvalError::Memory {
+                address: 0x9000,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn a_known_value_does_not_ask() {
+        let write = |known| {
+            let write = Effect::write_register_known_if(
+                bool_const(true),
+                known,
+                reg(1),
+                add(read(1), constant(1, 32)),
+            );
+            prepare(vec![write]).unwrap()
+        };
+        let mut state = state();
+        for known in [bool_const(true), equal(read(0), constant(0, 32))] {
+            write(known).execute(&mut state).unwrap();
+        }
+        assert_eq!(state.registers[&1].value, 12);
+    }
+
+    /// Nobody gets some value without asking for it, and the register keeps none either.
+    #[test]
+    fn unknown_values_are_refused_unless_the_state_answers() {
+        let fault = |fault| EvalError::Register {
+            selector: BitWord::new(1, 4),
+            fault,
+        };
+        let forms = [
+            bool_const(false),
+            equal(read(0), constant(1, 32)), // False here.
+        ];
+        for known in forms {
+            let writes = vec![
+                Effect::write_register(reg(2), constant(7, 32)),
+                Effect::write_register_known_if(bool_const(true), known, reg(1), read(1)),
+            ];
+            let instruction = prepare(writes).unwrap();
+            let mut plain = state();
+            let error = instruction.execute(&mut plain).unwrap_err();
+            assert_eq!(error, fault(Fault::Unknown));
+            assert_eq!(plain, state());
+            // Too narrow.
+            let narrow = Answers(state(), Default::default(), 8);
+            let error = instruction.writes(&narrow).unwrap_err();
+            assert!(matches!(error, EvalError::WidthMismatch { .. }), "{error}");
+        }
+    }
+
+    #[test]
+    fn an_unknown_pc_is_refused() {
+        let write = |known, register| {
+            Effect::write_register_known_if(bool_const(true), known, register, read(1))
+        };
+        let never = || equal(read(0), constant(1, 32));
+        for known in [bool_const(false), never()] {
+            let error = prepare(vec![write(known, reg(15))]).unwrap_err();
+            assert_eq!(error, unknown_pc());
+        }
+        assert!(prepare(vec![write(bool_const(true), reg(15))]).is_ok());
+        // Here the register number comes from a register.
+        let number = extract(read(3), 3, 0);
+        let indirect = prepare(vec![write(never(), number)]).unwrap();
+        let mut answers = Answers(state(), Default::default(), 32);
+        answers.0.registers.insert(3, BitWord::new(15, 32));
+        assert_eq!(indirect.writes(&answers).unwrap_err(), unknown_pc());
+        answers.0.registers.insert(3, BitWord::new(1, 32));
+        assert!(indirect.writes(&answers).is_ok());
+    }
+
+    #[test]
+    fn the_condition_of_a_value_is_checked() {
+        let write = |known, value| {
+            let write = Effect::write_register_known_if(bool_const(true), known, reg(1), value);
+            prepare(vec![write])
+        };
+        let wide = write(read(0), read(1)).unwrap_err();
+        assert!(matches!(wide, EvalError::WidthMismatch { .. }), "{wide}");
+        let value = write(bool_const(false), constant(0, 8)).unwrap_err();
+        assert!(
+            matches!(value, EvalError::UnknownRegister { .. }),
+            "{value}"
+        );
     }
 
     /// An adapter can reject misalignment and distinguish read-only memory.
