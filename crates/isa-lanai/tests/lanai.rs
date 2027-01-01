@@ -510,6 +510,7 @@ fn names_agree_with_effects() {
     let isa = &MACHINE.isa;
     let decoder = isa.decode_index();
     let mut conditional = HashSet::new();
+    let mut conditional_with_flags = HashSet::new();
     random_words(&SYNTAX, 20, |form, word| {
         let form = &SYNTAX.forms[form].form;
         let name = form.name.as_str();
@@ -535,6 +536,20 @@ fn names_agree_with_effects() {
         let sets_flags = ["RI", "R"].contains(&parts[0]) && mnemonic.ends_with('S');
         let writes_flags = flags().iter().any(|flag| possible.contains(flag));
         assert_eq!(writes_flags, sets_flags, "{name} {word:#x}");
+        if sets_flags {
+            // Also if its condition is false: an old flag is never alive before it. The
+            // logical operations of two registers never change `C`.
+            let keeps_carry = parts[0] == "R" && ["ANDS", "ORS", "XORS"].contains(&mnemonic);
+            for flag in flags() {
+                let is_written = flag.identifier != REG_C.0 || !keeps_carry;
+                let definite = accesses.registers_definitely_written.contains(&flag);
+                assert_eq!(definite, is_written, "{name} {word:#x}");
+                assert_eq!(possible.contains(&flag), is_written, "{name} {word:#x}");
+            }
+            if parts.contains(&"COND") {
+                conditional_with_flags.insert(name);
+            }
+        }
 
         let is_branch = form.instruction == "br";
         let jumps = is_branch && name != "BF" || parts.contains(&"PC");
@@ -556,6 +571,14 @@ fn names_agree_with_effects() {
         }
     });
     assert_eq!(conditional.len(), 18 + 14);
+    let all = [
+        "ADDS", "ADDCS", "SUBS", "SUBBS", "ANDS", "ORS", "XORS", "SHS", "SHAS",
+    ];
+    let all = all.map(|mnemonic| format!("{mnemonic}_R_COND"));
+    assert_eq!(
+        conditional_with_flags,
+        all.iter().map(String::as_str).collect()
+    );
 }
 
 fn encode(form: &str, operands: &[i64]) -> u32 {
